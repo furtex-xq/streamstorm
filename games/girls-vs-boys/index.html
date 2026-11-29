@@ -220,10 +220,10 @@
   function keyNow(){ const k=Q.get("key")||(window.SSLicense&&SSLicense.saved())||""; return k&&window.SSLicense?SSLicense.normalize(k):k; }
   // ---- ключ: сначала кэш последней успешной проверки, потом сервер
   function checkKey(){ const key=keyNow(); if(!key||!window.SSLicense){ licensed=false; return lockNote(); }
-    try{ const c=JSON.parse(localStorage.getItem("ss_license_v1")||"{}"), r=c.res&&c.res[key]; if(r&&r.ok&&(r.scope==="all"||r.scope===GAME)&&new Date(r.expires_at)>new Date()){ licensed=true; lockNote(); } }catch(e){}
-    if(window.SS_LICENSE&&window.SS_LICENSE.ok){ licensed=true; return lockNote(); }
+    try{ const c=JSON.parse(localStorage.getItem("ss_license_v1")||"{}"), r=c.res&&c.res[key]; if(r&&r.ok&&!(r.limits&&r.limits.nobg)&&(r.scope==="all"||r.scope===GAME)&&new Date(r.expires_at)>new Date()){ licensed=true; lockNote(); } }catch(e){}
+    if(window.SS_LICENSE&&window.SS_LICENSE.ok&&!(window.SS_LICENSE.limits&&window.SS_LICENSE.limits.nobg)){ licensed=true; return lockNote(); }
     if(licensed) return;
-    SSLicense.check(key,GAME).then(r=>{ licensed=!!(r&&r.ok); lockNote(); if(licensed&&want.url==="cloud") cloud(); }).catch(()=>{}); }
+    SSLicense.check(key,GAME).then(r=>{ licensed=!!(r&&r.ok&&!(r.limits&&r.limits.nobg)); lockNote(); if(licensed&&want.url==="cloud") cloud(); }).catch(()=>{}); }
   let note=null;
   function lockNote(){ const need=want.mode!=="off"&&!licensed&&!OBS;
     if(need&&!note){ note=document.createElement("div"); note.id="ss-bg-lock"; note.textContent="🔒 Свой фон работает после покупки ключа";
@@ -1252,25 +1252,35 @@ window.GIFT_FX_TARGET=id=>{ const s=members.get(id); if(s==null) return null; re
 <script id="license" data-game="girls-vs-boys">
 /* StreamStorm license client. Public file: holds only the Supabase URL and the PUBLIC anon key.
    Usage:
-     SSLicense.check(key, gameId) -> Promise<{ok, scope, expires_at, reason, offline}>
+     SSLicense.check(key, gameId) -> Promise<{ok, scope, expires_at, limits, reason, until, forever, message, offline}>
      SSLicense.saved()            -> last key the user entered ("" if none)
+     SSLicense.blocked(res)       -> true if this answer means «stop the game» (ban or restricted game)
    gameId = game folder id (e.g. "lava-rising"); a key with scope "all" fits every game.
-   reason: not_found | revoked | wrong_game | expired | rate_limited | no_key | not_configured | offline_no_cache
-   If the network is down, a cached OK result is trusted until its expires_at (offline:true). */
+   reason: not_found | revoked | wrong_game | expired | banned | restricted | rate_limited | no_key | not_configured | offline_no_cache
+   ok answers may carry limits:{demo, nobg, blocked:[games], message} set by the admin (moderation.sql).
+   If the network is down, a cached OK result is trusted for 48 h (and until its expires_at); a cached ban stays a ban. */
 (function(){
 var CFG={ url:"https://bxkdvddbjusbcjnzktry.supabase.co", anon:"sb_publishable_loLJqmab1TolWXLIdIrgHA_AlyghDQF" };          /* fill: "https://XXXX.supabase.co", "eyJ..." (anon public key) */
-var LS="ss_license_v1";
+var LS="ss_license_v1", GRACE=48*36e5;
 function norm(k){return String(k||"").toUpperCase().replace(/[^A-Z0-9]/g,"").replace(/^SS/,"").replace(/(.{4})(?=.)/g,"$1-").replace(/^/,"SS-")}
 function load(){try{return JSON.parse(localStorage.getItem(LS)||"{}")}catch(e){return{}}}
 function save(o){try{localStorage.setItem(LS,JSON.stringify(o))}catch(e){}}
-function cached(key,game){var c=load(),r=c.res&&c.res[key];if(!r||!r.ok)return null;
+function banLive(b){return !!b&&(b.forever||(!!b.until&&new Date(b.until)>new Date()))}
+function cached(key,game){var c=load(),b=c.ban&&c.ban[key];
+  if(banLive(b))return Object.assign({ok:false,reason:"banned"},b,{offline:true});
+  var r=c.res&&c.res[key];if(!r||!r.ok)return null;
   if(game&&r.scope!=="all"&&r.scope!==game)return null;
-  if(new Date(r.expires_at)<new Date())return null;return Object.assign({},r,{offline:true})}
+  if(game&&r.limits&&r.limits.blocked&&r.limits.blocked.indexOf(game)>=0)return{ok:false,reason:"restricted",message:r.limits.message,offline:true};
+  if(new Date(r.expires_at)<new Date())return null;
+  if(r.at&&Date.now()-r.at>GRACE)return null;
+  return Object.assign({},r,{offline:true})}
+function fmt(d){try{return new Date(d).toLocaleDateString("ru",{day:"numeric",month:"long"})}catch(e){return ""}}
 var SSLicense={
   config:function(url,anon){CFG.url=String(url||"").replace(/\/+$/,"");CFG.anon=anon||""},
   normalize:norm,
   cfg:function(){return {url:CFG.url,anon:CFG.anon}},
   saved:function(){return load().key||""},
+  blocked:function(res){return !!res&&(res.reason==="banned"||res.reason==="restricted")},
   check:function(key,game){
     if(!key)return Promise.resolve({ok:false,reason:"no_key"});
     key=norm(key);if(!CFG.url||!CFG.anon)return Promise.resolve({ok:false,reason:"not_configured"});
@@ -1279,25 +1289,35 @@ var SSLicense={
       headers:{"Content-Type":"application/json",apikey:CFG.anon,Authorization:"Bearer "+CFG.anon},
       body:JSON.stringify({p_key:key,p_game:game||null})})
     .then(function(r){if(!r.ok)throw new Error("http "+r.status);return r.json()})
-    .then(function(res){var c=load();c.res=c.res||{};if(res.ok)c.res[key]=res;else delete c.res[key];save(c);return res})
+    .then(function(res){if(res.reason==="rate_limited")return cached(key,game)||res;
+      var c=load();c.res=c.res||{};c.ban=c.ban||{};
+      if(res.ok)c.res[key]=Object.assign({},res,{at:Date.now()});else if(res.reason!=="restricted")delete c.res[key];
+      if(res.reason==="banned")c.ban[key]={until:res.until||null,forever:!!res.forever,message:res.message||""};else delete c.ban[key];
+      save(c);return res})
     .catch(function(){return cached(key,game)||{ok:false,reason:"offline_no_cache"}});
   },
   daysLeft:function(res){return res&&res.expires_at?Math.max(0,Math.ceil((new Date(res.expires_at)-new Date())/864e5)):0},
   message:function(res){if(res.ok)return "Ключ активен ещё "+SSLicense.daysLeft(res)+" дн."+(res.offline?" (офлайн)":"");
+    if(res.reason==="banned")return "Доступ заблокирован "+(res.forever||!res.until?"навсегда":"до "+fmt(res.until))+(res.message?". Причина: "+res.message:"");
+    if(res.reason==="restricted")return "Этот режим для вашего ключа ограничен"+(res.message?". Причина: "+res.message:"");
     return {not_found:"Ключ не найден",revoked:"Ключ отключён",wrong_game:"Ключ для другого режима",expired:"Срок ключа закончился",
       no_key:"Введите ключ",not_configured:"Проверка ключей ещё не настроена",offline_no_cache:"Нет связи с сервером ключей",rate_limited:"Слишком много проверок, подождите минуту"}[res.reason]||"Ошибка проверки"}
 };
 window.SSLicense=SSLicense;
 })();
-/* StreamStorm: проверка ключа в игре. Только при src=tikfinity; демо не трогаем.
-   Ключ не активен -> маленькая метка «DEMO · StreamStorm» в углу, игра работает.
+/* StreamStorm: проверка ключа в игре (ss-mod-v1). Только при src=tikfinity; демо не трогаем. Повтор каждые 60 с.
+   Ключ не активен или админ включил DEMO -> маленькая метка «DEMO · StreamStorm» в углу, игра работает.
+   Бан или этот режим ограничен админом -> экран «Доступ ограничен» поверх всей игры, пока ограничение не снимут.
    Проверка не настроена (нет URL Supabase) -> ничего не показываем. */
 (function(){
   var GAME=document.currentScript&&document.currentScript.dataset.game||"";
   var q=new URLSearchParams(location.search);
   if((q.get("src")||"demo").toLowerCase()!=="tikfinity"||!window.SSLicense) return;
-  var key=q.get("key")||SSLicense.saved(), mark=null;
-  function place(){ if(!mark) return; var k=Math.min(innerWidth/1080,innerHeight/1920), r={left:(innerWidth-1080*k)/2, top:(innerHeight-1920*k)/2}; mark.style.left=(r.left+24*k)+"px"; mark.style.top=(r.top+968*k)+"px"; mark.style.fontSize=Math.max(9,22*k)+"px"; }
+  var key=q.get("key")||SSLicense.saved(), mark=null, wall=null;
+  function esc(s){ return String(s||"").replace(/[&<>"]/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]; }); }
+  function place(){ var k=Math.min(innerWidth/1080,innerHeight/1920), r={left:(innerWidth-1080*k)/2, top:(innerHeight-1920*k)/2};
+    if(mark){ mark.style.left=(r.left+24*k)+"px"; mark.style.top=(r.top+968*k)+"px"; mark.style.fontSize=Math.max(9,22*k)+"px"; }
+    if(wall) wall.style.fontSize=Math.max(10,34*k)+"px"; }
   function show(on){
     if(on&&!mark){ mark=document.createElement("div"); mark.id="ss-demo"; mark.textContent="DEMO · StreamStorm";
       mark.style.cssText="position:fixed;z-index:9999;pointer-events:none;font:800 26px system-ui,sans-serif;letter-spacing:.06em;color:#F5C542;"+
@@ -1305,13 +1325,26 @@ window.SSLicense=SSLicense;
       document.body.appendChild(mark); place(); addEventListener("resize",place); }
     else if(!on&&mark){ mark.remove(); mark=null; }
   }
-  /* нет связи с сервером ключей -> метку не показываем (платный стример не должен видеть DEMO), повтор через 60 с */
+  function block(r){
+    if(!r){ if(wall){ wall.remove(); wall=null; window.SS_BLOCKED=false; } return; }
+    window.SS_BLOCKED=true;
+    if(!wall){ wall=document.createElement("div"); wall.id="ss-block";
+      wall.style.cssText="position:fixed;inset:0;z-index:10000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.6em;padding:8%;text-align:center;"+
+        "background:radial-gradient(60% 45% at 50% 40%,rgba(139,92,246,.35),transparent 70%),#0a0718;color:#f5f3ff;font:600 34px system-ui,sans-serif;line-height:1.35";
+      document.body.appendChild(wall); addEventListener("resize",place); }
+    var html='<div style="width:3.4em;height:3.4em;border-radius:50%;border:.32em solid #f43f5e;position:relative;box-shadow:0 0 1.2em rgba(244,63,94,.55)"><i style="position:absolute;left:50%;top:-6%;width:.32em;height:112%;background:#f43f5e;transform:translateX(-50%) rotate(45deg);border-radius:.2em"></i></div>'+
+      '<div style="font-weight:900;font-size:1.6em;letter-spacing:.02em">Доступ ограничен</div>'+
+      '<div style="max-width:22em;opacity:.9">'+esc(SSLicense.message(r))+'</div>'+
+      '<div style="opacity:.55;font-size:.7em;margin-top:.8em">StreamStorm · streamstorm.fun</div>';
+    if(wall.innerHTML!==html) wall.innerHTML=html; place(); }
   var tm=0;
   function run(){ clearTimeout(tm); SSLicense.check(key||"SS-0000-0000-0000-0000",GAME).then(function(r){ window.SS_LICENSE=r;
       var net=r.reason==="offline_no_cache"||r.reason==="rate_limited";
-      if(!net) show(!r.ok&&r.reason!=="not_configured");
-      tm=setTimeout(run,net?60*1000:30*60*1000); })
+      block(SSLicense.blocked(r)?r:null);
+      if(!net) show(r.reason!=="not_configured"&&(!r.ok||!!(r.limits&&r.limits.demo))&&!SSLicense.blocked(r));
+      tm=setTimeout(run,60*1000); })
     .catch(function(){ tm=setTimeout(run,60*1000); }); }
+  document.addEventListener("visibilitychange",function(){ if(!document.hidden) run(); });
   run();
 })();
 </script>

@@ -1095,25 +1095,35 @@ img.ss-ic{width:1.2em;height:1.2em;vertical-align:-.25em;display:inline-block;ob
 /* ===== shared: /mnt/project-files/licenses/license-client.js (inlined) ===== */
 /* StreamStorm license client. Public file: holds only the Supabase URL and the PUBLIC anon key.
    Usage:
-     SSLicense.check(key, gameId) -> Promise<{ok, scope, expires_at, reason, offline}>
+     SSLicense.check(key, gameId) -> Promise<{ok, scope, expires_at, limits, reason, until, forever, message, offline}>
      SSLicense.saved()            -> last key the user entered ("" if none)
+     SSLicense.blocked(res)       -> true if this answer means «stop the game» (ban or restricted game)
    gameId = game folder id (e.g. "lava-rising"); a key with scope "all" fits every game.
-   reason: not_found | revoked | wrong_game | expired | rate_limited | no_key | not_configured | offline_no_cache
-   If the network is down, a cached OK result is trusted until its expires_at (offline:true). */
+   reason: not_found | revoked | wrong_game | expired | banned | restricted | rate_limited | no_key | not_configured | offline_no_cache
+   ok answers may carry limits:{demo, nobg, blocked:[games], message} set by the admin (moderation.sql).
+   If the network is down, a cached OK result is trusted for 48 h (and until its expires_at); a cached ban stays a ban. */
 (function(){
 var CFG={ url:"https://bxkdvddbjusbcjnzktry.supabase.co", anon:"sb_publishable_loLJqmab1TolWXLIdIrgHA_AlyghDQF" };          /* fill: "https://XXXX.supabase.co", "eyJ..." (anon public key) */
-var LS="ss_license_v1";
+var LS="ss_license_v1", GRACE=48*36e5;
 function norm(k){return String(k||"").toUpperCase().replace(/[^A-Z0-9]/g,"").replace(/^SS/,"").replace(/(.{4})(?=.)/g,"$1-").replace(/^/,"SS-")}
 function load(){try{return JSON.parse(localStorage.getItem(LS)||"{}")}catch(e){return{}}}
 function save(o){try{localStorage.setItem(LS,JSON.stringify(o))}catch(e){}}
-function cached(key,game){var c=load(),r=c.res&&c.res[key];if(!r||!r.ok)return null;
+function banLive(b){return !!b&&(b.forever||(!!b.until&&new Date(b.until)>new Date()))}
+function cached(key,game){var c=load(),b=c.ban&&c.ban[key];
+  if(banLive(b))return Object.assign({ok:false,reason:"banned"},b,{offline:true});
+  var r=c.res&&c.res[key];if(!r||!r.ok)return null;
   if(game&&r.scope!=="all"&&r.scope!==game)return null;
-  if(new Date(r.expires_at)<new Date())return null;return Object.assign({},r,{offline:true})}
+  if(game&&r.limits&&r.limits.blocked&&r.limits.blocked.indexOf(game)>=0)return{ok:false,reason:"restricted",message:r.limits.message,offline:true};
+  if(new Date(r.expires_at)<new Date())return null;
+  if(r.at&&Date.now()-r.at>GRACE)return null;
+  return Object.assign({},r,{offline:true})}
+function fmt(d){try{return new Date(d).toLocaleDateString("ru",{day:"numeric",month:"long"})}catch(e){return ""}}
 var SSLicense={
   config:function(url,anon){CFG.url=String(url||"").replace(/\/+$/,"");CFG.anon=anon||""},
   normalize:norm,
   cfg:function(){return {url:CFG.url,anon:CFG.anon}},
   saved:function(){return load().key||""},
+  blocked:function(res){return !!res&&(res.reason==="banned"||res.reason==="restricted")},
   check:function(key,game){
     if(!key)return Promise.resolve({ok:false,reason:"no_key"});
     key=norm(key);if(!CFG.url||!CFG.anon)return Promise.resolve({ok:false,reason:"not_configured"});
@@ -1122,11 +1132,17 @@ var SSLicense={
       headers:{"Content-Type":"application/json",apikey:CFG.anon,Authorization:"Bearer "+CFG.anon},
       body:JSON.stringify({p_key:key,p_game:game||null})})
     .then(function(r){if(!r.ok)throw new Error("http "+r.status);return r.json()})
-    .then(function(res){var c=load();c.res=c.res||{};if(res.ok)c.res[key]=res;else delete c.res[key];save(c);return res})
+    .then(function(res){if(res.reason==="rate_limited")return cached(key,game)||res;
+      var c=load();c.res=c.res||{};c.ban=c.ban||{};
+      if(res.ok)c.res[key]=Object.assign({},res,{at:Date.now()});else if(res.reason!=="restricted")delete c.res[key];
+      if(res.reason==="banned")c.ban[key]={until:res.until||null,forever:!!res.forever,message:res.message||""};else delete c.ban[key];
+      save(c);return res})
     .catch(function(){return cached(key,game)||{ok:false,reason:"offline_no_cache"}});
   },
   daysLeft:function(res){return res&&res.expires_at?Math.max(0,Math.ceil((new Date(res.expires_at)-new Date())/864e5)):0},
   message:function(res){if(res.ok)return "Ключ активен ещё "+SSLicense.daysLeft(res)+" дн."+(res.offline?" (офлайн)":"");
+    if(res.reason==="banned")return "Доступ заблокирован "+(res.forever||!res.until?"навсегда":"до "+fmt(res.until))+(res.message?". Причина: "+res.message:"");
+    if(res.reason==="restricted")return "Этот режим для вашего ключа ограничен"+(res.message?". Причина: "+res.message:"");
     return {not_found:"Ключ не найден",revoked:"Ключ отключён",wrong_game:"Ключ для другого режима",expired:"Срок ключа закончился",
       no_key:"Введите ключ",not_configured:"Проверка ключей ещё не настроена",offline_no_cache:"Нет связи с сервером ключей",rate_limited:"Слишком много проверок, подождите минуту"}[res.reason]||"Ошибка проверки"}
 };
@@ -1409,7 +1425,7 @@ const BG_MODES=[["off","Как в игре"],["preset","✨ Стиль"],["color
 const bgOf=c=>Object.assign({mode:"off",preset:"aurora",a:"#0a0718",b:"#6d28d9",url:"",up:0,dim:25},c.bg||{});
 const bgImgKey=g=>"bgimg:"+g.path;
 function bgLocalImg(g){try{return localStorage.getItem("ml:"+bgImgKey(g))||""}catch(e){return ""}}
-function bgOk(){return !!(lres&&lres.ok)}
+function bgOk(){return !!(lres&&lres.ok&&!(lres.limits&&lres.limits.nobg))}
 function bgUI(g,c){const b=bgOf(c),ok=bgOk(),m=b.mode;
   const chip=(v,t)=>`<button type="button" class="chip" data-bgm="${v}" aria-pressed="${m===v}">${t}</button>`;
   let body="";
@@ -1637,7 +1653,7 @@ function renderMain(){
       <li>Если игра не реагирует на подарки, проверьте, что TikFinity запущен.</li></ol>`}
     <p class="hint">Ссылка хранит все ваши настройки. Поменяли подарки, скопируйте ссылку заново.</p>
   </section>`;
-  bindMain(g,c);
+  bindMain(g,c);applyBan();
   loadPreview(g,c);
   if(renderMain.last!==g.id){renderMain.last=g.id;checkLicense(g)}
 }
@@ -1653,13 +1669,44 @@ function licText(g){
   if(!lres) return `<span class="lic-dot wait"></span>Проверяю ключ…`;
   if(lres.reason==="not_configured") return `<span class="lic-dot"></span>Проверка ключей скоро. Ключ уже добавлен в ссылку для OBS.`;
   const cls=lres.ok?"ok":"bad";
-  return `<span class="lic-dot ${cls}"></span><b class="${cls}">${esc(SSLicense.message(lres))}</b>${lres.ok&&lres.scope==="all"?" · все режимы":lres.ok?"":""}`;
+  const L=lres.ok&&lres.limits,lim=L?[L.demo?"метка DEMO в эфире":"",L.nobg?"без своего фона":"",(L.blocked||[]).length?"закрыто режимов: "+L.blocked.length:""].filter(Boolean).join(", "):"";
+  return `<span class="lic-dot ${cls}"></span><b class="${cls}">${esc(SSLicense.message(lres))}</b>${lres.ok&&lres.scope==="all"?" · все режимы":lres.ok?"":""}${lim?`<span style="flex-basis:100%;color:#fbbf24">⚠ Ограничения от администратора: ${esc(lim)}${L.message?". Причина: "+esc(L.message):""}</span>`:""}`;
 }
 function checkLicense(g,delay){
   clearTimeout(lTimer);lres=null;const el=document.getElementById("lstat");if(el)el.innerHTML=licText(g);
   if(!lkey||!window.SSLicense) return;
-  lTimer=setTimeout(()=>{const k=lkey;SSLicense.check(k,g.path).then(r=>{if(k!==lkey)return;lres=r;try{bgRefresh(g)}catch(_){}const el=document.getElementById("lstat");if(el){el.innerHTML=licText(g);el.classList.remove("pop");void el.offsetWidth;el.classList.add("pop")}})},delay||0);
+  lTimer=setTimeout(()=>{const k=lkey;SSLicense.check(k,g.path).then(r=>{if(k!==lkey)return;lres=r;try{bgRefresh(g)}catch(_){}applyBan();const el=document.getElementById("lstat");if(el){el.innerHTML=licText(g);el.classList.remove("pop");void el.offsetWidth;el.classList.add("pop")}})},delay||0);
 }
+// ---------- ss-mod-v1: live bans / restrictions from the admin (moderation.sql) ----------
+const licSig=r=>r?[r.ok,r.reason,r.until,r.forever,r.message,JSON.stringify(r.limits||null)].join("|"):"";
+let lBanSig="";
+function applyBan(){
+  const r=lres,blocked=!!(r&&window.SSLicense&&SSLicense.blocked&&SSLicense.blocked(r));
+  const b=document.getElementById("copy");
+  if(b){if(blocked){b.disabled=true;b.dataset.ban="1";b.textContent="Доступ ограничен"}else if(b.dataset.ban){b.disabled=false;delete b.dataset.ban;b.textContent="Скопировать ссылку"}}
+  let m=document.getElementById("ssBan");
+  if(!blocked){if(m)m.remove();lBanSig="";return}
+  const s=licSig(r);if(s===lBanSig&&m)return;lBanSig=s;
+  if(!m){m=document.createElement("div");m.id="ssBan";m.setAttribute("role","alertdialog");m.setAttribute("aria-modal","true");
+    m.style.cssText="position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;padding:16px;background:rgba(6,4,16,.82)";document.body.appendChild(m)}
+  const ban=r.reason==="banned";
+  m.innerHTML=`<div style="max-width:440px;width:100%;background:#120c2a;border:1px solid rgba(244,63,94,.55);border-radius:20px;padding:26px 22px;text-align:center;color:#f5f3ff;font:15px/1.5 Manrope,system-ui,sans-serif;box-shadow:0 20px 60px rgba(0,0,0,.5),0 0 40px rgba(244,63,94,.25)">
+    <div style="width:64px;height:64px;margin:0 auto 12px;border-radius:50%;border:6px solid #f43f5e;position:relative"><i style="position:absolute;left:50%;top:-4px;width:6px;height:64px;background:#f43f5e;transform:translateX(-50%) rotate(45deg);border-radius:3px"></i></div>
+    <div style="font:800 20px Unbounded,Manrope,system-ui,sans-serif;margin-bottom:8px">${ban?"Доступ заблокирован":"Режим ограничен"}</div>
+    <div style="opacity:.9">${esc(SSLicense.message(r))}</div>
+    <div style="opacity:.6;font-size:13px;margin-top:10px">${ban?"Игры в эфире показывают экран «Доступ ограничен».":"Другие режимы по этому ключу работают."} Вопросы: напишите в поддержку StreamStorm.</div>
+    <button type="button" id="ssBanOk" style="margin-top:16px;background:#f43f5e;color:#fff;border:0;border-radius:12px;padding:11px 20px;font:700 15px Manrope,system-ui,sans-serif;cursor:pointer">Понятно</button></div>`;
+  m.querySelector("#ssBanOk").onclick=()=>{m.remove()};
+}
+function liveCheck(){
+  const g=GAMES.find(x=>x.id===cur);if(!g||!lkey||!window.SSLicense||document.hidden||!lres)return;const k=lkey;
+  SSLicense.check(k,g.path).then(r=>{if(k!==lkey||!r||r.reason==="offline_no_cache"||r.reason==="rate_limited")return;
+    if(licSig(r)===licSig(lres)){lres=r;return}
+    lres=r;try{bgRefresh(g)}catch(_){}const el=document.getElementById("lstat");if(el){el.innerHTML=licText(g);el.classList.remove("pop");void el.offsetWidth;el.classList.add("pop")}
+    applyBan();if(r.ok&&!(r.limits))toast("Доступ по ключу снова открыт")});
+}
+setInterval(liveCheck,60*1000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)liveCheck()});
 function connText(){
   if(wsState==="ok") return "● TikFinity на связи, события идут";
   if(wsState==="wait") return "… Ищу TikFinity на этом компьютере";
