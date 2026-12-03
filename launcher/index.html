@@ -1243,7 +1243,7 @@ window.MagmaFX=MagmaFX; window.StormFX=MagmaFX;
 })();
 
 </script>
-<!--ss-tools-v1--><script src="../games/_tools/streamtools.js"></script><script src="tools.js"></script>
+<!--ss-tools-v1--><script src="../games/_tools/streamtools.js"></script><script src="tools.js"></script><!--ss-plus-v1--><script src="../games/_tools/tasks.js"></script><script src="qrcode.min.js"></script><script src="plus.js"></script>
 <script>
 // ---------- data ----------
 const GIFTS=[
@@ -1593,8 +1593,8 @@ function gameParams(g,c,src){
   p.push(["obs",1]);
   return p.map(([k,v])=>k+"="+encodeURIComponent(v).replace(/%2C/g,",").replace(/%3A/g,":").replace(/%21/g,"!")).join("&");
 }
-function overlayURL(g,c){return GAME_HOST+g.path+"/?"+gameParams(g,c,source)+(lkey?"&key="+encodeURIComponent(lkey):"")}
-function previewURL(g,c){return PREVIEW_BASE+g.path+"/index.html?"+gameParams(g,c,"demo")}
+function overlayURL(g,c){return GAME_HOST+g.path+"/?"+gameParams(g,c,source)+(lkey?"&key="+encodeURIComponent(lkey):"")+(window.SSPlus?SSPlus.hash(true):"")}
+function previewURL(g,c){return PREVIEW_BASE+g.path+"/index.html?"+gameParams(g,c,"demo")+(window.SSPlus?SSPlus.hash(false):"")}
 const CC_OPTS=sel=>COUNTRIES.map(cc=>`<option value="${cc}" ${cc===sel?"selected":""}>${FLAG(cc)} ${cc}</option>`).join("");
 function renderMain(){
   const g=GAMES.find(x=>x.id===cur)||GAMES[0]; cur=g.id;
@@ -1647,7 +1647,7 @@ function renderMain(){
 
   ${window.SSLaunch?SSLaunch.ui():""}
 
-  <section class="step" aria-labelledby="s3"><div class="step-h"><span class="n">${window.SSLaunch?5:4}</span><h3 id="s3">Запуск в OBS или LIVE Studio</h3></div>
+  <section class="step" aria-labelledby="s3"><div class="step-h"><span class="n">${window.SSLaunch?(window.SSPlus?6:5):4}</span><h3 id="s3">Запуск в OBS или LIVE Studio</h3></div>
     <div class="url"><output id="url">${esc(overlayURL(g,c))}</output><button class="mg-btn hot" id="copy">Скопировать ссылку</button></div>
     <div class="tabs-obs seg" role="group" aria-label="Программа для эфира">
       <button data-app="obs" aria-pressed="${obsApp==="obs"}">OBS Studio</button>
