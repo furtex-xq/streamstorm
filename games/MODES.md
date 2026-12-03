@@ -14,27 +14,29 @@
 | `coop` | 🤝 Все вместе | Весь чат — одна команда против игры. |
 | `signs` | ✨ Знаки зодиака | Зрители играют за свой знак зодиака. |
 | `elements` | 🔥 Стихии | Четыре стихии: огонь, вода, лес, молния. |
+| `gender` | 💗 Девушки против парней | Две команды: зритель пишет «Д» или «М». Без стран и политики. |
+| `cities` | 🏙 Города | Команды по городам (Алматы, Астана, Ташкент, Бишкек, Москва, Минск…). Москва/Питер и Киев не ставятся вместе. |
 
 ## Режимы по играм
 | Игра | Режимы (первый — по умолчанию) |
 |---|---|
-| lava-rising (Лава поднимается) | countries, duel, colors |
-| country-race (Гонка стран) | countries, duel, colors |
-| tower (Башня до неба) | countries, duel, colors |
-| paint-map (Цветная карта) | countries, duel, colors |
-| chat-football (Чат-футбол) | duel, colors |
-| duel-fans (Битва болельщиков) | duel, colors |
-| duel-space (Космическая гонка) | duel, colors |
-| duel-summit (Саммит) | duel, colors |
-| duel-trade (Торговая битва) | duel, colors |
+| lava-rising (Лава поднимается) | countries, duel, colors, gender, cities |
+| country-race (Гонка стран) | countries, duel, colors, gender, cities |
+| tower (Башня до неба) | countries, duel, colors, gender, cities |
+| paint-map (Цветная карта) | countries, duel, colors, gender, cities |
+| chat-football (Чат-футбол) | duel, colors, gender, cities |
+| duel-fans (Битва болельщиков) | duel, colors, gender, cities |
+| duel-space (Космическая гонка) | duel, colors, gender, cities |
+| duel-summit (Саммит) | duel, colors, gender, cities |
+| duel-trade (Торговая битва) | duel, colors, gender, cities |
 | tug-of-war (Перетягивание) | colors (Красные против Синих; свои названия: `left=`, `right=`) |
 | throne (Трон королевства) | ffa |
 | zodiac-duel (Битва зодиаков) | signs |
 | boss-fight (Битва с боссом) | coop |
 | hot-bomb (Горячая бомба) | elements |
-| duel-snow (Снежный ком) | duel (по умолчанию), colors |
-| balloon-race (Шары стран) | countries (по умолчанию), duel, colors |
-| duel-energy (Энергошар) | duel (по умолчанию), colors |
+| duel-snow (Снежный ком) | duel (по умолчанию), colors, gender, cities |
+| balloon-race (Шары стран) | countries (по умолчанию), duel, colors, gender, cities |
+| duel-energy (Энергошар) | duel (по умолчанию), colors, gender, cities |
 | horse-race (Скачки стран) | countries |
 | girls-vs-boys (Девушки против парней) | duel (команды фиксированы: девушки и парни) |
 | garden-defense (Сад против зрителей) | нет выбора: весь чат против сада |
@@ -43,6 +45,7 @@
 | help-or-hinder (Помоги или помешай) | нет выбора: команды «помочь» и «помешать» |
 
 ## Как это работает
+- `gender` и `cities` (03.12.2026, `_kit/modes_v2_patch.py`): псевдокоманды GRL/BOY и коды городов (ALM, AST, SHM, TAS, SAM, BIS, MIN, TBS, BAK, MSK, SPB, KZN, NSK, EKB, KYV, LVV, ODS) в таблице COUNTRIES каждой игры, флаг рисуется как цветной вымпел со звездой.
 - `<script id="modes">` в `<head>` каждой игры подставляет состав команд до старта игры (через `history.replaceState`), правила не меняются.
 - В режиме `colors` подсказки «напиши страну» автоматически становятся «напиши цвет».
 - Названия режимов без слов про войну и захват; UA и RU вместе нигде не стоят по умолчанию.
