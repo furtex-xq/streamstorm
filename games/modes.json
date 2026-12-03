@@ -195,6 +195,40 @@
     "duel"
    ],
    "default": "duel"
+  },
+  "paint-balls": {
+   "modes": [
+    "colors",
+    "countries",
+    "duel",
+    "gender",
+    "cities"
+   ],
+   "default": "colors"
+  },
+  "plinko": {
+   "modes": [
+    "ffa"
+   ],
+   "default": "ffa"
+  },
+  "sumo-balls": {
+   "modes": [
+    "ffa"
+   ],
+   "default": "ffa"
+  },
+  "orb-eaters": {
+   "modes": [
+    "ffa"
+   ],
+   "default": "ffa"
+  },
+  "bubble-pop": {
+   "modes": [
+    "coop"
+   ],
+   "default": "coop"
   }
  }
 }
