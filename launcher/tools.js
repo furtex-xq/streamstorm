@@ -35,7 +35,7 @@ function stParam(){ return T.encode(engineCfg()); }
 // ---------- profiles ----------
 const PRESETS={
   quiet:{name:"🌙 Тихий эфир",d:"голос только за подарок, мягкие алерты",set:c=>{Object.assign(c.voice,{on:1,chat:1,gifts:1,follows:0,greet:0,regulars:0,paid:1,paidMin:5,minGift:10,vol:.8,rate:1});Object.assign(c.alerts,{on:1,vol:.3,min:30});c.goalOn=0;c.h.top=0;c.h.fol=0}},
-  marathon:{name:"🏃 Марафон",d:"цель с ростом, викторина, приветствия",set:c=>{Object.assign(c.voice,{on:1,chat:1,gifts:1,follows:1,greet:1,regulars:1,paid:0,minGift:1,cooldown:10});Object.assign(c.alerts,{on:1,vol:.5,min:5});c.goalOn=1;Object.assign(c.goal,{type:"likes",n:2000,next:1,title:""});c.h.top=1;c.h.fol=1;c.h.quiz=c.h.quiz||10}},
+  marathon:{name:"🏃 Марафон",d:"цель с ростом, викторина, приветствия",set:c=>{Object.assign(c.voice,{on:1,chat:1,gifts:1,follows:1,greet:1,regulars:1,paid:0,minGift:1,cooldown:10});Object.assign(c.alerts,{on:1,vol:.5,min:5});c.goalOn=1;Object.assign(c.goal,{type:"likes",n:2000,next:1,title:""});c.h.top=1;c.h.fol=1;c.h.quiz=c.h.quiz||10;c.h.season=1}},
   battle:{name:"⚔️ Битва",d:"босс эфира, король горы, громкие алерты",set:c=>{Object.assign(c.voice,{on:1,chat:0,gifts:1,follows:0,greet:0,regulars:0,minGift:5});Object.assign(c.alerts,{on:1,vol:.8,min:1});c.goalOn=1;Object.assign(c.goal,{type:"boss",n:500,next:1,title:""});c.h.top=2;c.h.fol=1}}
 };
 
@@ -67,6 +67,12 @@ function stream(){
 }
 let saveT=0; function saveStats(){ clearTimeout(saveT); saveT=setTimeout(()=>{ W("stats1",ST); const ks=Object.keys(seen); if(ks.length>6000){ ks.sort((a,b)=>seen[a]-seen[b]).slice(0,ks.length-5000).forEach(k=>delete seen[k]); } W("seen1",seen); if(C.tab==="stats") paintStats(); },800); }
 function viewer(s,u){ const k=String(u.id||u.name); const v=s.v[k]||(s.v[k]={n:u.name,c:0,g:0,m:0,l:0}); v.n=u.name; return v; }
+// season = calendar week from Monday; points like in games: 1 coin = 1, 100 likes = 1 (+ follows/quiz are counted in the game itself)
+function seasonTop(){
+  const d=new Date(); d.setHours(0,0,0,0); d.setDate(d.getDate()-((d.getDay()+6)%7)); const since=d.getTime(), m={};
+  for(const s of ST.streams){ if(s.end<since) continue; for(const k in s.v){ const v=s.v[k], p=(v.c||0)+(v.l||0)/100; if(p<1) continue; const r=m[k]||(m[k]={n:v.n,p:0}); r.p+=p; r.n=v.n; } }
+  return Object.entries(m).sort((a,b)=>b[1].p-a[1].p);
+}
 function weekTop(){
   const since=Date.now()-7*24*3600e3, m={};
   for(const s of ST.streams){ if(s.end<since) continue; for(const k in s.v){ const v=s.v[k]; if(!v.c) continue; const r=m[k]||(m[k]={n:v.n,c:0}); r.c+=v.c; r.n=v.n; } }
@@ -177,7 +183,7 @@ const TABS=[["voice","🎙 Озвучка"],["alerts","🔔 Алерты"],["goa
 
 function ui(){
   injectCss();
-  const open=S("sstOpen")===true, on=[C.voice.on&&"голос",C.alerts.on&&"алерты",C.goalOn&&(C.goal.type==="boss"?"босс":"цель"),C.h.top&&(+C.h.top===2?"король":"топ"),+C.h.quiz&&"викторина",C.h.ev&&"ивент",C.f.on&&"фильтр"].filter(Boolean);
+  const open=S("sstOpen")===true, on=[C.voice.on&&"голос",C.alerts.on&&"алерты",C.goalOn&&(C.goal.type==="boss"?"босс":"цель"),C.h.top&&(+C.h.top===2?"король":"топ"),+C.h.quiz&&"викторина",C.h.ev&&"ивент",C.h.season&&"сезон",C.f.on&&"фильтр"].filter(Boolean);
   return `<details class="step adv sst-card" id="sst" ${open?"open":""}><summary class="step-h"><span class="n">4</span><h3>Голос, алерты и защита чата</h3><span class="sst-badge">для всех игр</span><span class="adv-n ${on.length?"on":""}" title="${E(on.join(", "))}">${on.length?on.length+" вкл.":"выключено"}</span><span class="chev" aria-hidden="true"></span></summary>
   <div class="adv-body">
     <div class="sst-pre" role="group" aria-label="Профиль эфира">${Object.entries(PRESETS).map(([k,p])=>`<button type="button" data-sstp="${k}" aria-pressed="${C.preset===k}"><b>${p.name}</b><span>${p.d}</span></button>`).join("")}<button type="button" data-sstp="custom" aria-pressed="${C.preset==="custom"}"><b>🎛 Свой</b><span>всё настраиваете сами</span></button></div>
@@ -248,11 +254,12 @@ function body(){
   if(C.tab==="fun"){ const h=C.h;
     return `<div class="adv-grid">
       ${sel("tq_on","🧠 Викторина чата",+h.quiz||0,[[0,"Выключена"],[3,"вопрос раз в 3 минуты"],[5,"раз в 5 минут"],[10,"раз в 10 минут"],[20,"раз в 20 минут"]])}
+      ${sw("ts_on","🏆 Турнир эфира и сезон недели",C.h.season,"очки за поддержку, роли Новичок → Фанат → Чемпион → Легенда, таблица в игре после раундов")}
       ${sel("te_ev","🎉 Праздничный ивент",h.ev||"",[["","Без ивента"],["newyear","🎄 Новый год: снег и гирлянда"],["halloween","🎃 Хэллоуин: листья, летучие мыши, тыквы"],["valentine","💗 День влюблённых: сердечки"],["spring","🌸 Весна: лепестки"]])}
     </div>
     <p class="hint">Викторина: вопрос появляется над игрой на 20 секунд, кто первым напишет правильный ответ в чат, получает очко знатока. 60 простых вопросов без политики, ответы словами, чтобы не путать с командами «1» и «2».</p>
     <div class="sst-two"><div><p class="sst-h4">🏆 Приз эфира без случайности</p><p class="hint">Нажмите <kbd>7</kbd> в игре: на экране появится главный зритель эфира (кто больше всех поддержал), самый активный в чате и лучший знаток викторины. Никакой лотереи, всё по честному счёту, правила TikTok это разрешают.</p></div>
-      <div><p class="sst-h4">⌨️ Клавиши в игре</p><div class="sst-keys"><span><kbd>9</kbd> пауза</span><span><kbd>8</kbd> вопрос сейчас</span><span><kbd>7</kbd> главный зритель</span><span><kbd>0</kbd> сброс</span></div><p class="hint" style="margin-top:6px">В OBS: правый клик по источнику → «Взаимодействовать», дальше нажимайте клавиши в этом окне.</p></div></div>
+      <div><p class="sst-h4">⌨️ Клавиши в игре</p><div class="sst-keys"><span><kbd>9</kbd> пауза</span><span><kbd>8</kbd> вопрос сейчас</span><span><kbd>7</kbd> главный зритель</span><span><kbd>5</kbd> турнир и сезон</span><span><kbd>0</kbd> сброс</span></div><p class="hint" style="margin-top:6px">В OBS: правый клик по источнику → «Взаимодействовать», дальше нажимайте клавиши в этом окне.</p></div></div>
     <p class="hint">Изменили настройки, скопируйте ссылку для OBS ещё раз.</p>`; }
   if(C.tab==="pl"){ const o=C.pl, all=(typeof GAMES!=="undefined"?GAMES:[]);
     return `<p class="hint">Одна ссылка для OBS, а игры меняются сами: между раундами, по таймеру. Перед сменой чат голосует буквами А, Б, В, чтобы не путать с командами «1» и «2». Настройки каждой игры берутся из лаунчера, как в обычной ссылке.</p>
@@ -288,7 +295,7 @@ function body(){
 }
 function statsHTML(){
   const s=ST.streams[ST.streams.length-1], live=s&&Date.now()-s.end<GAP;
-  const top=s?Object.entries(s.v).filter(([,v])=>v.c>0).sort((a,b)=>b[1].c-a[1].c).slice(0,10):[], wk=weekTop().slice(0,5);
+  const top=s?Object.entries(s.v).filter(([,v])=>v.c>0).sort((a,b)=>b[1].c-a[1].c).slice(0,10):[], wk=weekTop().slice(0,5), sea=seasonTop().slice(0,7);
   const dur=s?Math.max(1,Math.round((s.end-s.start)/60000)):0, n=x=>T.fmt(x||0);
   const gname=id=>{ try{ const g=GAMES.find(x=>x.id===id); return g?g.name:id; }catch(e){ return id; } };
   return `<div id="sstStats">
@@ -296,10 +303,11 @@ function statsHTML(){
     <div class="sst-tiles">${[["🪙",s&&s.coins,"монет"],["🎁",s&&s.gifts,"подарков"],["❤",s&&s.likes,"лайков"],["💬",s&&s.comments,"сообщений"],["➕",s&&s.follows,"подписок"],["👥",s&&Object.keys(s.v).length,"зрителей"]].map(([i,v,l])=>`<div class="sst-tile"><b>${n(v)}</b><span>${i} ${l}</span></div>`).join("")}</div>
     <div class="sst-two" style="margin-top:14px">
       <div><p class="sst-h4">🏆 Топ дарителей эфира</p>${top.length?`<ol class="sst-list">${top.map(([k,v])=>`<li><span class="nm">${E(v.n)}</span><span class="cc">${n(v.c)}</span><button type="button" data-blk="${E(k)}" title="В чёрный список">🚫</button></li>`).join("")}</ol>`:`<p class="hint">Пока никто не дарил.</p>`}</div>
-      <div><p class="sst-h4">📅 Топ недели</p>${wk.length?`<ol class="sst-list">${wk.map(([,v])=>`<li><span class="nm">${E(v.n)}</span><span class="cc">${n(v.c)}</span></li>`).join("")}</ol>`:`<p class="hint">Соберётся за несколько эфиров.</p>`}
+      <div><p class="sst-h4">📅 Сезон недели <i class="opt" style="font-weight:400;color:#8f86b5">с понедельника, роли по очкам</i></p>${sea.length?`<ol class="sst-list">${sea.map(([,v])=>`<li><span class="nm">${E(v.n)}</span><span style="font-size:12px;color:#a99fd0">${E(T.roleOf(v.p))}</span><span class="cc">${n(v.p)}</span></li>`).join("")}</ol>`:`<p class="hint">Сезон соберётся за эфиры этой недели.</p>`}
+        ${wk.length?`<p class="sst-h4" style="margin-top:12px">💰 Топ дарителей за 7 дней</p><ol class="sst-list">${wk.map(([,v])=>`<li><span class="nm">${E(v.n)}</span><span class="cc">${n(v.c)}</span></li>`).join("")}</ol>`:""}
         ${s&&Object.keys(s.games).length?`<p class="sst-h4" style="margin-top:12px">🎮 Игры эфира</p><ol class="sst-list">${Object.entries(s.games).sort((a,b)=>b[1]-a[1]).map(([id,c])=>`<li><span class="nm">${E(gname(id))}</span><span class="cc">${n(c)}</span></li>`).join("")}</ol>`:""}</div>
     </div>
-    <div class="row" style="margin-top:12px"><button class="btn" type="button" id="ts_csv">⬇ Скачать отчёт .csv</button><button class="btn ghost" type="button" id="ts_new">Начать новый эфир</button><button class="btn ghost" type="button" id="ts_clear">Стереть статистику</button></div>
+    <div class="row" style="margin-top:12px"><button class="btn" type="button" id="ts_story" ${s?"":"disabled"}>🖼 Картинка для сторис</button><button class="btn" type="button" id="ts_csv">⬇ Отчёт .csv</button><button class="btn ghost" type="button" id="ts_new">Начать новый эфир</button><button class="btn ghost" type="button" id="ts_clear">Стереть статистику</button></div>
     <p class="hint">Новый эфир начинается сам, если событий не было 2 часа. Хранится в этом браузере, последние 40 эфиров.</p></div>`;
 }
 function paintStats(){ const b=document.getElementById("sstBody"); if(b&&C.tab==="stats"){ b.innerHTML=statsHTML(); bindBody(); } }
@@ -354,7 +362,7 @@ function bindBody(){
   chk("tg_on",x=>C.goalOn=x,1); val("tg_top",x=>h.top=+x,1); chk("tg_fol",x=>h.fol=x,1); chk("tg_keys",x=>h.keys=x,1); chk("tg_next",x=>g.next=x,1);
   val("tg_type",x=>{ const was=g.type; g.type=x; if((was==="boss")!==(x==="boss")){ g.n=x==="boss"?500:1000; document.getElementById("sstBody").innerHTML=body(); bindBody(); } else { const f=$i("tg_giftF"); if(f) f.hidden=x!=="gift"; } },1);
   val("tg_n",x=>g.n=Math.max(1,Math.min(1e7,Math.round(+x)||1000)),1); val("tg_gift",x=>g.gift=x.trim(),1); val("tg_title",x=>g.title=x.trim(),1);
-  val("tq_on",x=>C.h.quiz=+x,1); val("te_ev",x=>C.h.ev=x,1);
+  val("tq_on",x=>C.h.quiz=+x,1); chk("ts_on",x=>C.h.season=x,1); val("te_ev",x=>C.h.ev=x,1);
   // playlist
   const plRefresh=()=>{ const u=$i("tp_url"); if(u) u.textContent=plURL(false)||"Выберите хотя бы 2 игры"; const ok=C.pl.games.length>=2; ["tp_copy","tp_demo"].forEach(id=>{ const b=$i(id); if(b) b.disabled=!ok; }); const h=document.querySelector("#sstBody .sst-h4 i"); if(h) h.textContent=C.pl.games.length+" выбрано"; };
   document.querySelectorAll("[data-plg]").forEach(b=>b.onclick=()=>{ const id=b.dataset.plg, a=C.pl.games, i=a.indexOf(id); if(i<0) a.push(id); else a.splice(i,1); b.setAttribute("aria-pressed",i<0); save(); plRefresh(); });
@@ -372,11 +380,40 @@ function bindBody(){
   const tr=$i("tf_try"); if(tr) tr.oninput=()=>{ const t=tr.value.trim(), o=$i("tf_res"); if(!t){ o.textContent=""; return; } const why=T.findBad(t), r=T.filterName(t,"preview"), al=T.alias(t);
     o.innerHTML=why?`🛡 Поймал (${E(T.CATS[why]||"свой список")}). На экране: <b>${E(r.name)}</b>`:al!==t?`💬 Синоним: станет <b>${E(al)}</b>`:"✅ Чисто, покажется как есть"; };
   // stats
-  on("ts_csv",csv); on("ts_new",()=>{ const s=ST.streams[ST.streams.length-1]; if(s) s.end=0; stream(); W("stats1",ST); paintStats(); say("Новый эфир начат"); });
+  on("ts_csv",csv); on("ts_story",story); on("ts_new",()=>{ const s=ST.streams[ST.streams.length-1]; if(s) s.end=0; stream(); W("stats1",ST); paintStats(); say("Новый эфир начат"); });
   on("ts_clear",()=>{ if(!confirmClear()) return; ST={streams:[]}; W("stats1",ST); paintStats(); });
   document.querySelectorAll("[data-blk]").forEach(b=>b.onclick=()=>{ const k=b.dataset.blk.toLowerCase(); if(!C.f.block.includes(k)) C.f.block.push(k); changed(1); say("@"+k+" в чёрном списке. Скопируйте ссылку для OBS заново"); });
 }
 let clearArm=0; function confirmClear(){ const b=document.getElementById("ts_clear"); if(Date.now()-clearArm<4000) return true; clearArm=Date.now(); if(b) b.textContent="Нажмите ещё раз, чтобы стереть"; return false; }
+// ---------- story picture 1080×1920 (Ansaro style) ----------
+function story(){
+  const s=ST.streams[ST.streams.length-1]; if(!s) return;
+  const cv=document.createElement("canvas"); cv.width=1080; cv.height=1920; const x=cv.getContext("2d"), F='Unbounded, Manrope, "Segoe UI", system-ui, sans-serif';
+  const bg=x.createLinearGradient(0,0,0,1920); bg.addColorStop(0,"#140b33"); bg.addColorStop(.55,"#0a0718"); bg.addColorStop(1,"#1a0b2e"); x.fillStyle=bg; x.fillRect(0,0,1080,1920);
+  for(const [cx,cy,r,c] of [[180,260,520,"rgba(139,92,246,.35)"],[930,520,480,"rgba(255,43,214,.25)"],[540,1650,620,"rgba(34,211,238,.18)"]]){ const g=x.createRadialGradient(cx,cy,0,cx,cy,r); g.addColorStop(0,c); g.addColorStop(1,"rgba(0,0,0,0)"); x.fillStyle=g; x.fillRect(0,0,1080,1920); }
+  x.fillStyle="rgba(255,255,255,.05)"; for(let yy=0;yy<1920;yy+=36) for(let xx=0;xx<1080;xx+=36){ x.beginPath(); x.arc(xx,yy,1.6,0,6.28); x.fill(); }
+  const rb=w=>{ const g=x.createLinearGradient(540-w/2,0,540+w/2,0); g.addColorStop(0,"#22d3ee"); g.addColorStop(.35,"#8b5cf6"); g.addColorStop(.7,"#ff2bd6"); g.addColorStop(1,"#fbbf24"); return g; };
+  const t=(str,y,size,col,w)=>{ x.font=`${w||800} ${size}px ${F}`; x.textAlign="center"; x.textBaseline="middle"; let sz=size; while(sz>16&&x.measureText(str).width>960){ sz-=2; x.font=`${w||800} ${sz}px ${F}`; } x.fillStyle=col; x.fillText(str,540,y); };
+  const rr=(X,Y,W,H,R)=>{ x.beginPath(); x.moveTo(X+R,Y); x.arcTo(X+W,Y,X+W,Y+H,R); x.arcTo(X+W,Y+H,X,Y+H,R); x.arcTo(X,Y+H,X,Y,R); x.arcTo(X,Y,X+W,Y,R); x.closePath(); };
+  t("STREAMSTORM",170,40,"#c4b5fd",800);
+  t("ИТОГИ ЭФИРА",260,92,rb(760),900);
+  t(new Date(s.start).toLocaleDateString("ru-RU",{day:"numeric",month:"long"})+" · "+Math.max(1,Math.round((s.end-s.start)/60000))+" мин",350,34,"#e9e5ff",700);
+  const PL=(n,f)=>T.plural(n||0,f), nv=Object.keys(s.v).length, tiles=[[PL(s.coins,["монета","монеты","монет"]),s.coins],[PL(s.gifts,["подарок","подарка","подарков"]),s.gifts],[PL(s.likes,["лайк","лайка","лайков"]),s.likes],[PL(s.comments,["сообщение","сообщения","сообщений"]),s.comments],[PL(s.follows,["подписка","подписки","подписок"]),s.follows],[PL(nv,["зритель","зрителя","зрителей"]),nv]];
+  tiles.forEach(([l,v],i)=>{ const X=70+(i%3)*320, Y=430+Math.floor(i/3)*200; rr(X,Y,300,176,30); x.fillStyle="rgba(40,24,92,.72)"; x.fill(); x.strokeStyle="rgba(167,139,250,.45)"; x.lineWidth=2; x.stroke();
+    x.font=`900 58px ${F}`; x.textAlign="center"; x.fillStyle=rb(260); x.fillText(T.fmt(v||0),X+150,Y+76); x.font=`700 26px ${F}`; x.fillStyle="#c4b5fd"; x.fillText(l,X+150,Y+136); });
+  t("🏆 ТОП ДАРИТЕЛЕЙ",900,44,"#fde68a",900);
+  const top=Object.values(s.v).filter(v=>v.c>0).sort((a,b)=>b.c-a.c).slice(0,5);
+  (top.length?top:[{n:"Здесь будешь ты",c:0}]).forEach((v,i)=>{ const Y=960+i*118; rr(90,Y,900,96,48); x.fillStyle=i===0?"rgba(251,191,36,.18)":"rgba(255,255,255,.06)"; x.fill(); if(i===0){ x.strokeStyle="#fbbf24"; x.lineWidth=3; x.stroke(); }
+    x.textBaseline="middle"; x.textAlign="left"; x.font=`900 40px ${F}`; x.fillStyle=["#fbbf24","#e5e7eb","#f59e0b","#c4b5fd","#c4b5fd"][i]; x.fillText(String(i+1),130,Y+50);
+    x.font=`800 38px ${F}`; x.fillStyle="#fff"; let nm=String(v.n); while(nm.length>2&&x.measureText(nm).width>560) nm=nm.slice(0,-2); if(nm!==String(v.n)) nm+="…"; x.fillText(nm,200,Y+50);
+    if(v.c){ x.textAlign="right"; x.font=`900 36px ${F}`; x.fillStyle="#fbbf24"; x.fillText(T.fmt(v.c),950,Y+50); } });
+  const gs=Object.entries(s.games||{}).sort((a,b)=>b[1]-a[1]); let gn=""; try{ const g=gs.length&&GAMES.find(z=>z.id===gs[0][0]); gn=g?g.name:""; }catch(e){}
+  if(gn) t("🎮 Игра эфира: "+gn,1600,36,"#e9e5ff",700);
+  t("Спасибо, что были в эфире",1700,46,rb(700),900);
+  t("streamstorm.fun",1800,30,"#8f86b5",700);
+  cv.toBlob(b=>{ const a=document.createElement("a"); a.href=URL.createObjectURL(b); a.download="itogi-efira.png"; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },500); say("Картинка сохранена: itogi-efira.png"); },"image/png");
+}
+
 function csv(){
   const rows=[["Начало","Минут","Монеты","Подарки","Лайки","Сообщения","Подписки","Зрители","Топ дарителей"]];
   for(const s of ST.streams.slice().reverse()){ const top=Object.values(s.v).filter(v=>v.c).sort((a,b)=>b.c-a.c).slice(0,5).map(v=>v.n+" "+v.c).join("; ");

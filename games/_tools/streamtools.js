@@ -70,7 +70,7 @@ const DEF={
   f:{on:1,mode:"part",cats:["mat","insult","adult","hate","politics","links"],words:[],allow:[],block:[],chat:1,len:20},
   a:[], // aliases [["го","!join"],["+","!join"]]
   m:{spam:1,flood:6}, // automod: identical repeats within 8 s are dropped; more than `flood` comments per 10 s from one viewer are ignored
-  h:{goal:null,top:0,fol:1,keys:1,quiz:0,ev:""} // HUD in games: goal {type:likes|coins|follows|gift|boss, n, gift, title, next}, top 0|1 top-3|2 king of the hill, follow toast, hotkeys, quiz every N min, seasonal event
+  h:{goal:null,top:0,fol:1,keys:1,quiz:0,ev:"",season:0} // HUD in games: goal {type:likes|coins|follows|gift|boss, n, gift, title, next}, top 0|1 top-3|2 king of the hill, follow toast, hotkeys, quiz every N min, seasonal event
 };
 function clone(o){ return JSON.parse(JSON.stringify(o)); }
 function merge(cfg){
@@ -281,7 +281,7 @@ function hudSave(){ try{ localStorage.setItem("sst_hud_v1",JSON.stringify(HUD.st
 function hudSig(){ let g=(location.pathname.match(/games\/([^/]+)/)||[])[1]||""; try{ if(new URLSearchParams(location.search).has("plist")) g="playlist"; }catch(e){} return JSON.stringify([C.h.goal,g]); }
 function hudReset(){ HUD.st={sig:hudSig(),t:Date.now(),v:0,lvl:0,done:0,top:{},chat:{},quiz:{},king:""}; hudSave(); hudDraw(); }
 function hudInit(){
-  const h=C.h; if(!h.goal&&!h.top&&!h.fol&&!h.keys&&!h.quiz&&!h.ev) return;
+  const h=C.h; if(!h.goal&&!h.top&&!h.fol&&!h.keys&&!h.quiz&&!h.ev&&!h.season) return;
   const old=hudStore(); HUD.st=(old&&old.sig===hudSig()&&Date.now()-old.t<6*3600e3)?old:null; if(!HUD.st) hudReset();
   const st=HUD.st; st.chat=st.chat||{}; st.quiz=st.quiz||{}; st.king=st.king||"";
   const css=document.createElement("style"); css.id="sst-css";
@@ -327,6 +327,11 @@ function hudInit(){
 #sst .prize .nm{font-size:44px;font-weight:900;line-height:1.1;word-break:break-word}
 #sst .prize .cc{font-size:24px;font-weight:800;color:#fbbf24;margin-top:6px}
 #sst .prize .rw{display:flex;justify-content:space-between;gap:12px;margin-top:12px;padding:12px 16px;border-radius:16px;background:rgba(255,255,255,.06);font-size:19px;font-weight:700;text-align:left}
+#sst .prize table{width:100%;border-collapse:collapse;margin-top:10px;font-size:20px;text-align:left}
+#sst .prize td{padding:7px 8px;border-top:1px solid rgba(255,255,255,.08);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:330px}
+#sst .prize td.r{color:#c4b5fd;font-size:15px;font-weight:700}
+#sst .prize td.p{text-align:right;color:#fbbf24;font-weight:900}
+#sst .prize .sub{font-size:16px;font-weight:800;letter-spacing:.1em;color:#67e8f9;margin-top:18px;text-align:left}
 #sst .prize .rw b{color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:55%}
 #sst .pause{position:absolute;inset:0;display:none;place-items:center;background:rgba(6,4,16,.55)}
 #sst .pause b{font-size:88px;font-weight:900;letter-spacing:.06em;text-shadow:0 0 40px rgba(255,43,214,.8)}
@@ -341,6 +346,7 @@ function hudInit(){
   addEventListener("resize",fit); fit();
   tapFn=hudTap; hudDraw();
   if(C.h.keys) hotkeys();
+  if(C.h.season) seasonInit();
   if(C.h.ev) seasonal(C.h.ev);
   if(+C.h.quiz>0) quizLoop();
 }
@@ -363,6 +369,7 @@ function hudTap(e){
   if(e.type==="gift"&&e.u&&e.u.id){ const r=st.top[e.u.id]||(st.top[e.u.id]={c:0}); r.c+=e.coins; r.n=e.u.name; if(e.u.avatar) r.a=e.u.avatar; ch=true; trim(st.top,"c");
     if(+C.h.top===2){ const k=leader(); if(k&&k!==st.king){ const was=st.king; st.king=k; if(was) toast(`👑 Новый король эфира: ${st.top[k].n}`); } } }
   if(e.type==="follow"&&C.h.fol) toast(`➕ Новый подписчик: ${e.u.name}. Спасибо`);
+  if(e.u&&e.u.id) award(e.u,e.type==="gift"?e.coins:e.type==="follow"?10:e.type==="like"?e.n/100:0);
   if(ch){ hudSave(); if(!HUD.dt) HUD.dt=setTimeout(()=>{ HUD.dt=0; hudDraw(); },120); }
 }
 function trim(m,key){ const ks=Object.keys(m); if(ks.length>300) ks.sort((a,b)=>(m[a][key]||0)-(m[b][key]||0)).slice(0,ks.length-100).forEach(k=>delete m[k]); }
@@ -446,7 +453,7 @@ function quizStart(){
 }
 function quizAnswer(e){
   if(!Q.on) return; const t=" "+qnorm(e.text)+" "; if(!Q.on.a.some(a=>t.includes(" "+a+" "))) return;
-  const st=HUD.st, r=st.quiz[e.u.id]||(st.quiz[e.u.id]={p:0}); r.p++; r.n=e.u.name; if(e.u.avatar) r.a=e.u.avatar; trim(st.quiz,"p"); hudSave(); quizEnd(e.u);
+  const st=HUD.st, r=st.quiz[e.u.id]||(st.quiz[e.u.id]={p:0}); r.p++; r.n=e.u.name; if(e.u.avatar) r.a=e.u.avatar; trim(st.quiz,"p"); award(e.u,5); hudSave(); quizEnd(e.u);
 }
 function quizEnd(u){
   const o=Q.on; if(!o) return; clearTimeout(o.t); Q.on=null; Q.next=Date.now()+Math.max(1,+C.h.quiz)*60e3;
@@ -465,6 +472,40 @@ function prize(){
     ${c?`<div class="rw"><span>💬 Самый активный в чате</span><b>${escH(c.n)} · ${c.m}</b></div>`:""}${q?`<div class="rw"><span>🧠 Лучший знаток</span><b>${escH(q.n)} · ${q.p}</b></div>`:""}`;
   el.hidden=false; void el.offsetWidth; el.classList.add("on"); if(d) confetti();
   clearTimeout(prize.t); prize.t=setTimeout(()=>{ el.classList.remove("on"); setTimeout(()=>el.hidden=true,450); },9000);
+}
+
+// ---------- tournament of the stream + weekly season: points for support, roles, table between rounds ----------
+// points: 1 coin = 1, follow = 10, 100 likes = 1, right quiz answer = 5. Stream table lives in HUD state, the season in its own store (resets on Monday).
+const ROLES=[[1000,"👑 Легенда"],[300,"🏆 Чемпион"],[100,"⭐ Фанат"],[0,"🌱 Новичок"]];
+const roleOf=p=>(ROLES.find(r=>p>=r[0])||ROLES[3])[1];
+function weekId(){ const d=new Date(); d.setHours(0,0,0,0); d.setDate(d.getDate()-((d.getDay()+6)%7)); return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate(); }
+const SEA={s:null};
+function seaLoad(){ let s=null; try{ s=JSON.parse(localStorage.getItem("sst_season_v1")||"null"); }catch(e){} if(!s||s.wk!==weekId()) s={wk:weekId(),v:{}}; SEA.s=s; }
+function seaSave(){ try{ localStorage.setItem("sst_season_v1",JSON.stringify(SEA.s)); }catch(e){} }
+function award(u,pts){
+  if(!C.h.season||!(pts>0)||!HUD.st) return; if(!SEA.s||SEA.s.wk!==weekId()) seaLoad();
+  const st=HUD.st; st.pts=st.pts||{}; const r=st.pts[u.id]||(st.pts[u.id]={p:0}); r.p+=pts; r.n=u.name; if(u.avatar) r.a=u.avatar; trim(st.pts,"p");
+  const w=SEA.s.v[u.id]||(SEA.s.v[u.id]={p:0}); const before=roleOf(w.p); w.p+=pts; w.n=u.name; const after=roleOf(w.p);
+  if(after!==before&&w.p>=100) toast(`${after.split(" ")[0]} ${u.name} теперь ${after.split(" ").slice(1).join(" ")} сезона`);
+  const ks=Object.keys(SEA.s.v); if(ks.length>2000) ks.sort((a,b)=>SEA.s.v[a].p-SEA.s.v[b].p).slice(0,ks.length-1500).forEach(k=>delete SEA.s.v[k]);
+  clearTimeout(SEA.t); SEA.t=setTimeout(seaSave,800);
+}
+function seasonInit(){
+  seaLoad(); let last="", lastShow=0;
+  setInterval(()=>{ let ph=""; try{ ph=String(window.__game&&window.__game.phase||""); }catch(e){}
+    if(ph!==last){ if(/^(end|win|over|result)$/.test(ph)&&Date.now()-lastShow>90e3){ lastShow=Date.now(); setTimeout(()=>seasonCard(false),2500); } last=ph; } },1000);
+}
+function seasonCard(force){
+  const el=HUD.el&&HUD.el.querySelector(".prize"); if(!el||!C.h.season) return; if(!SEA.s) seaLoad();
+  const top=(m,n)=>Object.entries(m||{}).sort((a,b)=>b[1].p-a[1].p).slice(0,n);
+  const sp=top(HUD.st.pts,5), wk=top(SEA.s.v,5);
+  if(!force&&!sp.length&&!wk.length) return;
+  const row=([id,r],i,season)=>`<tr><td>${["🥇","🥈","🥉","4","5"][i]} ${escH(r.n)}</td>${season?`<td class="r">${roleOf(r.p)}</td>`:""}<td class="p">${fmt(r.p)}</td></tr>`;
+  el.innerHTML=`<div class="lb">🏆 ТУРНИР ЭФИРА</div>${sp.length?`<table>${sp.map((x,i)=>row(x,i,false)).join("")}</table>`:`<div class="rw"><span>Пока без очков</span><b>дари, лайкай, отвечай</b></div>`}
+    <div class="sub">📅 СЕЗОН НЕДЕЛИ</div>${wk.length?`<table>${wk.map((x,i)=>row(x,i,true)).join("")}</table>`:`<div class="rw"><span>Сезон только начался</span><b>стань первым</b></div>`}
+    <div class="rw" style="font-size:15px;margin-top:14px"><span>🪙 1 монета = 1 · ➕ подписка = 10 · ❤ 100 лайков = 1 · 🧠 ответ = 5</span></div>`;
+  el.hidden=false; void el.offsetWidth; el.classList.add("on");
+  clearTimeout(prize.t); prize.t=setTimeout(()=>{ el.classList.remove("on"); setTimeout(()=>el.hidden=true,450); },8000);
 }
 
 // ---------- seasonal events: light particles over the game, drawn on one canvas ----------
@@ -499,7 +540,7 @@ function seasonal(kind){
 }
 
 // host hotkeys (OBS: right click the source → Interact). Digits, because games use letters (Q W E I O P in duels).
-// 9 pause, 8 quiz now, 7 prize card, 0 reset goal / top / quiz
+// 9 pause, 8 quiz now, 7 prize card, 5 tournament + season table, 0 reset goal / top / quiz
 function hotkeys(){
   const orig=window.requestAnimationFrame.bind(window); HUD.raf=orig; let held=[];
   window.requestAnimationFrame=function(cb){ if(HUD.paused){ held.push(cb); return 0; } return orig(cb); };
@@ -507,11 +548,12 @@ function hotkeys(){
     if(k==="9"){ HUD.paused=!HUD.paused; HUD.el.querySelector(".pause").classList.toggle("on",HUD.paused); if(!HUD.paused){ const q=held.splice(0); q.forEach(cb=>orig(cb)); } }
     else if(k==="8") quizStart();
     else if(k==="7") prize();
+    else if(k==="5") seasonCard(true);
     else if(k==="0"){ hudReset(); toast("🔄 Цель, топ и очки сброшены"); } });
 }
 
 const API={v:1,CATS:Object.fromEntries(CAT_IDS.map(id=>[id,CATS[id].name])),DEF:clone(DEF),merge,encode,decode,setConfig,get config(){return C;},
-  findBad,filterName,filterText,alias,apply,install,Voice,speakable,chime,hash,plural,fmt,GOALS,spam,EVENTS,QUIZ};
+  findBad,filterName,filterText,alias,apply,install,Voice,speakable,chime,hash,plural,fmt,GOALS,spam,EVENTS,QUIZ,ROLES,roleOf};
 window.SSTools=API;
 
 // game page: read &st= and wrap handleRaw after the game and its kit (giftfx, sspro) installed theirs
