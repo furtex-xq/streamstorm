@@ -1243,6 +1243,7 @@ window.MagmaFX=MagmaFX; window.StormFX=MagmaFX;
 })();
 
 </script>
+<!--ss-tools-v1--><script src="../games/_tools/streamtools.js"></script><script src="tools.js"></script>
 <script>
 // ---------- data ----------
 const GIFTS=[
@@ -1584,6 +1585,7 @@ function gameParams(g,c,src){
   if(c.fx==="lite") p.push(["fx","lite"]);
   if(c.bg&&c.bg.mode&&c.bg.mode!=="off"){const b=bgOf(c);p.push(["bg",b.mode]);if(b.mode==="preset")p.push(["bgp",b.preset]);if(b.mode==="color"||b.mode==="grad")p.push(["bga",b.a]);if(b.mode==="grad")p.push(["bgb",b.b]);
     if(b.mode==="image"||b.mode==="video")p.push(["bgu",b.up&&b.mode==="image"?"cloud":b.url]);p.push(["bgd",b.dim])}
+  if(window.SSLaunch){const st=SSLaunch.stParam();if(st)p.push(["st",st])}
   p.push(["obs",1]);
   return p.map(([k,v])=>k+"="+encodeURIComponent(v).replace(/%2C/g,",").replace(/%3A/g,":").replace(/%21/g,"!")).join("&");
 }
@@ -1636,7 +1638,9 @@ function renderMain(){
 
   ${advUI(g,c)}
 
-  <section class="step" aria-labelledby="s3"><div class="step-h"><span class="n">4</span><h3 id="s3">Запуск в OBS или LIVE Studio</h3></div>
+  ${window.SSLaunch?SSLaunch.ui():""}
+
+  <section class="step" aria-labelledby="s3"><div class="step-h"><span class="n">${window.SSLaunch?5:4}</span><h3 id="s3">Запуск в OBS или LIVE Studio</h3></div>
     <div class="url"><output id="url">${esc(overlayURL(g,c))}</output><button class="mg-btn hot" id="copy">Скопировать ссылку</button></div>
     <div class="tabs-obs seg" role="group" aria-label="Программа для эфира">
       <button data-app="obs" aria-pressed="${obsApp==="obs"}">OBS Studio</button>
@@ -1748,6 +1752,7 @@ function bindMain(g,c){
   $("#likes").onchange=e=>{c.likes=e.target.value==="1";upd()};
   $("#reset").onclick=()=>{try{localStorage.removeItem("ml:cfg2:"+g.id)}catch(e){};renderMain();renderTestBtns();toast("Настройки сброшены")};
   bindExtra(g,c,upd);
+  if(window.SSLaunch) SSLaunch.bind(g,()=>{$("#url").textContent=overlayURL(g,c);loadPreview(g,c,700)});
   $("#copy").onclick=()=>{const t=$("#url").textContent;
     const ok=()=>{toast("Ссылка скопирована. Вставьте её в OBS");const b=$("#copy");b.classList.add("done");b.textContent="✓ Скопировано";const u=$("#url");u.classList.remove("flash");void u.offsetWidth;u.classList.add("flash");setTimeout(()=>{if(b.isConnected){b.classList.remove("done");b.textContent="Скопировать ссылку"}},1800)};
     const fb=()=>{const r=document.createRange();r.selectNodeContents($("#url"));const s=getSelection();s.removeAllRanges();s.addRange(r);toast("Выделил ссылку, нажмите Ctrl+C")};
@@ -1774,13 +1779,14 @@ function openWS(){
     ws.onopen=()=>{wsState="ok";logLine("TikFinity подключён","c");renderMain();renderPill()};
     ws.onerror=()=>{wsState="bad";renderMain();renderPill()};
     ws.onclose=()=>{if(wsState==="ok"){wsState="bad";renderMain();renderPill()}};
-    ws.onmessage=e=>{try{const ev=normalizeTikFinity(JSON.parse(e.data));if(ev)dispatch(ev)}catch(_){}}
+    ws.onmessage=e=>{try{const ev=normalizeTikFinity(JSON.parse(e.data));if(ev)dispatch(ev,true)}catch(_){}}
   }catch(e){wsState="bad"}
   setTimeout(()=>{if(wsState==="wait"){wsState="bad";renderMain();renderPill()}},3000);
 }
 function closeWS(){if(ws){try{ws.close()}catch(e){}ws=null}wsState="idle"}
 function logLine(t,cls){const l=$("#log");const em=l.querySelector(".log-empty");if(em)em.remove();const d=document.createElement("div");if(cls)d.className=cls;d.textContent=new Date().toLocaleTimeString("ru-RU",{hour12:false})+"  "+t;l.prepend(d);while(l.children.length>60)l.lastChild.remove()}
-function dispatch(ev){
+function dispatch(ev,live){
+  if(window.SSLaunch){ev=SSLaunch.onEvent(ev,live);if(!ev)return}
   if(ev.type==="gift") logLine(`🎁 ${ev.user.name}: ${ev.gift.name} ×${ev.gift.count}`,"g");
   else if(ev.type==="like") logLine(`❤ ${ev.user.name}: ${ev.likes} лайков`,"l");
   else if(ev.type==="comment") logLine(`💬 ${ev.user.name}: ${ev.text}`,"c");

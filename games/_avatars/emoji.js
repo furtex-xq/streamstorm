@@ -58,7 +58,7 @@
   /* ---- DOM ---- */
   var SKIP={SCRIPT:1,STYLE:1,TEXTAREA:1,INPUT:1,SELECT:1,OPTION:1,IFRAME:1,NOSCRIPT:1,TITLE:1,svg:1,SVG:1,CANVAS:1};
   function skip(n){for(var e=n.parentNode;e&&e.nodeType===1;e=e.parentNode){if(SKIP[e.tagName]||(e.classList&&e.classList.contains('ss-no-ic'))||e.isContentEditable)return true;}return false;}
-  function swap(t){RE.lastIndex=0;var s=t.nodeValue,f=document.createDocumentFragment(),last=0,m;
+  function swap(t){if(!t.parentNode)return;RE.lastIndex=0;var s=t.nodeValue,f=document.createDocumentFragment(),last=0,m;
     while(m=RE.exec(s)){if(m.index>last)f.appendChild(document.createTextNode(s.slice(last,m.index)));var i=document.createElement('img');i.className='ss-ic';i.alt=m[1];i.draggable=false;i.onerror=onerr(m[1]);i.src=url(m[1]);f.appendChild(i);last=m.index+m[0].length;}
     if(last<s.length)f.appendChild(document.createTextNode(s.slice(last)));t.parentNode.replaceChild(f,t);}
   function run(root){if(!root)return;if(root.nodeType===3){if(RT.test(root.nodeValue)&&!skip(root))swap(root);return;}
