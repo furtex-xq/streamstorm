@@ -263,26 +263,26 @@
     addEventListener("message",e=>{ if(e.data&&e.data.type==="ss-bg") hook(cv.getContext("2d")); }); });
 })();
 </script>
-<script id="modes" data-game="hot-bomb">
+<!--ss-modes-v2--><script id="modes" data-game="hot-bomb">
 /* ===================== РЕЖИМЫ StreamStorm: выбор категории до эфира (?mode=) =====================
    Лаунчер добавляет &mode=<id>. Режим только подставляет состав команд (параметры teams / a,b),
    поэтому правила игры не меняются. Явные teams=, a=, b= в ссылке важнее режима. */
 (function(){
   const GAME=(document.currentScript&&document.currentScript.dataset.game)||"";
   const MODES={
-    "lava-rising":  {countries:{teams:"KZ,UZ,PL,DE,TR,BR"}, duel:{teams:"KZ,UZ"}, colors:{teams:"RED,BLU,GRN,YEL"}},
-    "country-race": {countries:{}, duel:{teams:"KZ,UZ"}, colors:{teams:"RED,BLU,GRN,YEL"}},
-    "tower":        {countries:{}, duel:{teams:"KZ,PL"}, colors:{teams:"RED,BLU,GRN,YEL"}},
-    "paint-map":    {countries:{}, duel:{teams:"KZ,PL"}, colors:{teams:"RED,BLU,GRN,YEL"}},
-    "chat-football":{duel:{}, colors:{a:"RED",b:"BLU"}},
-    "duel-fans":    {duel:{}, colors:{a:"RED",b:"BLU"}},
-    "duel-space":   {duel:{}, colors:{a:"RED",b:"BLU"}},
-    "duel-summit":  {duel:{}, colors:{a:"RED",b:"BLU"}},
-    "duel-trade":   {duel:{}, colors:{a:"RED",b:"BLU"}},
-    "duel-snow":    {duel:{}, colors:{a:"RED",b:"BLU"}},
-    "horse-race":   {countries:{}, duel:{teams:"KZ,UZ"}, colors:{teams:"RED,BLU,GRN,YEL"}},
-    "duel-energy":  {duel:{}, colors:{a:"RED",b:"BLU"}},
-    "balloon-race": {countries:{}, duel:{teams:"KZ,UZ"}, colors:{teams:"RED,BLU,GRN,YEL"}},
+    "lava-rising":  {countries:{teams:"KZ,UZ,PL,DE,TR,BR"}, duel:{teams:"KZ,UZ"}, colors:{teams:"RED,BLU,GRN,YEL"}, gender:{teams:"GRL,BOY"}, cities:{teams:"ALM,AST,TAS,BIS"}},
+    "country-race": {countries:{}, duel:{teams:"KZ,UZ"}, colors:{teams:"RED,BLU,GRN,YEL"}, gender:{teams:"GRL,BOY"}, cities:{teams:"ALM,AST,TAS,BIS"}},
+    "tower":        {countries:{}, duel:{teams:"KZ,PL"}, colors:{teams:"RED,BLU,GRN,YEL"}, gender:{teams:"GRL,BOY"}, cities:{teams:"ALM,AST,TAS,BIS"}},
+    "paint-map":    {countries:{}, duel:{teams:"KZ,PL"}, colors:{teams:"RED,BLU,GRN,YEL"}, gender:{teams:"GRL,BOY"}, cities:{teams:"ALM,AST,TAS,BIS"}},
+    "chat-football":{duel:{}, colors:{a:"RED",b:"BLU"}, gender:{a:"GRL",b:"BOY"}, cities:{a:"ALM",b:"TAS"}},
+    "duel-fans":    {duel:{}, colors:{a:"RED",b:"BLU"}, gender:{a:"GRL",b:"BOY"}, cities:{a:"ALM",b:"TAS"}},
+    "duel-space":   {duel:{}, colors:{a:"RED",b:"BLU"}, gender:{a:"GRL",b:"BOY"}, cities:{a:"ALM",b:"TAS"}},
+    "duel-summit":  {duel:{}, colors:{a:"RED",b:"BLU"}, gender:{a:"GRL",b:"BOY"}, cities:{a:"ALM",b:"TAS"}},
+    "duel-trade":   {duel:{}, colors:{a:"RED",b:"BLU"}, gender:{a:"GRL",b:"BOY"}, cities:{a:"ALM",b:"TAS"}},
+    "duel-snow":    {duel:{}, colors:{a:"RED",b:"BLU"}, gender:{a:"GRL",b:"BOY"}, cities:{a:"ALM",b:"TAS"}},
+    "horse-race":   {countries:{}, duel:{teams:"KZ,UZ"}, colors:{teams:"RED,BLU,GRN,YEL"}, gender:{teams:"GRL,BOY"}, cities:{teams:"ALM,AST,TAS,BIS"}},
+    "duel-energy":  {duel:{}, colors:{a:"RED",b:"BLU"}, gender:{a:"GRL",b:"BOY"}, cities:{a:"ALM",b:"TAS"}},
+    "balloon-race": {countries:{}, duel:{teams:"KZ,UZ"}, colors:{teams:"RED,BLU,GRN,YEL"}, gender:{teams:"GRL,BOY"}, cities:{teams:"ALM,AST,TAS,BIS"}},
   };
   const q=new URLSearchParams(location.search), id=(q.get("mode")||"").toLowerCase(), m=MODES[GAME]&&MODES[GAME][id];
   window.SS_MODE=m?id:null;
@@ -290,7 +290,7 @@
   let ch=false; for(const k in m){ if(!q.has(k)){ q.set(k,m[k]); ch=true; } }
   if(ch) try{ history.replaceState(null,"",location.pathname+"?"+q.toString()+location.hash); }catch(e){}
   // режим «Цвета»: подсказки «напиши страну» → «напиши цвет» во всех надписях холста (с кэшем, без затрат на кадр)
-  if(id==="colors"){ const R=[[/(свою|другую|твою) страну/g,"$1 команду"],[/твоя страна/g,"твоя команда"],[/страну/g,"цвет"],[/Страну/g,"Цвет"],[/СТРАНУ/g,"ЦВЕТ"],[/название, флаг или номер/g,"цвет или номер"],[/ГОНКА СТРАН/g,"ГОНКА КОМАНД"]];
+  const RR={colors:[[/(свою|другую|твою) страну/g,"$1 команду"],[/твоя страна/g,"твоя команда"],[/страну/g,"цвет"],[/Страну/g,"Цвет"],[/СТРАНУ/g,"ЦВЕТ"],[/название, флаг или номер/g,"цвет или номер"],[/ГОНКА СТРАН/g,"ГОНКА КОМАНД"]], gender:[[/(свою|другую|твою) страну/g,"$1 команду"],[/твоя страна/g,"твоя команда"],[/страну/g,"«М» или «Д»"],[/Страну/g,"«М» или «Д»"],[/СТРАНУ/g,"«М» ИЛИ «Д»"],[/название, флаг или номер/g,"«м», «д» или номер"],[/ГОНКА СТРАН/g,"ГОНКА КОМАНД"],[/стран(ы|а)\b/g,"команд$1"]], cities:[[/свою страну/g,"свой город"],[/другую страну/g,"другой город"],[/твою страну/g,"твой город"],[/твоя страна/g,"твой город"],[/страну/g,"город"],[/Страну/g,"Город"],[/СТРАНУ/g,"ГОРОД"],[/название, флаг или номер/g,"город или номер"],[/ГОНКА СТРАН/g,"ГОНКА ГОРОДОВ"],[/БИТВА СТРАН/g,"БИТВА ГОРОДОВ"]]}; if(RR[id]){ const R=RR[id];
     const cache=new Map(); const fx=t=>{ if(typeof t!=="string"||!/тран|ТРАН|флаг/.test(t)) return t; let r=cache.get(t); if(r===undefined){ r=t; for(const [a,b] of R) r=r.replace(a,b); if(cache.size>500) cache.clear(); cache.set(t,r); } return r; };
     const P=CanvasRenderingContext2D.prototype; for(const fn of ["fillText","strokeText","measureText"]){ const o=P[fn]; P[fn]=function(t,...a){ return o.call(this,fx(t),...a); }; } }
 })();

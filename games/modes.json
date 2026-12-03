@@ -28,6 +28,14 @@
   "elements": {
    "title": "🔥 Стихии",
    "desc": "Четыре стихии: огонь, вода, лес, молния."
+  },
+  "gender": {
+   "title": "💗 Девушки против парней",
+   "desc": "Две команды: зритель пишет «Д» или «М». Без стран и политики, заходит любому стриму."
+  },
+  "cities": {
+   "title": "🏙 Города",
+   "desc": "Команды по городам: Алматы, Ташкент, Москва, Минск и другие. Зритель пишет свой город."
   }
  },
  "games": {
@@ -35,7 +43,9 @@
    "modes": [
     "countries",
     "duel",
-    "colors"
+    "colors",
+    "gender",
+    "cities"
    ],
    "default": "countries"
   },
@@ -43,7 +53,9 @@
    "modes": [
     "countries",
     "duel",
-    "colors"
+    "colors",
+    "gender",
+    "cities"
    ],
    "default": "countries"
   },
@@ -51,7 +63,9 @@
    "modes": [
     "countries",
     "duel",
-    "colors"
+    "colors",
+    "gender",
+    "cities"
    ],
    "default": "countries"
   },
@@ -59,48 +73,62 @@
    "modes": [
     "countries",
     "duel",
-    "colors"
+    "colors",
+    "gender",
+    "cities"
    ],
    "default": "countries"
   },
   "chat-football": {
    "modes": [
     "duel",
-    "colors"
+    "colors",
+    "gender",
+    "cities"
    ],
    "default": "duel"
   },
   "duel-fans": {
    "modes": [
     "duel",
-    "colors"
+    "colors",
+    "gender",
+    "cities"
    ],
    "default": "duel"
   },
   "duel-space": {
    "modes": [
     "duel",
-    "colors"
+    "colors",
+    "gender",
+    "cities"
    ],
    "default": "duel"
   },
   "duel-summit": {
    "modes": [
     "duel",
-    "colors"
+    "colors",
+    "gender",
+    "cities"
    ],
    "default": "duel"
   },
   "duel-trade": {
    "modes": [
     "duel",
-    "colors"
+    "colors",
+    "gender",
+    "cities"
    ],
    "default": "duel"
   },
   "tug-of-war": {
    "modes": [
-    "colors"
+    "colors",
+    "gender",
+    "cities"
    ],
    "default": "colors"
   },
@@ -131,7 +159,9 @@
   "duel-snow": {
    "modes": [
     "duel",
-    "colors"
+    "colors",
+    "gender",
+    "cities"
    ],
    "default": "duel"
   },
@@ -139,14 +169,18 @@
    "modes": [
     "countries",
     "duel",
-    "colors"
+    "colors",
+    "gender",
+    "cities"
    ],
    "default": "countries"
   },
   "duel-energy": {
    "modes": [
     "duel",
-    "colors"
+    "colors",
+    "gender",
+    "cities"
    ],
    "default": "duel"
   },
