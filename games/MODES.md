@@ -43,6 +43,11 @@
 | blade-arena (Арена лезвий) | нет выбора: все против всех |
 | gift-car (Машина на подарках) | нет выбора: весь чат вместе |
 | help-or-hinder (Помоги или помешай) | нет выбора: команды «помочь» и «помешать» |
+| paint-balls (Шарики-маляры) | colors (по умолчанию, номера 1–4), countries, duel, gender, cities |
+| plinko (Плинко звёзд) | ffa: каждый сам за себя |
+| sumo-balls (Сумо-шары) | ffa: каждый сам за себя |
+| orb-eaters (Обжорики) | ffa: каждый сам за себя |
+| bubble-pop (Бабл-бум) | coop: весь чат надувает один пузырь |
 
 ## Как это работает
 - `gender` и `cities` (03.12.2026, `_kit/modes_v2_patch.py`): псевдокоманды GRL/BOY и коды городов (ALM, AST, SHM, TAS, SAM, BIS, MIN, TBS, BAK, MSK, SPB, KZN, NSK, EKB, KYV, LVV, ODS) в таблице COUNTRIES каждой игры, флаг рисуется как цветной вымпел со звездой.
