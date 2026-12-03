@@ -278,7 +278,7 @@ const escH=t=>String(t==null?"":t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;
 const HUD={st:null,el:null};
 function hudStore(){ try{ return JSON.parse(localStorage.getItem("sst_hud_v1")||"null"); }catch(e){ return null; } }
 function hudSave(){ try{ localStorage.setItem("sst_hud_v1",JSON.stringify(HUD.st)); }catch(e){} }
-function hudSig(){ return JSON.stringify([C.h.goal,(location.pathname.match(/games\/([^/]+)/)||[])[1]||""]); }
+function hudSig(){ let g=(location.pathname.match(/games\/([^/]+)/)||[])[1]||""; try{ if(new URLSearchParams(location.search).has("plist")) g="playlist"; }catch(e){} return JSON.stringify([C.h.goal,g]); }
 function hudReset(){ HUD.st={sig:hudSig(),t:Date.now(),v:0,lvl:0,done:0,top:{},chat:{},quiz:{},king:""}; hudSave(); hudDraw(); }
 function hudInit(){
   const h=C.h; if(!h.goal&&!h.top&&!h.fol&&!h.keys&&!h.quiz&&!h.ev) return;

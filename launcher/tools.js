@@ -18,7 +18,7 @@ const DEF={
   voice:{on:0,chat:1,gifts:1,follows:1,greet:1,regulars:1,paid:0,paidMin:5,minGift:1,prefix:"",readName:1,voice:"",rate:1.05,pitch:1,vol:1,len:140,max:10,cooldown:4,cmds:0,bad:"skip"},
   alerts:{on:1,vol:.6,min:1},
   f:T.merge({}).f, a:"", m:T.merge({}).m,
-  h:{goal:null,top:0,fol:1,keys:1,quiz:0,ev:""}, goalOn:0, goal:{type:"likes",n:1000,gift:"Роза",title:"",next:1}
+  h:{goal:null,top:0,fol:1,keys:1,quiz:0,ev:""}, pl:{games:[],t:180,v:1,s:0,quick:0}, goalOn:0, goal:{type:"likes",n:1000,gift:"Роза",title:"",next:1}
 };
 function load(){
   const s=S("tools1")||{}, o=JSON.parse(JSON.stringify(DEF));
@@ -164,6 +164,7 @@ const css=`
 .sst-keys{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12.5px;color:#a99fd0}.sst-keys kbd{font:700 11.5px Manrope,system-ui,sans-serif;padding:2px 6px;border-radius:6px;background:rgba(167,139,250,.16);color:#efeaff;box-shadow:inset 0 -1px 0 rgba(0,0,0,.4)}
 .sst-snd{display:flex;flex-direction:column;gap:6px}.sst-snd div{display:flex;align-items:center;gap:8px;font-size:13px;padding:6px 10px;border-radius:10px;background:rgba(10,7,24,.45)}.sst-snd div span{flex:1}
 .sst-snd button{border:0;background:rgba(167,139,250,.15);color:#efeaff;border-radius:8px;padding:4px 9px;cursor:pointer;font-size:12px}
+#tp_url{display:block;max-height:76px;overflow:hidden;word-break:break-all;font-size:12px;opacity:.85}
 .sst-warn{font-size:12.5px;color:#fde68a;background:rgba(251,191,36,.1);border:1px solid rgba(251,191,36,.3);border-radius:10px;padding:8px 10px;margin:0}
 @media (max-width:520px){.sst-tabs button{padding:7px 9px;font-size:12.5px}.sst-card .sst-badge{display:none}}
 .sst-card .adv-n{white-space:nowrap}
@@ -172,7 +173,7 @@ function injectCss(){ if(document.getElementById("sst-ui")) return; const s=docu
 const sw=(id,label,on,sub)=>`<label class="sst-sw"><span>${label}${sub?`<small>${sub}</small>`:""}</span><input type="checkbox" id="${id}" ${on?"checked":""}></label>`;
 const rng=(id,label,v,min,max,step,show)=>`<label class="field"><span>${label}: <b id="${id}V">${show(v)}</b></span><input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${v}"></label>`;
 const sel=(id,label,v,opts)=>`<label class="field"><span>${label}</span><select id="${id}">${opts.map(([k,t])=>`<option value="${E(k)}" ${String(k)===String(v)?"selected":""}>${E(t)}</option>`).join("")}</select></label>`;
-const TABS=[["voice","🎙 Озвучка"],["alerts","🔔 Алерты"],["goal","🏆 Цели и топ"],["fun","🎉 Викторина и ивенты"],["filter","🛡 Фильтр и чат"],["stats","📈 Статистика"]];
+const TABS=[["voice","🎙 Озвучка"],["alerts","🔔 Алерты"],["goal","🏆 Цели и топ"],["fun","🎉 Викторина и ивенты"],["pl","🔁 Плейлист"],["filter","🛡 Фильтр и чат"],["stats","📈 Статистика"]];
 
 function ui(){
   injectCss();
@@ -253,6 +254,19 @@ function body(){
     <div class="sst-two"><div><p class="sst-h4">🏆 Приз эфира без случайности</p><p class="hint">Нажмите <kbd>7</kbd> в игре: на экране появится главный зритель эфира (кто больше всех поддержал), самый активный в чате и лучший знаток викторины. Никакой лотереи, всё по честному счёту, правила TikTok это разрешают.</p></div>
       <div><p class="sst-h4">⌨️ Клавиши в игре</p><div class="sst-keys"><span><kbd>9</kbd> пауза</span><span><kbd>8</kbd> вопрос сейчас</span><span><kbd>7</kbd> главный зритель</span><span><kbd>0</kbd> сброс</span></div><p class="hint" style="margin-top:6px">В OBS: правый клик по источнику → «Взаимодействовать», дальше нажимайте клавиши в этом окне.</p></div></div>
     <p class="hint">Изменили настройки, скопируйте ссылку для OBS ещё раз.</p>`; }
+  if(C.tab==="pl"){ const o=C.pl, all=(typeof GAMES!=="undefined"?GAMES:[]);
+    return `<p class="hint">Одна ссылка для OBS, а игры меняются сами: между раундами, по таймеру. Перед сменой чат голосует буквами А, Б, В, чтобы не путать с командами «1» и «2». Настройки каждой игры берутся из лаунчера, как в обычной ссылке.</p>
+    <div><p class="sst-h4">Игры в плейлисте <i class="opt" style="font-weight:400;color:#8f86b5">${o.games.length} выбрано</i></p><div class="chips" role="group">${all.map(g=>`<button type="button" class="chip" data-plg="${E(g.id)}" aria-pressed="${o.games.includes(g.id)}">${E(g.name)}</button>`).join("")}</div>
+      <div class="row" style="margin-top:8px"><button class="btn ghost" type="button" id="tp_all">Выбрать все</button><button class="btn ghost" type="button" id="tp_none">Очистить</button></div></div>
+    <div class="adv-grid">
+      ${sel("tp_t","Каждая игра идёт",o.t,[[90,"1,5 минуты"],[180,"3 минуты"],[300,"5 минут"],[600,"10 минут"],[1200,"20 минут"]])}
+      ${sw("tp_v","Голосование чата за следующую игру",o.v,"нужно 3 игры и больше")}
+      ${sw("tp_q","Быстрые раунды по 60 секунд",o.quick,"в играх, где есть длина раунда")}
+      ${sw("tp_s","Случайный порядок",o.s)}
+    </div>
+    <div class="url"><output id="tp_url">${E(plURL(false)||"Выберите хотя бы 2 игры")}</output><button class="mg-btn hot" type="button" id="tp_copy" ${o.games.length<2?"disabled":""}>Скопировать ссылку</button></div>
+    <div class="row"><button class="btn" type="button" id="tp_demo" ${o.games.length<2?"disabled":""}>▶ Открыть демо плейлиста</button></div>
+    <p class="hint">В игре в OBS (Взаимодействовать) клавиша <kbd>6</kbd> сразу включает следующую игру. Поменяли настройки игр или плейлиста, скопируйте ссылку заново.</p>`; }
   if(C.tab==="filter"){ const f=C.f;
     return `<div class="adv-grid">
       ${sw("tf_on","Фильтр ников и чата",f.on,"ловит хитрости: х.у.й, латиница вместо кириллицы, цифры вместо букв")}
@@ -289,6 +303,19 @@ function statsHTML(){
     <p class="hint">Новый эфир начинается сам, если событий не было 2 часа. Хранится в этом браузере, последние 40 эфиров.</p></div>`;
 }
 function paintStats(){ const b=document.getElementById("sstBody"); if(b&&C.tab==="stats"){ b.innerHTML=statsHTML(); bindBody(); } }
+
+// ---------- playlist link ----------
+function plURL(demo){
+  const o=C.pl; if(!o||o.games.length<2) return "";
+  try{
+    const list=o.games.map(id=>GAMES.find(g=>g.id===id)).filter(Boolean).map(g=>{ let q=gameParams(g,cfg(g),demo?"demo":"tikfinity");
+      if(o.quick&&g.round) q=q.replace(/(^|&)round=\d+/,"$1round=60");
+      return {p:g.path,n:g.name,q}; });
+    const js=JSON.stringify({g:list,t:o.t,v:o.v?1:0,s:o.s?1:0}), b=new TextEncoder().encode(js); let bin=""; for(const x of b) bin+=String.fromCharCode(x);
+    const pl=btoa(bin).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+    return GAME_HOST+"_playlist/?pl="+pl+(!demo&&lkey?"&key="+encodeURIComponent(lkey):"");
+  }catch(e){ return ""; }
+}
 
 let onChange=null;
 function changed(urlToo){ if(C.preset!=="custom"){ C.preset="custom"; document.querySelectorAll("[data-sstp]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.sstp==="custom")); } save(); syncVoice(); if(urlToo&&onChange) onChange(); }
@@ -328,6 +355,15 @@ function bindBody(){
   val("tg_type",x=>{ const was=g.type; g.type=x; if((was==="boss")!==(x==="boss")){ g.n=x==="boss"?500:1000; document.getElementById("sstBody").innerHTML=body(); bindBody(); } else { const f=$i("tg_giftF"); if(f) f.hidden=x!=="gift"; } },1);
   val("tg_n",x=>g.n=Math.max(1,Math.min(1e7,Math.round(+x)||1000)),1); val("tg_gift",x=>g.gift=x.trim(),1); val("tg_title",x=>g.title=x.trim(),1);
   val("tq_on",x=>C.h.quiz=+x,1); val("te_ev",x=>C.h.ev=x,1);
+  // playlist
+  const plRefresh=()=>{ const u=$i("tp_url"); if(u) u.textContent=plURL(false)||"Выберите хотя бы 2 игры"; const ok=C.pl.games.length>=2; ["tp_copy","tp_demo"].forEach(id=>{ const b=$i(id); if(b) b.disabled=!ok; }); const h=document.querySelector("#sstBody .sst-h4 i"); if(h) h.textContent=C.pl.games.length+" выбрано"; };
+  document.querySelectorAll("[data-plg]").forEach(b=>b.onclick=()=>{ const id=b.dataset.plg, a=C.pl.games, i=a.indexOf(id); if(i<0) a.push(id); else a.splice(i,1); b.setAttribute("aria-pressed",i<0); save(); plRefresh(); });
+  on("tp_all",()=>{ C.pl.games=GAMES.map(g=>g.id); save(); document.querySelectorAll("[data-plg]").forEach(b=>b.setAttribute("aria-pressed","true")); plRefresh(); });
+  on("tp_none",()=>{ C.pl.games=[]; save(); document.querySelectorAll("[data-plg]").forEach(b=>b.setAttribute("aria-pressed","false")); plRefresh(); });
+  const plc=(id,fn)=>{ const el=$i(id); if(el) el.onchange=()=>{ fn(el.type==="checkbox"?(el.checked?1:0):+el.value); save(); plRefresh(); }; };
+  plc("tp_t",x=>C.pl.t=x); plc("tp_v",x=>C.pl.v=x); plc("tp_q",x=>C.pl.quick=x); plc("tp_s",x=>C.pl.s=x);
+  on("tp_copy",()=>{ const t=plURL(false); if(!t) return; try{ navigator.clipboard.writeText(t).then(()=>say("Ссылка плейлиста скопирована. Вставьте её в OBS как браузер 1080×1920"),()=>say("Выделите ссылку и нажмите Ctrl+C")); }catch(e){ say("Выделите ссылку и нажмите Ctrl+C"); } });
+  on("tp_demo",()=>{ const t=plURL(true); if(t) window.open(t,"_blank","noopener"); });
   // filter
   const f=C.f, list=x=>x.split(/[,\n]/).map(s=>s.trim()).filter(Boolean).slice(0,200);
   chk("tf_on",x=>f.on=x,1); chk("tf_chat",x=>f.chat=x,1); chk("tm_spam",x=>C.m.spam=x,1); val("tf_mode",x=>f.mode=x,1); val("tf_len",x=>f.len=+x,1);

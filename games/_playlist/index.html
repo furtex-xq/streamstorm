@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>StreamStorm плейлист</title>
+<meta name="robots" content="noindex">
+<style>
+:root{--bg:#0a0718;--ink:#fff;--mut:#c4b5fd;--cy:#22d3ee;--vi:#8b5cf6;--pk:#ff2bd6;--am:#fbbf24}
+html,body{margin:0;height:100%;background:var(--bg);overflow:hidden;color:var(--ink);font-family:Unbounded,Manrope,"Segoe UI",system-ui,sans-serif}
+iframe{position:fixed;inset:0;width:100%;height:100%;border:0;background:var(--bg);transition:opacity .6s}
+iframe.off{opacity:0;pointer-events:none}
+#ui{position:fixed;left:0;top:0;width:1080px;height:1920px;transform-origin:0 0;pointer-events:none;z-index:10}
+.vote{position:absolute;left:60px;right:150px;top:212px;padding:20px 24px;border-radius:26px;background:linear-gradient(160deg,rgba(40,22,92,.96),rgba(12,8,30,.96));box-shadow:0 16px 50px rgba(0,0,0,.6),inset 0 0 0 2px rgba(255,43,214,.6);opacity:0;transform:translateY(-30px);transition:opacity .4s,transform .45s cubic-bezier(.2,.9,.3,1.25)}
+.vote.on{opacity:1;transform:none}
+.vote .lb{font-size:16px;font-weight:800;letter-spacing:.12em;color:var(--pk)}
+.vote .tt{font-size:30px;font-weight:900;margin:6px 0 14px}
+.vote .op{display:flex;align-items:center;gap:14px;margin-top:10px;position:relative;padding:10px 14px;border-radius:16px;background:rgba(255,255,255,.06);overflow:hidden}
+.vote .op .fill{position:absolute;inset:0 auto 0 0;width:0;background:linear-gradient(90deg,rgba(34,211,238,.35),rgba(139,92,246,.35),rgba(255,43,214,.35));transition:width .5s}
+.vote .op .k{position:relative;width:46px;height:46px;border-radius:12px;display:grid;place-items:center;font-size:26px;font-weight:900;background:linear-gradient(135deg,var(--vi),var(--pk));flex:none}
+.vote .op img{position:relative;width:60px;height:60px;border-radius:12px;object-fit:cover;flex:none}
+.vote .op .n{position:relative;flex:1;font-size:24px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vote .op .c{position:relative;font-size:22px;font-weight:900;color:var(--am);font-variant-numeric:tabular-nums}
+.vote .ft{display:flex;align-items:center;gap:12px;margin-top:14px;font-size:16px;font-weight:700;color:var(--mut)}
+.vote .tm{flex:1;height:10px;border-radius:5px;background:rgba(255,255,255,.12);overflow:hidden}.vote .tm i{display:block;height:100%;background:linear-gradient(90deg,var(--cy),var(--vi),var(--pk));transform-origin:0 50%}
+.next{position:absolute;inset:0;display:grid;place-items:center;background:radial-gradient(80% 50% at 50% 45%,rgba(139,92,246,.45),rgba(10,7,24,.96));opacity:0;transition:opacity .45s}
+.next.on{opacity:1}
+.next .box{text-align:center;transform:scale(.85);transition:transform .6s cubic-bezier(.2,.9,.3,1.3)}.next.on .box{transform:none}
+.next .lb{font-size:28px;font-weight:800;letter-spacing:.14em;color:var(--cy)}
+.next img{display:block;width:620px;height:620px;object-fit:cover;border-radius:44px;margin:30px auto;box-shadow:0 0 0 6px rgba(255,255,255,.08),0 0 80px rgba(255,43,214,.5)}
+.next .n{font-size:64px;font-weight:900;line-height:1.1;padding:0 80px;background:linear-gradient(90deg,var(--cy),#c084fc,var(--pk),var(--am));-webkit-background-clip:text;background-clip:text;color:transparent}
+.pill{position:absolute;right:130px;top:1152px;font-size:15px;font-weight:800;padding:6px 12px;border-radius:999px;background:rgba(10,7,24,.75);box-shadow:inset 0 0 0 1px rgba(167,139,250,.5);color:var(--mut);opacity:0;transition:opacity .4s}
+.pill.on{opacity:1}
+.err{position:fixed;inset:0;display:grid;place-items:center;text-align:center;padding:40px;font:600 22px Manrope,system-ui,sans-serif;color:var(--mut)}
+</style>
+</head>
+<body>
+<div id="ui"><div class="pill" id="pill"></div><div class="vote" id="vote" hidden></div><div class="next" id="next" hidden><div class="box"><div class="lb">СЛЕДУЮЩАЯ ИГРА</div><img id="nImg" alt=""><div class="n" id="nName"></div></div></div></div>
+<script>
+/* StreamStorm playlist: one OBS source that rotates games.
+   URL: ?pl=<base64url JSON {g:[{p:path,n:name,q:query}],t:seconds,v:vote 0|1,s:shuffle}>
+   - switches only between rounds (game's __game.phase is "end"/"lobby"/"pause"), at most 75 s late;
+   - chat vote for the next game (letters А Б В, so it never clashes with team commands 1/2);
+   - keys (OBS → Interact): 6 next game now, everything else is passed to the game. */
+(function(){
+"use strict";
+function b64d(s){ s=String(s).replace(/-/g,"+").replace(/_/g,"/"); while(s.length%4) s+="="; const x=atob(s), b=new Uint8Array(x.length); for(let i=0;i<x.length;i++) b[i]=x.charCodeAt(i); return new TextDecoder().decode(b); }
+const Q=new URLSearchParams(location.search); let P=null;
+try{ P=JSON.parse(b64d(Q.get("pl")||"")); }catch(e){}
+if(!P||!Array.isArray(P.g)||!P.g.length){ document.body.innerHTML='<div class="err">Плейлист пуст. Соберите его в лаунчере StreamStorm: «Голос, алерты и защита чата» → «Плейлист».</div>'; return; }
+const G=P.g.filter(x=>x&&/^[a-z0-9-]+$/.test(x.p)), T=Math.max(45,Math.min(1800,+P.t||180)), VOTE=!!P.v&&G.length>2, KEY=Q.get("key")||"";
+const ui=document.getElementById("ui"), vote=document.getElementById("vote"), next=document.getElementById("next"), pill=document.getElementById("pill");
+const fit=()=>{ const sc=Math.min(innerWidth/1080,innerHeight/1920); ui.style.transform=`translate(${(innerWidth-1080*sc)/2}px,${(innerHeight-1920*sc)/2}px) scale(${sc})`; }; addEventListener("resize",fit); fit();
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const src=g=>`../${g.p}/?${g.q||"src=tikfinity&obs=1"}${KEY&&!/(^|&)key=/.test(g.q||"")?"&key="+encodeURIComponent(KEY):""}&plist=1`;
+let idx=P.s?Math.floor(Math.random()*G.length):0, frame=null, started=Date.now(), forced=null, votes=null, switching=false;
+function show(i){
+  const f=document.createElement("iframe"); f.className="off"; f.allow="autoplay"; f.src=src(G[i]); document.body.insertBefore(f,ui);
+  f.addEventListener("load",()=>{ setTimeout(()=>{ f.classList.remove("off"); const old=frame; frame=f; if(old) setTimeout(()=>old.remove(),700); },400); },{once:true});
+  idx=i; started=Date.now(); forced=null;
+}
+function phase(){ try{ const g=frame&&frame.contentWindow&&frame.contentWindow.__game; return g?String(g.phase||""):""; }catch(e){ return ""; } }
+function pickNext(){
+  if(votes){ const best=votes.opts.map((o,k)=>[o,votes.n[k]]).sort((a,b)=>b[1]-a[1])[0]; if(best&&best[1]>0) return best[0]; }
+  if(forced!=null) return forced;
+  return P.s&&G.length>2?((idx+1+Math.floor(Math.random()*(G.length-1)))%G.length):(idx+1)%G.length;
+}
+function goNext(){
+  if(switching||G.length<2) return; switching=true; const i=pickNext(); endVote();
+  document.getElementById("nImg").src=`../_covers/${G[i].p}.jpg`; document.getElementById("nName").textContent=G[i].n||G[i].p;
+  next.hidden=false; void next.offsetWidth; next.classList.add("on");
+  setTimeout(()=>show(i),900);
+  setTimeout(()=>{ next.classList.remove("on"); setTimeout(()=>{ next.hidden=true; switching=false; },500); },3600);
+}
+// ---------- chat vote ----------
+const LET=["А","Б","В"], LAT={"a":0,"а":0,"b":1,"б":1,"v":2,"в":2,"c":2};
+function startVote(){
+  if(!VOTE||votes) return; const pool=G.map((g,i)=>i).filter(i=>i!==idx).sort(()=>Math.random()-.5).slice(0,3);
+  votes={opts:pool,n:pool.map(()=>0),who:new Set(),end:Date.now()+25000};
+  vote.innerHTML=`<div class="lb">🗳 ГОЛОСОВАНИЕ ЧАТА</div><div class="tt">Какую игру дальше? Пиши букву</div>${pool.map((i,k)=>`<div class="op"><span class="fill"></span><span class="k">${LET[k]}</span><img src="../_covers/${G[i].p}.jpg" alt=""><span class="n">${esc(G[i].n||G[i].p)}</span><span class="c">0</span></div>`).join("")}<div class="ft"><span class="tm"><i></i></span><span>25 сек</span></div>`;
+  vote.hidden=false; void vote.offsetWidth; vote.classList.add("on");
+  const bar=vote.querySelector(".tm i"); bar.style.transform="scaleX(1)"; requestAnimationFrame(()=>{ bar.style.transition="transform 25s linear"; bar.style.transform="scaleX(0)"; });
+}
+function castVote(id,text){
+  if(!votes||Date.now()>votes.end) return; const t=String(text||"").trim().toLowerCase().replace(/^[!#]/,""); if(t.length!==1) return;
+  const k=LAT[t]; if(k==null||k>=votes.opts.length||votes.who.has(id)) return; votes.who.add(id); votes.n[k]++;
+  const tot=votes.n.reduce((a,b)=>a+b,0); vote.querySelectorAll(".op").forEach((o,j)=>{ o.querySelector(".c").textContent=votes.n[j]; o.querySelector(".fill").style.width=(votes.n[j]/tot*100)+"%"; });
+}
+function endVote(){ if(!votes) return; vote.classList.remove("on"); setTimeout(()=>{ vote.hidden=true; },450); votes=null; }
+// chat for the vote: own TikFinity connection (the game in the frame has its own)
+let ws=null;
+function connect(){ if(!VOTE) return; try{ ws=new WebSocket("ws://localhost:21213/"); }catch(e){ return; }
+  ws.onmessage=e=>{ try{ const m=JSON.parse(e.data); if(m.event==="chat"){ const d=m.data||{}; castVote(String(d.uniqueId||d.userId||""),d.comment); } }catch(_){} };
+  ws.onclose=()=>setTimeout(connect,4000); ws.onerror=()=>{ try{ ws.close(); }catch(_){} }; }
+connect();
+// launcher preview / test buttons
+addEventListener("message",e=>{ const d=e.data; if(d&&d.source==="magma-launcher"&&d.event){ if(d.event.type==="comment") castVote(String(d.event.user&&d.event.user.id||""),d.event.text); try{ frame&&frame.contentWindow.postMessage(d,"*"); }catch(_){} } });
+// ---------- clock ----------
+setInterval(()=>{
+  if(switching||G.length<2) return; const el=(Date.now()-started)/1000, ph=phase(), left=Math.max(0,Math.round(T-el));
+  pill.textContent=left>0?`следующая игра через ${left>=60?Math.ceil(left/60)+" мин":left+" сек"}`:"следующая игра после раунда"; pill.classList.toggle("on",left<=60);
+  if(VOTE&&!votes&&el>=T-30&&el<T+60) startVote();
+  const between=/^(end|lobby|pause|win|over|result)$/.test(ph);
+  if(el>=T&&(between||!ph)) goNext(); else if(el>=T+75) goNext();
+},500);
+// keys: 6 = next game now; the rest goes to the game (its own hotkeys + StreamStorm 9/8/7/0)
+addEventListener("keydown",e=>{ if(e.key==="6"&&!e.repeat){ goNext(); return; }
+  try{ frame.contentWindow.dispatchEvent(new KeyboardEvent("keydown",{key:e.key,code:e.code,shiftKey:e.shiftKey,altKey:e.altKey,ctrlKey:e.ctrlKey,repeat:e.repeat})); }catch(_){} });
+show(idx);
+})();
+</script>
+</body>
+</html>
