@@ -330,7 +330,7 @@ function plURL(demo){
       return {p:g.path,n:g.name,q}; });
     const js=JSON.stringify({g:list,t:o.t,v:o.v?1:0,s:o.s?1:0}), b=new TextEncoder().encode(js); let bin=""; for(const x of b) bin+=String.fromCharCode(x);
     const pl=btoa(bin).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
-    return GAME_HOST+"_playlist/?pl="+pl+(!demo&&lkey?"&key="+encodeURIComponent(lkey):"")+(window.SSPlus?SSPlus.hash(!demo):"");
+    return GAME_HOST+"_playlist/?pl="+pl+(window.SSI18N&&SSI18N.lang!=="ru"?"&lang="+SSI18N.lang:"")+(!demo&&lkey?"&key="+encodeURIComponent(lkey):"")+(window.SSPlus?SSPlus.hash(!demo):"");
   }catch(e){ return ""; }
 }
 

@@ -464,12 +464,22 @@ const QUIZ=[
  ["Самая длинная река в мире?",["нил","амазонка"]],["Сколько континентов на Земле?",["6","7","шесть","семь"]],["Как называется застывшая вода?",["лед","лёд"]],
  ["Какое животное даёт шерсть для свитеров?",["овца","овцы","баран"]],["Кто делает мёд?",["пчелы","пчёлы","пчела","пчёла"]]
 ];
+const QUIZ_EN=[["Capital of France?",["paris"]],["Capital of Japan?",["tokyo"]],["Capital of Italy?",["rome"]],["Capital of Germany?",["berlin"]],["Capital of Spain?",["madrid"]],
+ ["Capital of Egypt?",["cairo"]],["Capital of Canada?",["ottawa"]],["Capital of Australia?",["canberra"]],["Capital of Brazil?",["brasilia"]],["Capital of the UK?",["london"]],
+ ["Biggest planet of the Solar System?",["jupiter"]],["Planet closest to the Sun?",["mercury"]],["Which planet is called red?",["mars"]],["Earth's natural satellite?",["moon","the moon"]],
+ ["Days in a leap year?",["366"]],["Minutes in an hour?",["60","sixty"]],["Hours in a day?",["24","twenty four"]],["Months in a year?",["12","twelve"]],["Legs of a spider?",["8","eight"]],
+ ["Largest ocean?",["pacific"]],["Fastest land animal?",["cheetah"]],["Largest animal on Earth?",["blue whale","whale"]],["Animal that says moo?",["cow"]],["King of the jungle?",["lion"]],
+ ["Color of a ripe banana?",["yellow"]],["Mix of blue and yellow?",["green"]],["Frozen water is called?",["ice"]],["Which bird cannot fly and lives in Antarctica?",["penguin"]],
+ ["Tallest mountain on Earth?",["everest"]],["Longest river in Africa?",["nile"]],["Sport with a puck?",["hockey"]],["How many players in a football team on the field?",["11","eleven"]],
+ ["Fruit that keeps the doctor away?",["apple"]],["Opposite of hot?",["cold"]],["What do bees make?",["honey"]],["Baby of a dog?",["puppy"]],["Shape with three sides?",["triangle"]],
+ ["5 + 7?",["12","twelve"]],["10 × 10?",["100","hundred","one hundred"]],["Main ingredient of guacamole?",["avocado"]],["Which season comes after winter?",["spring"]],["Star at the center of our system?",["sun","the sun"]]];
+const quizSet=()=>window.SSI18N&&SSI18N.lang==="en"?QUIZ_EN:QUIZ;
 const qnorm=s=>base(s).replace(/[^a-zа-я0-9іїєґ ]+/g," ").replace(/\s+/g," ").trim();
 const Q={on:null,deck:[],next:0};
 function quizLoop(){ const every=Math.max(1,+C.h.quiz)*60e3; Q.next=Date.now()+Math.min(every,60e3); setInterval(()=>{ if(!Q.on&&Date.now()>=Q.next&&!HUD.paused) quizStart(); },1000); }
 function quizStart(){
-  if(Q.on||!HUD.el) return; if(!Q.deck.length) Q.deck=QUIZ.map((_,i)=>i).sort(()=>Math.random()-.5);
-  const [q,a]=QUIZ[Q.deck.pop()], el=HUD.el.querySelector(".quiz"), T=20;
+  if(Q.on||!HUD.el) return; const QS=quizSet(); if(Q.qs!==QS){ Q.qs=QS; Q.deck=[]; } if(!Q.deck.length) Q.deck=QS.map((_,i)=>i).sort(()=>Math.random()-.5);
+  const [q,a]=QS[Q.deck.pop()], el=HUD.el.querySelector(".quiz"), T=20;
   Q.on={q,a:a.map(qnorm),shown:a[0].charAt(0).toUpperCase()+a[0].slice(1),end:Date.now()+T*1000,t:0};
   el.classList.remove("ok"); setT(el.querySelector(".lb"),"🧠 ВИКТОРИНА ЧАТА"); setT(el.querySelector(".q"),q); setT(el.querySelector(".hn"),"пиши ответ в чат");
   const bar=el.querySelector(".tm i"); bar.style.transition="none"; bar.style.transform="scaleX(1)"; el.hidden=false; void el.offsetWidth; el.classList.add("on");
@@ -661,6 +671,7 @@ if(!/\/launcher\//.test(location.pathname)&&!window.__SST_NO_AUTO){
   try{ const q=new URLSearchParams(location.search); setConfig(decode(q.get("st")||"")); }catch(e){}
   const later=()=>setTimeout(install,0);
   const me=document.currentScript&&document.currentScript.src;
+  try{ const qq=new URLSearchParams(location.search); let lg=qq.get("lang"); if(!lg&&qq.get("obs")!=="1") try{ lg=JSON.parse(localStorage.getItem("ml:lang")||"null"); }catch(_){} if(me&&lg&&!/^ru/i.test(lg)&&!window.SSI18N&&!document.getElementById("ssi18n")){ const s=document.createElement("script"); s.id="ssi18n"; s.src=me.replace(/streamtools\.js.*$/,"i18n.js"); document.head.appendChild(s); } }catch(e){}
   const boot=()=>{ later(); try{ hudInit(); }catch(e){}
     const h=C.h; if(me&&(h.rc||h.sub||h.ach||/[#&]sk=/.test(location.hash))&&!document.getElementById("ssplus")){ const s=document.createElement("script"); s.id="ssplus"; s.src=me.replace(/streamtools\.js.*$/,"ssplus.js"); document.head.appendChild(s); } };
   if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",boot); else boot();

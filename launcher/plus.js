@@ -62,7 +62,7 @@ function send(cmd,arg){
   if(C.rc.on&&C.rc.code) ok=rtSend("broadcast",{type:"broadcast",event:"c",payload:{cmd,arg,id}});
   try{ const pv=document.getElementById("pv"); if(pv&&pv.contentWindow){ pv.contentWindow.postMessage({type:"ss-cmd",cmd,arg},"*"); } }catch(e){}
   return ok; }
-function remoteURL(){ return (typeof PUBLIC_BASE!=="undefined"?PUBLIC_BASE:"https://streamstorm.fun/")+"remote/?r="+C.rc.code; }
+function remoteURL(){ return (typeof PUBLIC_BASE!=="undefined"?PUBLIC_BASE:"https://streamstorm.fun/")+"remote/?r="+C.rc.code+(window.SSI18N&&SSI18N.lang!=="ru"?"&lang="+SSI18N.lang:""); }
 
 // ---------- voice commands (Web Speech API, Chrome / Edge) ----------
 const VC_RU=[["пауза таймер","subpause"],["пауза","pause",true],["стоп игра","pause",true],["продолж","pause",false],["поехали","pause",false],["бонус","boost",60],["викторин","quiz"],["приз","prize"],["таблиц","table"],["новый раунд","round"],["следующ","next"],["сброс","reset"],["плюс пять","sub+",300],["плюс десять","sub+",600],["плюс минут","sub+",60],["клип","clip"]];
@@ -254,7 +254,7 @@ function body(){
       ${sel("ps_cap","Максимум эфира",s.cap,[[0,"без предела"],[4,"4 часа"],[6,"6 часов"],[8,"8 часов"],[12,"12 часов"],[24,"24 часа"]])}
       ${sel("ps_pos","Где таймер",s.pos,[["top","сверху, под целью"],["bottom","снизу"]])}</div>
     <p class="hint">Таймер живёт в игре в OBS и не сбрасывается, если перезапустить OBS или сменить игру. Добавить или убавить время, поставить на паузу и начать заново можно с телефона (вкладка «📱 Пульт»). Изменили правила, скопируйте ссылку для OBS ещё раз: таймер начнётся заново.</p>`; }
-  if(t==="task"){ const g=L.cfg.goal, svc=L.cfg.goalOn&&g.type==="svc", TS=window.SS_TASKS||[], cat=C.tcat||(TS[0]&&TS[0].id), c=TS.find(x=>x.id===cat)||TS[0];
+  if(t==="task"){ const g=L.cfg.goal, svc=L.cfg.goalOn&&g.type==="svc", TS=((window.SSI18N&&SSI18N.lang==="en"&&window.SS_TASKS_EN)||window.SS_TASKS||[]), cat=C.tcat||(TS[0]&&TS[0].id), c=TS.find(x=>x.id===cat)||TS[0];
     return `<p class="hint" style="margin-top:0">Задание стример выполняет, если чат победит в режиме «Стример против чата». Нажмите на задание, и оно появится на экране игры.</p>
     ${svc?`<p class="sst-h4">Сейчас: <span style="color:#fff">${E(g.title||"задание не выбрано")}</span></p>`:`<p class="sst-warn">Режим «Стример против чата» выключен. Выберите задание, и режим включится сам (HP 500, раунд 5 минут).</p>`}
     <div class="spl-cats">${TS.map(x=>`<button type="button" data-splk="${x.id}" aria-pressed="${x.id===cat}">${E(x.name)}</button>`).join("")}<button type="button" data-splk="rnd">🎲 Случайное</button></div>
@@ -316,7 +316,7 @@ function bindBody(){
   // subathon
   const s=C.sub; chk("ps_on",x=>s.on=x,1); val("ps_m",x=>s.m=+x,1); val("ps_c",x=>s.c=+x,1); val("ps_l",x=>s.l=+x,1); val("ps_f",x=>s.f=+x,1); val("ps_cap",x=>s.cap=+x,1); val("ps_pos",x=>s.pos=x,1);
   // tasks
-  document.querySelectorAll("[data-splk]").forEach(b=>b.onclick=()=>{ const k=b.dataset.splk; if(k==="rnd"){ const all=(window.SS_TASKS||[]).flatMap(x=>x.list); setTask(all[Math.floor(Math.random()*all.length)]); return; } C.tcat=k; save(); repaint(); });
+  document.querySelectorAll("[data-splk]").forEach(b=>b.onclick=()=>{ const k=b.dataset.splk; if(k==="rnd"){ const all=((window.SSI18N&&SSI18N.lang==="en"&&window.SS_TASKS_EN)||window.SS_TASKS||[]).flatMap(x=>x.list); setTask(all[Math.floor(Math.random()*all.length)]); return; } C.tcat=k; save(); repaint(); });
   document.querySelectorAll("[data-splx]").forEach(b=>b.onclick=()=>setTask(b.dataset.splx));
   // achievements
   chk("pa_on",x=>C.ach.on=x,1);

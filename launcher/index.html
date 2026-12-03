@@ -2,6 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
+<script src="../games/_tools/i18n.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="StreamStorm Launcher: интерактивные игры для TikTok LIVE. Подарки, лайки и чат управляют игрой."><!--ss-seo--><link rel="canonical" href="https://streamstorm.fun/launcher/"><meta property="og:type" content="website"><meta property="og:site_name" content="StreamStorm"><meta property="og:title" content="StreamStorm Launcher"><meta property="og:description" content="Выбери игру, настрой подарки и страны, вставь ссылку в OBS или LIVE Studio и выходи в эфир."><meta property="og:url" content="https://streamstorm.fun/launcher/"><meta property="og:image" content="https://streamstorm.fun/games/_covers/og-cover.jpg"><meta property="og:image:width" content="1080"><meta property="og:image:height" content="1350"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="https://streamstorm.fun/games/_covers/og-cover.jpg"><!--/ss-seo-->
 <meta name="theme-color" content="#0b0420">
@@ -1062,8 +1063,10 @@ img.ss-ic{width:1.2em;height:1.2em;vertical-align:-.25em;display:inline-block;ob
 <div class="wrap">
   <header class="top">
     <div class="brand"><div class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M13.5 2 5 13.2h5.6L9.4 22 19 9.8h-5.7z" fill="url(#bolt)"/><defs><linearGradient id="bolt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF6D6"/><stop offset=".55" stop-color="#F5C542"/><stop offset="1" stop-color="#B8860B"/></linearGradient></defs></svg></div><div><h1><span class="mg-molten">Stream</span><span class="storm">Storm</span> <span class="sub">Launcher</span></h1><small>интерактивные игры для TikTok LIVE · без установки</small></div></div>
-    <div class="live-pill" id="pill"><span class="dot" id="pillDot"></span><span id="pillText">Не подключено</span></div>
+    <div style="display:flex;align-items:center;gap:8px"><label class="lang-pick" title="Язык / Language"><span aria-hidden="true">🌍</span><select id="langSel" aria-label="Language / Язык" data-noi18n><option value="ru">RU</option><option value="en">EN</option></select></label><div class="live-pill" id="pill"><span class="dot" id="pillDot"></span><span id="pillText">Не подключено</span></div></div>
   </header>
+<style>.lang-pick{display:inline-flex;align-items:center;gap:6px;padding:4px 6px 4px 10px;border-radius:999px;border:1px solid var(--line);background:rgba(20,16,48,.6);font-size:13px}.lang-pick select{background:transparent;color:inherit;border:0;font:600 12.5px var(--mono,monospace);cursor:pointer;outline:none}.lang-pick select option{background:#140f2e;color:#fff}</style>
+<script>(function(){const s=document.getElementById("langSel");if(!s)return;s.value=(window.SSI18N&&SSI18N.lang)||"ru";s.onchange=()=>{try{localStorage.setItem("ml:lang",JSON.stringify(s.value))}catch(e){}const u=new URL(location.href);u.searchParams.delete("lang");location.href=u.toString()}})();</script>
 
   <div class="grid">
     <nav aria-label="Мои игры">
@@ -1590,6 +1593,7 @@ function gameParams(g,c,src){
   if(c.bg&&c.bg.mode&&c.bg.mode!=="off"){const b=bgOf(c);p.push(["bg",b.mode]);if(b.mode==="preset")p.push(["bgp",b.preset]);if(b.mode==="color"||b.mode==="grad")p.push(["bga",b.a]);if(b.mode==="grad")p.push(["bgb",b.b]);
     if(b.mode==="image"||b.mode==="video")p.push(["bgu",b.up&&b.mode==="image"?"cloud":b.url]);p.push(["bgd",b.dim])}
   if(window.SSLaunch){const st=SSLaunch.stParam();if(st)p.push(["st",st])}
+  if(window.SSI18N&&SSI18N.lang!=="ru")p.push(["lang",SSI18N.lang]);
   p.push(["obs",1]);
   return p.map(([k,v])=>k+"="+encodeURIComponent(v).replace(/%2C/g,",").replace(/%3A/g,":").replace(/%21/g,"!")).join("&");
 }
