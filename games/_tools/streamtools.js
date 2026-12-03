@@ -70,7 +70,7 @@ const DEF={
   f:{on:1,mode:"part",cats:["mat","insult","adult","hate","politics","links"],words:[],allow:[],block:[],chat:1,len:20},
   a:[], // aliases [["го","!join"],["+","!join"]]
   m:{spam:1,flood:6}, // automod: identical repeats within 8 s are dropped; more than `flood` comments per 10 s from one viewer are ignored
-  h:{goal:null,top:0,fol:1,keys:1,quiz:0,ev:"",season:0} // HUD in games: goal {type:likes|coins|follows|gift|boss, n, gift, title, next}, top 0|1 top-3|2 king of the hill, follow toast, hotkeys, quiz every N min, seasonal event
+  h:{goal:null,top:0,fol:1,keys:1,quiz:0,ev:"",season:0,battle:null} // HUD in games: goal {type:likes|coins|follows|gift|boss, n, gift, title, next}, top 0|1 top-3|2 king of the hill, follow toast, hotkeys, quiz every N min, seasonal event
 };
 function clone(o){ return JSON.parse(JSON.stringify(o)); }
 function merge(cfg){
@@ -272,7 +272,7 @@ function chime(tier,vol){
 // Strip y 152..198 (1080×1920 frame): under TikTok's top zone (150 px), above the game stage (200 px), left of the right zone (110 px).
 // Quiz card y 214..380 (over the game title for ~20 s), prize card in the middle of the stage for 8 s.
 function plural(n,f){ n=Math.abs(n)%100; const n1=n%10; return n>10&&n<20?f[2]:n1>1&&n1<5?f[1]:n1===1?f[0]:f[2]; }
-const GOALS={likes:{ic:"❤",f:["лайк","лайка","лайков"]},coins:{ic:"🪙",f:["монета","монеты","монет"]},follows:{ic:"➕",f:["подписка","подписки","подписок"]},gift:{ic:"🎁",f:["подарок","подарка","подарков"]},boss:{ic:"👹",f:["HP","HP","HP"]}};
+const GOALS={likes:{ic:"❤",f:["лайк","лайка","лайков"]},coins:{ic:"🪙",f:["монета","монеты","монет"]},follows:{ic:"➕",f:["подписка","подписки","подписок"]},gift:{ic:"🎁",f:["подарок","подарка","подарков"]},boss:{ic:"👹",f:["HP","HP","HP"]},svc:{ic:"🎙",f:["HP","HP","HP"]}};
 function fmt(n){ n=Math.round(n); return n>=10000?(n/1000).toFixed(n>=100000?0:1).replace(".0","")+"K":String(n).replace(/\B(?=(\d{3})+(?!\d))/g," "); }
 const escH=t=>String(t==null?"":t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const HUD={st:null,el:null};
@@ -281,7 +281,7 @@ function hudSave(){ try{ localStorage.setItem("sst_hud_v1",JSON.stringify(HUD.st
 function hudSig(){ let g=(location.pathname.match(/games\/([^/]+)/)||[])[1]||""; try{ if(new URLSearchParams(location.search).has("plist")) g="playlist"; }catch(e){} return JSON.stringify([C.h.goal,g]); }
 function hudReset(){ HUD.st={sig:hudSig(),t:Date.now(),v:0,lvl:0,done:0,top:{},chat:{},quiz:{},king:""}; hudSave(); hudDraw(); }
 function hudInit(){
-  const h=C.h; if(!h.goal&&!h.top&&!h.fol&&!h.keys&&!h.quiz&&!h.ev&&!h.season) return;
+  const h=C.h; if(!h.goal&&!h.top&&!h.fol&&!h.keys&&!h.quiz&&!h.ev&&!h.season&&!h.battle) return;
   const old=hudStore(); HUD.st=(old&&old.sig===hudSig()&&Date.now()-old.t<6*3600e3)?old:null; if(!HUD.st) hudReset();
   const st=HUD.st; st.chat=st.chat||{}; st.quiz=st.quiz||{}; st.king=st.king||"";
   const css=document.createElement("style"); css.id="sst-css";
@@ -297,6 +297,15 @@ function hudInit(){
 #sst .goal.boss{box-shadow:0 6px 20px rgba(0,0,0,.45),inset 0 0 0 1.5px rgba(248,113,113,.7)}
 #sst .goal.boss .ic{background:rgba(248,113,113,.28)}
 #sst .goal.boss .fl{background:linear-gradient(90deg,#7f1d1d,#ef4444 55%,#fb923c);box-shadow:0 0 14px rgba(239,68,68,.75)}
+#sst .goal.svc{box-shadow:0 6px 20px rgba(0,0,0,.45),inset 0 0 0 1.5px rgba(52,211,153,.7)}
+#sst .goal.svc .ic{background:rgba(52,211,153,.25)}
+#sst .goal.svc .fl{background:linear-gradient(90deg,#ef4444,#f59e0b 35%,#34d399 70%,#22d3ee);box-shadow:0 0 14px rgba(52,211,153,.6)}
+#sst .bat{position:absolute;top:152px;left:24px;width:936px;height:46px;display:flex;align-items:center;gap:10px;padding:0 12px;border-radius:23px;box-sizing:border-box;background:linear-gradient(180deg,rgba(26,16,58,.95),rgba(10,7,24,.95));box-shadow:0 6px 20px rgba(0,0,0,.45),inset 0 0 0 1.5px rgba(255,43,214,.6)}
+#sst .bat .me,#sst .bat .op{font-size:15px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:190px}
+#sst .bat .sc{font-size:18px;font-weight:900;font-variant-numeric:tabular-nums;min-width:56px;text-align:center}
+#sst .bat .tr{flex:1;height:18px;border-radius:9px;background:#22d3ee;position:relative;overflow:hidden;box-shadow:0 0 12px rgba(34,211,238,.5)}
+#sst .bat .tr i{position:absolute;inset:0 auto 0 0;width:50%;background:linear-gradient(90deg,#ff2bd6,#f472b6);box-shadow:0 0 14px rgba(255,43,214,.8);transition:width .6s cubic-bezier(.2,.8,.2,1)}
+#sst .bat .tm{position:absolute;left:50%;top:-14px;transform:translateX(-50%);font-size:14px;font-weight:900;padding:2px 10px;border-radius:10px;background:#0a0718;box-shadow:inset 0 0 0 1.5px #ff2bd6;white-space:nowrap}
 #sst .goal.hit{animation:sstHit .28s}
 @keyframes sstHit{30%{transform:translateX(-6px)}60%{transform:translateX(5px)}}
 #sst .crit{position:absolute;top:120px;font-weight:900;font-size:30px;color:#fde047;text-shadow:0 0 14px rgba(239,68,68,.9),0 3px 0 #7f1d1d;animation:sstCrit 1.1s ease-out forwards;white-space:nowrap}
@@ -340,13 +349,15 @@ function hudInit(){
 #sst [hidden]{display:none!important}`;
   document.head.appendChild(css);
   const el=document.createElement("div"); el.id="sst"; el.setAttribute("aria-hidden","true");
-  el.innerHTML=`<canvas class="fxl" hidden></canvas><div class="bar goal" hidden><span class="ic"></span><span class="tx"></span><span class="tr"><span class="fl"></span></span><span class="nm"></span></div><div class="bar top" hidden></div><div class="toast"></div><div class="quiz" hidden><div class="lb"></div><div class="q"></div><div class="ft"><span class="tm"><i></i></span><span class="hn"></span></div></div><div class="prize" hidden></div><div class="pause"><b>ПАУЗА</b></div>`;
+  el.innerHTML=`<canvas class="fxl" hidden></canvas><div class="bar goal" hidden><span class="ic"></span><span class="tx"></span><span class="tr"><span class="fl"></span></span><span class="nm"></span></div><div class="bar top" hidden></div><div class="bat" hidden><span class="me"></span><span class="sc s1">0</span><span class="tr"><i></i></span><span class="sc s2">0</span><span class="op"></span><span class="tm"></span></div><div class="toast"></div><div class="quiz" hidden><div class="lb"></div><div class="q"></div><div class="ft"><span class="tm"><i></i></span><span class="hn"></span></div></div><div class="prize" hidden></div><div class="pause"><b>ПАУЗА</b></div>`;
   (document.body||document.documentElement).appendChild(el); HUD.el=el;
   const fit=()=>{ const sc=Math.min(innerWidth/1080,innerHeight/1920); el.style.transform=`translate(${(innerWidth-1080*sc)/2}px,${(innerHeight-1920*sc)/2}px) scale(${sc})`; };
   addEventListener("resize",fit); fit();
   tapFn=hudTap; hudDraw();
   if(C.h.keys) hotkeys();
   if(C.h.season) seasonInit();
+  if(C.h.goal&&C.h.goal.type==="svc") svcInit();
+  if(C.h.battle&&C.h.battle.room) battleInit();
   if(C.h.ev) seasonal(C.h.ev);
   if(+C.h.quiz>0) quizLoop();
 }
@@ -354,7 +365,14 @@ function later(fn,ms){ setTimeout(fn,ms); }
 function hudTap(e){
   const st=HUD.st; if(!st) return; st.t=Date.now(); const g=C.h.goal; let ch=false;
   if(e.type==="chat"){ if(e.u&&e.u.id){ const r=st.chat[e.u.id]||(st.chat[e.u.id]={m:0}); r.m++; r.n=e.u.name; if(e.u.avatar) r.a=e.u.avatar; trim(st.chat,"m"); } quizAnswer(e); hudSave(); return; }
-  if(g&&g.type==="boss"){
+  if(C.h.battle&&C.h.battle.room) battleTap(e);
+  if(g&&g.type==="svc"){
+    if(st.svc!=="over"){ const hp=goalTarget();
+      if(e.type==="gift"){ st.v+=e.coins*5; ch=true; hit(e.coins>=10?e.coins*5:0); }
+      else if(e.type==="like"){ st.v=Math.max(0,st.v-e.n/10); ch=true; }
+      else if(e.type==="follow"){ st.v=Math.max(0,st.v-10); ch=true; }
+      if(st.v>=hp) svcEnd(true,e.u); }
+  } else if(g&&g.type==="boss"){
     const dmg=e.type==="like"?e.n:e.type==="gift"?e.coins*5:e.type==="follow"?20:0;
     if(dmg){ st.v+=dmg; ch=true; const hp=goalTarget(); hit(e.type==="gift"&&e.coins>=10?dmg:0);
       if(st.v>=hp){ const lv=st.lvl+1; st.lvl++; st.v=0; toast(`💥 Босс ${lv} повержен. Добил ${e.u&&e.u.name||"чат"}`); confetti(); later(()=>toast(`👹 Новый босс: уровень ${lv+1}, ${fmt(goalTarget())} HP`),300); } }
@@ -374,7 +392,7 @@ function hudTap(e){
 }
 function trim(m,key){ const ks=Object.keys(m); if(ks.length>300) ks.sort((a,b)=>(m[a][key]||0)-(m[b][key]||0)).slice(0,ks.length-100).forEach(k=>delete m[k]); }
 function leader(){ let best="",bc=0; for(const k in HUD.st.top){ if(HUD.st.top[k].c>bc){ bc=HUD.st.top[k].c; best=k; } } return best; }
-function goalTarget(){ const g=C.h.goal; return Math.round(+g.n*Math.pow(g.type==="boss"?1.5:2,HUD.st.lvl||0)); }
+function goalTarget(){ const g=C.h.goal; if(g.type==="svc") return Math.max(10,+g.n||500); return Math.round(+g.n*Math.pow(g.type==="boss"?1.5:2,HUD.st.lvl||0)); }
 function hit(crit){ const g=HUD.el&&HUD.el.querySelector(".goal"); if(!g) return; g.classList.remove("hit"); void g.offsetWidth; g.classList.add("hit");
   if(crit>0){ const c=document.createElement("div"); c.className="crit"; c.textContent=`КРИТ −${fmt(crit)}`; c.style.left=(140+Math.random()*260)+"px"; HUD.el.appendChild(c); setTimeout(()=>c.remove(),1200); } }
 const setT=(el,v)=>{ if(el.__v!==v){ el.__v=v; el.textContent=v; } };
@@ -382,9 +400,12 @@ function hudDraw(){
   const el=HUD.el; if(!el) return; const st=HUD.st, g=C.h.goal, goal=el.querySelector(".goal"), top=el.querySelector(".top");
   const tm=+C.h.top||0, both=!!(g&&tm), L=24, R=960, mid=both?600:R;
   if(g){ goal.hidden=false; goal.style.left=L+"px"; goal.style.width=(mid-L)+"px";
-    const G=GOALS[g.type]||GOALS.likes, tgt=goalTarget(), boss=g.type==="boss";
-    goal.classList.toggle("boss",boss); setT(goal.querySelector(".ic"),G.ic);
-    if(boss){ const left=Math.max(0,tgt-st.v);
+    const G=GOALS[g.type]||GOALS.likes, tgt=goalTarget(), boss=g.type==="boss", svc=g.type==="svc";
+    goal.classList.toggle("boss",boss); goal.classList.toggle("svc",svc); setT(goal.querySelector(".ic"),G.ic);
+    if(svc){ const left=Math.max(0,tgt-st.v), sec=Math.max(0,Math.ceil(((st.svcEnd||0)-Date.now())/1000));
+      setT(goal.querySelector(".tx"),st.svc==="over"?"Раунд окончен":`Стример против чата · ${Math.floor(sec/60)}:${String(sec%60).padStart(2,"0")}`);
+      goal.querySelector(".fl").style.width=(left/tgt*100)+"%"; setT(goal.querySelector(".nm"),`${fmt(left)} HP`); goal.classList.remove("win");
+    } else if(boss){ const left=Math.max(0,tgt-st.v);
       setT(goal.querySelector(".tx"),(g.title||"Босс эфира")+" · ур. "+(st.lvl+1));
       goal.querySelector(".fl").style.width=(left/tgt*100)+"%";
       setT(goal.querySelector(".nm"),`${fmt(left)} / ${fmt(tgt)} HP`); goal.classList.remove("win");
@@ -508,6 +529,68 @@ function seasonCard(force){
   clearTimeout(prize.t); prize.t=setTimeout(()=>{ el.classList.remove("on"); setTimeout(()=>el.hidden=true,450); },8000);
 }
 
+// ---------- streamer vs chat: gifts hit the streamer, likes and follows heal; streamer wins if HP lasts until the timer ----------
+// goal {type:"svc", n:HP, min:minutes, title:task for the streamer if the chat wins}
+function svcStart(){ const st=HUD.st, g=C.h.goal; st.v=0; st.svc="play"; st.svcEnd=Date.now()+Math.max(1,+g.min||5)*60e3; hudSave(); hudDraw(); toast(`🎙 Стример против чата: дарите, чтобы победить. ${Math.max(1,+g.min||5)} мин`); }
+function svcInit(){ const st=HUD.st; if(!st.svcEnd||(st.svc==="over"&&Date.now()-st.svcEnd>40e3)) svcStart();
+  setInterval(()=>{ if(!HUD.st) return; if(HUD.st.svc==="play"&&Date.now()>=HUD.st.svcEnd) svcEnd(false); hudDraw(); },1000); }
+function svcEnd(chat,u){
+  const st=HUD.st, g=C.h.goal; if(st.svc==="over") return; st.svc="over"; st.svcEnd=Date.now(); hudSave();
+  const el=HUD.el.querySelector(".prize"), best=Object.values(st.top).sort((a,b)=>b.c-a.c)[0];
+  el.innerHTML=chat?`<div class="lb">😈 ЧАТ ПОБЕДИЛ</div><div class="nm" style="margin:18px 0 6px">${escH(g.title||"Стример выполняет задание чата")}</div>${u?`<div class="cc">Последний удар: ${escH(u.name)}</div>`:""}${best?`<div class="rw"><span>💥 Главный атакующий</span><b>${escH(best.n)} · ${fmt(best.c)}</b></div>`:""}`
+    :`<div class="lb">🛡 СТРИМЕР ВЫСТОЯЛ</div><div class="nm" style="margin:18px 0 6px">Чат не смог победить</div><div class="cc">Осталось ${fmt(Math.max(0,goalTarget()-st.v))} HP. Реванш через 30 секунд</div>`;
+  el.hidden=false; void el.offsetWidth; el.classList.add("on"); confetti();
+  clearTimeout(prize.t); prize.t=setTimeout(()=>{ el.classList.remove("on"); setTimeout(()=>el.hidden=true,450); },10000);
+  setTimeout(()=>{ if(HUD.st.svc==="over") svcStart(); },30000);
+}
+
+// ---------- battle of two streamers: each stream counts its own points, both overlays share them in real time ----------
+// h.battle {room, side:"A"|"B", me:name, min:minutes}. Side A drives the round clock. Transport: Supabase Realtime broadcast (public channel).
+const RT_URL="https://bxkdvddbjusbcjnzktry.supabase.co", RT_KEY="sb_publishable_loLJqmab1TolWXLIdIrgHA_AlyghDQF";
+const BT={ws:null,ref:0,op:null,opAt:0,my:0,t0:0,dur:0,round:1,over:false,hb:0};
+function btTopic(){ return "realtime:ssbattle-"+String(C.h.battle.room).toLowerCase().replace(/[^a-z0-9]/g,""); }
+function btSend(event,payload){ try{ if(BT.ws&&BT.ws.readyState===1) BT.ws.send(JSON.stringify({topic:btTopic(),event,payload,ref:String(++BT.ref)})); }catch(e){} }
+function btConnect(){
+  try{ BT.ws=new WebSocket(RT_URL.replace(/^http/,"ws")+"/realtime/v1/websocket?apikey="+encodeURIComponent(RT_KEY)+"&vsn=1.0.0"); }catch(e){ return; }
+  BT.ws.onopen=()=>{ btSend("phx_join",{config:{broadcast:{self:false,ack:false},presence:{key:""},private:false}}); clearInterval(BT.hb); BT.hb=setInterval(()=>{ try{ BT.ws.send(JSON.stringify({topic:"phoenix",event:"heartbeat",payload:{},ref:String(++BT.ref)})); }catch(e){} },25000); };
+  BT.ws.onmessage=e=>{ try{ const m=JSON.parse(e.data); if(m.event!=="broadcast"||!m.payload||m.payload.event!=="s") return; const p=m.payload.payload||{}; if(p.side===C.h.battle.side) return;
+    BT.op=p; BT.opAt=Date.now();
+    if(C.h.battle.side!=="A"&&p.t0&&(p.t0!==BT.t0||p.round!==BT.round)){ if(p.round!==BT.round){ BT.my=0; BT.over=false; } BT.t0=p.t0; BT.dur=p.dur; BT.round=p.round; }
+    btDraw(); }catch(_){} };
+  BT.ws.onclose=()=>{ clearInterval(BT.hb); setTimeout(btConnect,3000); };
+  BT.ws.onerror=()=>{ try{ BT.ws.close(); }catch(_){} };
+}
+function battleInit(){
+  const b=C.h.battle; b.side=b.side==="B"?"B":"A"; let saved=null; try{ saved=JSON.parse(localStorage.getItem("sst_battle_v1")||"null"); }catch(e){}
+  if(saved&&saved.room===b.room&&Date.now()-saved.at<3600e3){ BT.my=saved.my; BT.t0=saved.t0; BT.dur=saved.dur; BT.round=saved.round; }
+  if(b.side==="A"&&!BT.t0){ BT.t0=Date.now()+5000; BT.dur=Math.max(1,+b.min||5)*60e3; }
+  HUD.el.querySelector(".bat").hidden=false; HUD.el.querySelector(".goal").style.display="none"; HUD.el.querySelector(".top").style.display="none";
+  btConnect(); btDraw();
+  setInterval(()=>{ btSend("broadcast",{type:"broadcast",event:"s",payload:{side:b.side,name:b.me||"Стример",score:Math.round(BT.my),t0:BT.t0,dur:BT.dur,round:BT.round}});
+    try{ localStorage.setItem("sst_battle_v1",JSON.stringify({room:b.room,my:BT.my,t0:BT.t0,dur:BT.dur,round:BT.round,at:Date.now()})); }catch(e){}
+    if(BT.t0&&!BT.over&&Date.now()>=BT.t0+BT.dur) battleEnd();
+    if(b.side==="A"&&BT.over&&Date.now()>=BT.t0+BT.dur+30000) battleRestart();
+    btDraw(); },1500);
+}
+function battleTap(e){ if(!BT.t0||Date.now()<BT.t0||BT.over) return; const add=e.type==="gift"?e.coins:e.type==="like"?e.n/50:e.type==="follow"?5:0; if(add>0){ BT.my+=add; btDraw(); } }
+function battleRestart(){ if(C.h.battle.side!=="A"){ toast("Новый раунд батла запускает ведущий (сторона A)"); return; } BT.round++; BT.my=0; BT.over=false; BT.t0=Date.now()+5000; BT.dur=Math.max(1,+C.h.battle.min||5)*60e3; toast("⚔️ Новый раунд батла через 5 секунд"); btDraw(); }
+function battleEnd(){
+  BT.over=true; const me=Math.round(BT.my), op=BT.op?Math.round(BT.op.score):0, opn=BT.op?BT.op.name:"соперник", myn=C.h.battle.me||"Мы", win=me>op, tie=me===op;
+  const el=HUD.el.querySelector(".prize");
+  el.innerHTML=`<div class="lb">⚔️ БАТЛ СТРИМЕРОВ · РАУНД ${BT.round}</div><div class="nm" style="margin:18px 0 8px">${tie?"Ничья":escH(win?myn:opn)+" побеждает"}</div><div class="rw"><span>${escH(myn)}</span><b>${fmt(me)}</b></div><div class="rw"><span>${escH(opn)}</span><b>${fmt(op)}</b></div><div class="cc" style="margin-top:10px">${tie?"Равный бой":win?"Спасибо, чат, это ваша победа":"Реванш через 30 секунд"}</div>`;
+  el.hidden=false; void el.offsetWidth; el.classList.add("on"); if(win) confetti();
+  clearTimeout(prize.t); prize.t=setTimeout(()=>{ el.classList.remove("on"); setTimeout(()=>el.hidden=true,450); },12000);
+}
+function btDraw(){
+  const el=HUD.el&&HUD.el.querySelector(".bat"); if(!el) return; const me=Math.round(BT.my), op=BT.op?Math.round(BT.op.score):0, live=BT.op&&Date.now()-BT.opAt<10000;
+  setT(el.querySelector(".me"),C.h.battle.me||"Мы"); setT(el.querySelector(".op"),live?BT.op.name:"ждём соперника…");
+  setT(el.querySelector(".s1"),fmt(me)); setT(el.querySelector(".s2"),live?fmt(op):"–");
+  el.querySelector(".tr i").style.width=(me+op>0?Math.max(4,Math.min(96,me/(me+op)*100)):50)+"%";
+  const now=Date.now(); let t;
+  if(!BT.t0) t="⚔️ ждём старт"; else if(now<BT.t0) t=`⚔️ старт через ${Math.ceil((BT.t0-now)/1000)}`; else if(BT.over||now>=BT.t0+BT.dur) t="⚔️ раунд окончен"; else { const sec=Math.ceil((BT.t0+BT.dur-now)/1000); t=`⚔️ ${Math.floor(sec/60)}:${String(sec%60).padStart(2,"0")}`; }
+  setT(el.querySelector(".tm"),t);
+}
+
 // ---------- seasonal events: light particles over the game, drawn on one canvas ----------
 const EVENTS={newyear:{hi:"🎄 С наступающим Новым годом",n:70},halloween:{hi:"🎃 Хэллоуин в эфире",n:36},valentine:{hi:"💗 День влюблённых в эфире",n:34},spring:{hi:"🌸 Весенний эфир",n:40}};
 function seasonal(kind){
@@ -540,7 +623,7 @@ function seasonal(kind){
 }
 
 // host hotkeys (OBS: right click the source → Interact). Digits, because games use letters (Q W E I O P in duels).
-// 9 pause, 8 quiz now, 7 prize card, 5 tournament + season table, 0 reset goal / top / quiz
+// 9 pause, 8 quiz now, 7 prize card, 5 tournament + season table, 4 new battle / streamer-vs-chat round, 0 reset goal / top / quiz
 function hotkeys(){
   const orig=window.requestAnimationFrame.bind(window); HUD.raf=orig; let held=[];
   window.requestAnimationFrame=function(cb){ if(HUD.paused){ held.push(cb); return 0; } return orig(cb); };
@@ -549,6 +632,7 @@ function hotkeys(){
     else if(k==="8") quizStart();
     else if(k==="7") prize();
     else if(k==="5") seasonCard(true);
+    else if(k==="4"){ if(C.h.battle&&C.h.battle.room) battleRestart(); else if(C.h.goal&&C.h.goal.type==="svc") svcStart(); }
     else if(k==="0"){ hudReset(); toast("🔄 Цель, топ и очки сброшены"); } });
 }
 
