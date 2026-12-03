@@ -18,7 +18,7 @@ const DEF={
   voice:{on:0,chat:1,gifts:1,follows:1,greet:1,regulars:1,paid:0,paidMin:5,minGift:1,prefix:"",readName:1,voice:"",rate:1.05,pitch:1,vol:1,len:140,max:10,cooldown:4,cmds:0,bad:"skip"},
   alerts:{on:1,vol:.6,min:1},
   f:T.merge({}).f, a:"", m:T.merge({}).m,
-  h:{goal:null,top:0,fol:1,keys:1}, goalOn:0, goal:{type:"likes",n:1000,gift:"Роза",title:"",next:1}
+  h:{goal:null,top:0,fol:1,keys:1,quiz:0,ev:""}, goalOn:0, goal:{type:"likes",n:1000,gift:"Роза",title:"",next:1}
 };
 function load(){
   const s=S("tools1")||{}, o=JSON.parse(JSON.stringify(DEF));
@@ -35,8 +35,8 @@ function stParam(){ return T.encode(engineCfg()); }
 // ---------- profiles ----------
 const PRESETS={
   quiet:{name:"🌙 Тихий эфир",d:"голос только за подарок, мягкие алерты",set:c=>{Object.assign(c.voice,{on:1,chat:1,gifts:1,follows:0,greet:0,regulars:0,paid:1,paidMin:5,minGift:10,vol:.8,rate:1});Object.assign(c.alerts,{on:1,vol:.3,min:30});c.goalOn=0;c.h.top=0;c.h.fol=0}},
-  marathon:{name:"🏃 Марафон",d:"цель с ростом, приветствия, топ дарителей",set:c=>{Object.assign(c.voice,{on:1,chat:1,gifts:1,follows:1,greet:1,regulars:1,paid:0,minGift:1,cooldown:10});Object.assign(c.alerts,{on:1,vol:.5,min:5});c.goalOn=1;Object.assign(c.goal,{type:"likes",n:2000,next:1,title:""});c.h.top=1;c.h.fol=1}},
-  battle:{name:"⚔️ Битва",d:"громкие алерты, цель по монетам, без чата в голосе",set:c=>{Object.assign(c.voice,{on:1,chat:0,gifts:1,follows:0,greet:0,regulars:0,minGift:5});Object.assign(c.alerts,{on:1,vol:.8,min:1});c.goalOn=1;Object.assign(c.goal,{type:"coins",n:500,next:1,title:""});c.h.top=1;c.h.fol=1}}
+  marathon:{name:"🏃 Марафон",d:"цель с ростом, викторина, приветствия",set:c=>{Object.assign(c.voice,{on:1,chat:1,gifts:1,follows:1,greet:1,regulars:1,paid:0,minGift:1,cooldown:10});Object.assign(c.alerts,{on:1,vol:.5,min:5});c.goalOn=1;Object.assign(c.goal,{type:"likes",n:2000,next:1,title:""});c.h.top=1;c.h.fol=1;c.h.quiz=c.h.quiz||10}},
+  battle:{name:"⚔️ Битва",d:"босс эфира, король горы, громкие алерты",set:c=>{Object.assign(c.voice,{on:1,chat:0,gifts:1,follows:0,greet:0,regulars:0,minGift:5});Object.assign(c.alerts,{on:1,vol:.8,min:1});c.goalOn=1;Object.assign(c.goal,{type:"boss",n:500,next:1,title:""});c.h.top=2;c.h.fol=1}}
 };
 
 // ---------- voice ----------
@@ -172,12 +172,12 @@ function injectCss(){ if(document.getElementById("sst-ui")) return; const s=docu
 const sw=(id,label,on,sub)=>`<label class="sst-sw"><span>${label}${sub?`<small>${sub}</small>`:""}</span><input type="checkbox" id="${id}" ${on?"checked":""}></label>`;
 const rng=(id,label,v,min,max,step,show)=>`<label class="field"><span>${label}: <b id="${id}V">${show(v)}</b></span><input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${v}"></label>`;
 const sel=(id,label,v,opts)=>`<label class="field"><span>${label}</span><select id="${id}">${opts.map(([k,t])=>`<option value="${E(k)}" ${String(k)===String(v)?"selected":""}>${E(t)}</option>`).join("")}</select></label>`;
-const TABS=[["voice","🎙 Озвучка"],["alerts","🔔 Алерты"],["goal","🏆 Цели и топ"],["filter","🛡 Фильтр и чат"],["stats","📈 Статистика"]];
+const TABS=[["voice","🎙 Озвучка"],["alerts","🔔 Алерты"],["goal","🏆 Цели и топ"],["fun","🎉 Викторина и ивенты"],["filter","🛡 Фильтр и чат"],["stats","📈 Статистика"]];
 
 function ui(){
   injectCss();
-  const open=S("sstOpen")===true, on=[C.voice.on&&"голос",C.alerts.on&&"алерты",C.goalOn&&"цель",C.h.top&&"топ",C.f.on&&"фильтр"].filter(Boolean);
-  return `<details class="step adv sst-card" id="sst" ${open?"open":""}><summary class="step-h"><span class="n">4</span><h3>Голос, алерты и защита чата</h3><span class="sst-badge">для всех игр</span><span class="adv-n ${on.length?"on":""}" title="${E(on.join(", "))}">${on.length?on.length+" из 5 вкл.":"выключено"}</span><span class="chev" aria-hidden="true"></span></summary>
+  const open=S("sstOpen")===true, on=[C.voice.on&&"голос",C.alerts.on&&"алерты",C.goalOn&&(C.goal.type==="boss"?"босс":"цель"),C.h.top&&(+C.h.top===2?"король":"топ"),+C.h.quiz&&"викторина",C.h.ev&&"ивент",C.f.on&&"фильтр"].filter(Boolean);
+  return `<details class="step adv sst-card" id="sst" ${open?"open":""}><summary class="step-h"><span class="n">4</span><h3>Голос, алерты и защита чата</h3><span class="sst-badge">для всех игр</span><span class="adv-n ${on.length?"on":""}" title="${E(on.join(", "))}">${on.length?on.length+" вкл.":"выключено"}</span><span class="chev" aria-hidden="true"></span></summary>
   <div class="adv-body">
     <div class="sst-pre" role="group" aria-label="Профиль эфира">${Object.entries(PRESETS).map(([k,p])=>`<button type="button" data-sstp="${k}" aria-pressed="${C.preset===k}"><b>${p.name}</b><span>${p.d}</span></button>`).join("")}<button type="button" data-sstp="custom" aria-pressed="${C.preset==="custom"}"><b>🎛 Свой</b><span>всё настраиваете сами</span></button></div>
     <div class="sst-tabs" role="tablist">${TABS.map(([k,t])=>`<button type="button" role="tab" data-sstt="${k}" aria-selected="${C.tab===k}">${t}</button>`).join("")}</div>
@@ -229,20 +229,30 @@ function body(){
       <div class="sst-snd" style="margin-top:8px">${Object.entries(snd).map(([k,x])=>`<div><span>🎁 ${E(x.name)}</span><button type="button" data-sp="${E(k)}">▶</button><button type="button" data-sd="${E(k)}">Удалить</button></div>`).join("")||`<p class="hint">Пока своих звуков нет.</p>`}</div></div>`; }
   if(C.tab==="goal"){ const g=C.goal, h=C.h;
     return `<div class="adv-grid">
-      ${sw("tg_on","Цель эфира на экране игры",C.goalOn,"тонкая шкала над игрой, при выполнении конфетти")}
-      ${sw("tg_top","Топ дарителей на экране",h.top,"три лучших за эфир с аватарками")}
+      ${sw("tg_on","Цель или босс эфира на экране",C.goalOn,"тонкая шкала над игрой, при выполнении конфетти")}
+      ${sel("tg_top","Дарители на экране",+h.top||0,[[0,"Не показывать"],[1,"🥇 Топ-3 эфира"],[2,"👑 Король горы: лучший держит трон"]])}
       ${sw("tg_fol","Анимация новой подписки",h.fol,"плашка «Новый подписчик» сверху")}
       ${sw("tg_keys","Горячие клавиши в игре",h.keys,"в OBS: правый клик по источнику → Взаимодействовать")}
     </div>
     <div class="adv-grid">
-      ${sel("tg_type","Что считаем",g.type,[["likes","❤ Лайки"],["coins","🪙 Монеты"],["follows","➕ Подписки"],["gift","🎁 Конкретный подарок"]])}
-      <label class="field"><span>Сколько нужно</span><input type="number" id="tg_n" min="1" max="10000000" value="${E(g.n)}"></label>
+      ${sel("tg_type","Что считаем",g.type,[["likes","❤ Цель: лайки"],["coins","🪙 Цель: монеты"],["follows","➕ Цель: подписки"],["gift","🎁 Цель: конкретный подарок"],["boss","👹 Босс эфира: лайки бьют, подарки критуют"]])}
+      <label class="field"><span id="tg_nL">${g.type==="boss"?"Здоровье босса, HP":"Сколько нужно"}</span><input type="number" id="tg_n" min="1" max="10000000" value="${E(g.n)}"></label>
       <label class="field" ${g.type==="gift"?"":"hidden"} id="tg_giftF"><span>Подарок</span><input type="text" id="tg_gift" maxlength="24" list="ta_gl2" value="${E(g.gift)}"><datalist id="ta_gl2">${[...new Set((typeof GIFTS!=="undefined"?GIFTS:[]).map(x=>x.name))].map(n=>`<option value="${E(n)}">`).join("")}</datalist></label>
       <label class="field"><span>Подпись <i class="opt">необязательно</i></span><input type="text" id="tg_title" maxlength="26" placeholder="Цель" value="${E(g.title)}"></label>
-      ${sw("tg_next","После выполнения цель растёт ×2",g.next)}
+      ${g.type==="boss"?"":sw("tg_next","После выполнения цель растёт ×2",g.next)}
     </div>
-    <div class="sst-keys"><span><kbd>P</kbd> / <kbd>З</kbd> пауза игры</span><span><kbd>0</kbd> сбросить цель и топ</span><span><kbd>R</kbd> новый раунд</span><span><kbd>G</kbd> <kbd>S</kbd> <kbd>M</kbd> тестовые подарки</span><span><kbd>H</kbd> панель</span></div>
+    ${g.type==="boss"?`<p class="hint">Лайк = 1 удар, подарок = монеты ×5 (от 10 монет пишется «КРИТ»), подписка = 20. Каждый следующий босс сильнее в 1,5 раза.</p>`:""}
+    <div class="sst-keys"><span><kbd>9</kbd> пауза игры</span><span><kbd>8</kbd> вопрос викторины</span><span><kbd>7</kbd> главный зритель эфира</span><span><kbd>0</kbd> сбросить цель, топ и очки</span><span><kbd>R</kbd> новый раунд</span><span><kbd>G</kbd> <kbd>S</kbd> <kbd>M</kbd> тестовые подарки</span><span><kbd>H</kbd> панель</span></div>
     <p class="hint">Цель и топ хранятся в самой игре и продолжаются после перезагрузки источника. Через 6 часов без событий начинаются заново. Изменили настройки, скопируйте ссылку для OBS ещё раз.</p>`; }
+  if(C.tab==="fun"){ const h=C.h;
+    return `<div class="adv-grid">
+      ${sel("tq_on","🧠 Викторина чата",+h.quiz||0,[[0,"Выключена"],[3,"вопрос раз в 3 минуты"],[5,"раз в 5 минут"],[10,"раз в 10 минут"],[20,"раз в 20 минут"]])}
+      ${sel("te_ev","🎉 Праздничный ивент",h.ev||"",[["","Без ивента"],["newyear","🎄 Новый год: снег и гирлянда"],["halloween","🎃 Хэллоуин: листья, летучие мыши, тыквы"],["valentine","💗 День влюблённых: сердечки"],["spring","🌸 Весна: лепестки"]])}
+    </div>
+    <p class="hint">Викторина: вопрос появляется над игрой на 20 секунд, кто первым напишет правильный ответ в чат, получает очко знатока. 60 простых вопросов без политики, ответы словами, чтобы не путать с командами «1» и «2».</p>
+    <div class="sst-two"><div><p class="sst-h4">🏆 Приз эфира без случайности</p><p class="hint">Нажмите <kbd>7</kbd> в игре: на экране появится главный зритель эфира (кто больше всех поддержал), самый активный в чате и лучший знаток викторины. Никакой лотереи, всё по честному счёту, правила TikTok это разрешают.</p></div>
+      <div><p class="sst-h4">⌨️ Клавиши в игре</p><div class="sst-keys"><span><kbd>9</kbd> пауза</span><span><kbd>8</kbd> вопрос сейчас</span><span><kbd>7</kbd> главный зритель</span><span><kbd>0</kbd> сброс</span></div><p class="hint" style="margin-top:6px">В OBS: правый клик по источнику → «Взаимодействовать», дальше нажимайте клавиши в этом окне.</p></div></div>
+    <p class="hint">Изменили настройки, скопируйте ссылку для OBS ещё раз.</p>`; }
   if(C.tab==="filter"){ const f=C.f;
     return `<div class="adv-grid">
       ${sw("tf_on","Фильтр ников и чата",f.on,"ловит хитрости: х.у.й, латиница вместо кириллицы, цифры вместо букв")}
@@ -314,9 +324,10 @@ function bindBody(){
   document.querySelectorAll("[data-sd]").forEach(b=>b.onclick=()=>{ const m=sounds(); delete m[b.dataset.sd]; W("tsnd1",m); document.getElementById("sstBody").innerHTML=body(); bindBody(); });
   // goal + hud
   const g=C.goal, h=C.h;
-  chk("tg_on",x=>C.goalOn=x,1); chk("tg_top",x=>h.top=x,1); chk("tg_fol",x=>h.fol=x,1); chk("tg_keys",x=>h.keys=x,1); chk("tg_next",x=>g.next=x,1);
-  val("tg_type",x=>{ g.type=x; const f=$i("tg_giftF"); if(f) f.hidden=x!=="gift"; },1);
+  chk("tg_on",x=>C.goalOn=x,1); val("tg_top",x=>h.top=+x,1); chk("tg_fol",x=>h.fol=x,1); chk("tg_keys",x=>h.keys=x,1); chk("tg_next",x=>g.next=x,1);
+  val("tg_type",x=>{ const was=g.type; g.type=x; if((was==="boss")!==(x==="boss")){ g.n=x==="boss"?500:1000; document.getElementById("sstBody").innerHTML=body(); bindBody(); } else { const f=$i("tg_giftF"); if(f) f.hidden=x!=="gift"; } },1);
   val("tg_n",x=>g.n=Math.max(1,Math.min(1e7,Math.round(+x)||1000)),1); val("tg_gift",x=>g.gift=x.trim(),1); val("tg_title",x=>g.title=x.trim(),1);
+  val("tq_on",x=>C.h.quiz=+x,1); val("te_ev",x=>C.h.ev=x,1);
   // filter
   const f=C.f, list=x=>x.split(/[,\n]/).map(s=>s.trim()).filter(Boolean).slice(0,200);
   chk("tf_on",x=>f.on=x,1); chk("tf_chat",x=>f.chat=x,1); chk("tm_spam",x=>C.m.spam=x,1); val("tf_mode",x=>f.mode=x,1); val("tf_len",x=>f.len=+x,1);
