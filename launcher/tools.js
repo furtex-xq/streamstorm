@@ -18,7 +18,7 @@ const DEF={
   voice:{on:0,chat:1,gifts:1,follows:1,greet:1,regulars:1,paid:0,paidMin:5,minGift:1,prefix:"",readName:1,voice:"",rate:1.05,pitch:1,vol:1,len:140,max:10,cooldown:4,cmds:0,bad:"skip"},
   alerts:{on:1,vol:.6,min:1},
   f:T.merge({}).f, a:"", m:T.merge({}).m,
-  h:{goal:null,top:0,fol:1,keys:1,quiz:0,ev:""}, pl:{games:[],t:180,v:1,s:0,quick:0}, goalOn:0, goal:{type:"likes",n:1000,gift:"Роза",title:"",next:1}
+  h:{goal:null,top:0,fol:1,keys:1,quiz:0,ev:""}, bt:{on:0,room:"",side:"A",me:"",min:5}, pl:{games:[],t:180,v:1,s:0,quick:0}, goalOn:0, goal:{type:"likes",n:1000,gift:"Роза",title:"",next:1,min:5}
 };
 function load(){
   const s=S("tools1")||{}, o=JSON.parse(JSON.stringify(DEF));
@@ -27,7 +27,7 @@ function load(){
 }
 let C=load();
 function aliasList(){ return String(C.a||"").split(/\n|;/).map(l=>l.split("=").map(x=>x.trim())).filter(x=>x[0]&&x[1]).slice(0,30); }
-function engineCfg(){ return {f:C.f,a:aliasList(),m:C.m,h:Object.assign({},C.h,{goal:C.goalOn?C.goal:null})}; }
+function engineCfg(){ return {f:C.f,a:aliasList(),m:C.m,h:Object.assign({},C.h,{goal:C.goalOn?C.goal:null,battle:C.bt&&C.bt.on&&C.bt.room?{room:C.bt.room,side:C.bt.side,me:C.bt.me,min:C.bt.min}:null})}; }
 function save(){ W("tools1",C); T.setConfig(engineCfg()); }
 T.setConfig(engineCfg());
 function stParam(){ return T.encode(engineCfg()); }
@@ -183,7 +183,7 @@ const TABS=[["voice","🎙 Озвучка"],["alerts","🔔 Алерты"],["goa
 
 function ui(){
   injectCss();
-  const open=S("sstOpen")===true, on=[C.voice.on&&"голос",C.alerts.on&&"алерты",C.goalOn&&(C.goal.type==="boss"?"босс":"цель"),C.h.top&&(+C.h.top===2?"король":"топ"),+C.h.quiz&&"викторина",C.h.ev&&"ивент",C.h.season&&"сезон",C.f.on&&"фильтр"].filter(Boolean);
+  const open=S("sstOpen")===true, on=[C.voice.on&&"голос",C.alerts.on&&"алерты",C.goalOn&&(C.goal.type==="boss"?"босс":C.goal.type==="svc"?"стример против чата":"цель"),C.bt&&C.bt.on&&C.bt.room&&"батл",C.h.top&&(+C.h.top===2?"король":"топ"),+C.h.quiz&&"викторина",C.h.ev&&"ивент",C.h.season&&"сезон",C.f.on&&"фильтр"].filter(Boolean);
   return `<details class="step adv sst-card" id="sst" ${open?"open":""}><summary class="step-h"><span class="n">4</span><h3>Голос, алерты и защита чата</h3><span class="sst-badge">для всех игр</span><span class="adv-n ${on.length?"on":""}" title="${E(on.join(", "))}">${on.length?on.length+" вкл.":"выключено"}</span><span class="chev" aria-hidden="true"></span></summary>
   <div class="adv-body">
     <div class="sst-pre" role="group" aria-label="Профиль эфира">${Object.entries(PRESETS).map(([k,p])=>`<button type="button" data-sstp="${k}" aria-pressed="${C.preset===k}"><b>${p.name}</b><span>${p.d}</span></button>`).join("")}<button type="button" data-sstp="custom" aria-pressed="${C.preset==="custom"}"><b>🎛 Свой</b><span>всё настраиваете сами</span></button></div>
@@ -242,15 +242,24 @@ function body(){
       ${sw("tg_keys","Горячие клавиши в игре",h.keys,"в OBS: правый клик по источнику → Взаимодействовать")}
     </div>
     <div class="adv-grid">
-      ${sel("tg_type","Что считаем",g.type,[["likes","❤ Цель: лайки"],["coins","🪙 Цель: монеты"],["follows","➕ Цель: подписки"],["gift","🎁 Цель: конкретный подарок"],["boss","👹 Босс эфира: лайки бьют, подарки критуют"]])}
-      <label class="field"><span id="tg_nL">${g.type==="boss"?"Здоровье босса, HP":"Сколько нужно"}</span><input type="number" id="tg_n" min="1" max="10000000" value="${E(g.n)}"></label>
+      ${sel("tg_type","Что считаем",g.type,[["likes","❤ Цель: лайки"],["coins","🪙 Цель: монеты"],["follows","➕ Цель: подписки"],["gift","🎁 Цель: конкретный подарок"],["boss","👹 Босс эфира: лайки бьют, подарки критуют"],["svc","🎙 Стример против чата: подарки бьют стримера, лайки лечат"]])}
+      <label class="field"><span id="tg_nL">${g.type==="boss"?"Здоровье босса, HP":g.type==="svc"?"Здоровье стримера, HP":"Сколько нужно"}</span><input type="number" id="tg_n" min="1" max="10000000" value="${E(g.n)}"></label>
       <label class="field" ${g.type==="gift"?"":"hidden"} id="tg_giftF"><span>Подарок</span><input type="text" id="tg_gift" maxlength="24" list="ta_gl2" value="${E(g.gift)}"><datalist id="ta_gl2">${[...new Set((typeof GIFTS!=="undefined"?GIFTS:[]).map(x=>x.name))].map(n=>`<option value="${E(n)}">`).join("")}</datalist></label>
-      <label class="field"><span>Подпись <i class="opt">необязательно</i></span><input type="text" id="tg_title" maxlength="26" placeholder="Цель" value="${E(g.title)}"></label>
-      ${g.type==="boss"?"":sw("tg_next","После выполнения цель растёт ×2",g.next)}
+      ${g.type==="svc"?sel("tg_min","Длина раунда",+g.min||5,[[2,"2 минуты"],[3,"3 минуты"],[5,"5 минут"],[10,"10 минут"]]):""}
+      <label class="field"><span>${g.type==="svc"?"Задание, если чат победит":"Подпись"} <i class="opt">необязательно</i></span><input type="text" id="tg_title" maxlength="40" placeholder="${g.type==="svc"?"Спою песню":"Цель"}" value="${E(g.title)}"></label>
+      ${g.type==="boss"||g.type==="svc"?"":sw("tg_next","После выполнения цель растёт ×2",g.next)}
     </div>
+    ${g.type==="svc"?`<p class="hint">Хардкор режим: подарок снимает со стримера монеты ×5 HP, лайки лечат (10 лайков = 1 HP), подписка лечит на 10. Сняли всё здоровье до конца таймера, чат победил и стример выполняет задание. Выстоял, победил стример. Новый раунд сам через 30 секунд или клавиша <kbd>4</kbd>.</p>`:""}
     ${g.type==="boss"?`<p class="hint">Лайк = 1 удар, подарок = монеты ×5 (от 10 монет пишется «КРИТ»), подписка = 20. Каждый следующий босс сильнее в 1,5 раза.</p>`:""}
-    <div class="sst-keys"><span><kbd>9</kbd> пауза игры</span><span><kbd>8</kbd> вопрос викторины</span><span><kbd>7</kbd> главный зритель эфира</span><span><kbd>0</kbd> сбросить цель, топ и очки</span><span><kbd>R</kbd> новый раунд</span><span><kbd>G</kbd> <kbd>S</kbd> <kbd>M</kbd> тестовые подарки</span><span><kbd>H</kbd> панель</span></div>
-    <p class="hint">Цель и топ хранятся в самой игре и продолжаются после перезагрузки источника. Через 6 часов без событий начинаются заново. Изменили настройки, скопируйте ссылку для OBS ещё раз.</p>`; }
+    <div class="sst-keys"><span><kbd>9</kbd> пауза игры</span><span><kbd>8</kbd> вопрос викторины</span><span><kbd>7</kbd> главный зритель эфира</span><span><kbd>4</kbd> новый раунд батла или стримера против чата</span><span><kbd>0</kbd> сбросить цель, топ и очки</span><span><kbd>R</kbd> новый раунд</span><span><kbd>G</kbd> <kbd>S</kbd> <kbd>M</kbd> тестовые подарки</span><span><kbd>H</kbd> панель</span></div>
+    <p class="hint">Цель и топ хранятся в самой игре и продолжаются после перезагрузки источника. Через 6 часов без событий начинаются заново. Изменили настройки, скопируйте ссылку для OBS ещё раз.</p>
+    <div class="sst-two" style="margin-top:14px"><div><p class="sst-h4">⚔️ Батл двух стримеров</p><p class="hint">Два стримера ставят любую игру StreamStorm с одним кодом комнаты. Над игрой у обоих появляется общая шкала: очки своего эфира против очков соперника (монета = 1, 50 лайков = 1, подписка = 5). Сторона A ведёт таймер.</p></div>
+      <div class="adv-grid">${sw("tb_on","Батл включён",C.bt.on)}
+      <label class="field"><span>Код комнаты</span><span style="display:flex;gap:6px"><input type="text" id="tb_room" maxlength="12" placeholder="например duel42" value="${E(C.bt.room)}"><button type="button" class="btn btn-ghost" id="tb_gen">🎲</button></span></label>
+      ${sel("tb_side","Моя сторона",C.bt.side,[["A","A, я создал комнату"],["B","B, меня позвали"]])}
+      <label class="field"><span>Имя на шкале</span><input type="text" id="tb_me" maxlength="16" placeholder="Мой ник" value="${E(C.bt.me)}"></label>
+      ${sel("tb_min","Длина раунда",+C.bt.min||5,[[3,"3 минуты"],[5,"5 минут"],[10,"10 минут"]])}</div></div>
+    <p class="hint">Отправьте сопернику код комнаты, он выбирает сторону B. Нужен интернет у обоих, связь идёт через наш сервер. Пока соперник не подключился, на шкале написано «ждём соперника».</p>`; }
   if(C.tab==="fun"){ const h=C.h;
     return `<div class="adv-grid">
       ${sel("tq_on","🧠 Викторина чата",+h.quiz||0,[[0,"Выключена"],[3,"вопрос раз в 3 минуты"],[5,"раз в 5 минут"],[10,"раз в 10 минут"],[20,"раз в 20 минут"]])}
@@ -360,8 +369,11 @@ function bindBody(){
   // goal + hud
   const g=C.goal, h=C.h;
   chk("tg_on",x=>C.goalOn=x,1); val("tg_top",x=>h.top=+x,1); chk("tg_fol",x=>h.fol=x,1); chk("tg_keys",x=>h.keys=x,1); chk("tg_next",x=>g.next=x,1);
-  val("tg_type",x=>{ const was=g.type; g.type=x; if((was==="boss")!==(x==="boss")){ g.n=x==="boss"?500:1000; document.getElementById("sstBody").innerHTML=body(); bindBody(); } else { const f=$i("tg_giftF"); if(f) f.hidden=x!=="gift"; } },1);
+  val("tg_type",x=>{ const was=g.type, big=t=>t==="boss"||t==="svc"; g.type=x; if(big(was)!==big(x)||was==="svc"||x==="svc"){ g.n=big(x)?500:1000; document.getElementById("sstBody").innerHTML=body(); bindBody(); } else { const f=$i("tg_giftF"); if(f) f.hidden=x!=="gift"; } },1);
   val("tg_n",x=>g.n=Math.max(1,Math.min(1e7,Math.round(+x)||1000)),1); val("tg_gift",x=>g.gift=x.trim(),1); val("tg_title",x=>g.title=x.trim(),1);
+  val("tg_min",x=>g.min=+x,1);
+  chk("tb_on",x=>C.bt.on=x,1); val("tb_room",x=>C.bt.room=x.trim().replace(/[^A-Za-z0-9]/g,"").slice(0,12),1); val("tb_side",x=>C.bt.side=x,1); val("tb_me",x=>C.bt.me=x.trim(),1); val("tb_min",x=>C.bt.min=+x,1);
+  on("tb_gen",()=>{ const r="ss"+Math.random().toString(36).slice(2,8); C.bt.room=r; const el=$i("tb_room"); if(el) el.value=r; changed(1); say("Код комнаты: "+r+". Отправьте его сопернику"); });
   val("tq_on",x=>C.h.quiz=+x,1); chk("ts_on",x=>C.h.season=x,1); val("te_ev",x=>C.h.ev=x,1);
   // playlist
   const plRefresh=()=>{ const u=$i("tp_url"); if(u) u.textContent=plURL(false)||"Выберите хотя бы 2 игры"; const ok=C.pl.games.length>=2; ["tp_copy","tp_demo"].forEach(id=>{ const b=$i(id); if(b) b.disabled=!ok; }); const h=document.querySelector("#sstBody .sst-h4 i"); if(h) h.textContent=C.pl.games.length+" выбрано"; };
