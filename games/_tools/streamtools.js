@@ -70,7 +70,7 @@ const DEF={
   f:{on:1,mode:"part",cats:["mat","insult","adult","hate","politics","links"],words:[],allow:[],block:[],chat:1,len:20},
   a:[], // aliases [["го","!join"],["+","!join"]]
   m:{spam:1,flood:6}, // automod: identical repeats within 8 s are dropped; more than `flood` comments per 10 s from one viewer are ignored
-  h:{goal:null,top:0,fol:1,keys:1,quiz:0,ev:"",season:0,battle:null} // HUD in games: goal {type:likes|coins|follows|gift|boss, n, gift, title, next}, top 0|1 top-3|2 king of the hill, follow toast, hotkeys, quiz every N min, seasonal event
+  h:{goal:null,top:0,fol:1,keys:1,quiz:0,ev:"",season:0,battle:null,rc:"",sub:null,ach:0} // HUD in games (+ ssplus.js: rc phone remote room, sub subathon timer, ach viewer badges): goal {type:likes|coins|follows|gift|boss, n, gift, title, next}, top 0|1 top-3|2 king of the hill, follow toast, hotkeys, quiz every N min, seasonal event
 };
 function clone(o){ return JSON.parse(JSON.stringify(o)); }
 function merge(cfg){
@@ -172,7 +172,9 @@ function spam(id,text){
   return !!(l&&l.t===t&&now-l.at<8000);
 }
 const streak=new Map(); let tapFn=null;
-function tap(e){ if(tapFn) try{ tapFn(e); }catch(_){} }
+const taps=[]; function tap(e){ if(tapFn) try{ tapFn(e); }catch(_){} for(const f of taps) try{ f(e); }catch(_){} }
+// x2 bonus (phone remote / voice command): gifts and likes count twice in the game while it lasts
+let boostUntil=0; function boostOn(){ return Date.now()<boostUntil; }
 function apply(msg){
   if(!msg||typeof msg!=="object") return msg;
   try{
@@ -181,8 +183,8 @@ function apply(msg){
       const r=filterName(msg.user.name,msg.user.id); msg.user.name=r.name;
       const u={id:String(msg.user.id||""),name:r.name,avatar:msg.user.avatar||null};
       if(msg.type==="comment"){ if(r.blocked||spam(u.id,msg.text)) return null; msg.text=alias(filterText(msg.text).text); tap({type:"chat",u,text:msg.text}); }
-      if(msg.type==="like"){ if(r.blocked) return null; tap({type:"like",u,n:+msg.likes||1}); }
-      if(msg.type==="gift"&&msg.gift){ const n=Math.max(1,+msg.gift.count||1); tap({type:"gift",u,coins:(+msg.gift.coins||1)*n,count:n,gift:String(msg.gift.name||"")}); }
+      if(msg.type==="like"){ if(r.blocked) return null; tap({type:"like",u,n:+msg.likes||1}); if(boostOn()) msg.likes=(+msg.likes||1)*2; }
+      if(msg.type==="gift"&&msg.gift){ const n=Math.max(1,+msg.gift.count||1); if(boostOn()) msg.gift.count=n*2; tap({type:"gift",u,coins:(+msg.gift.coins||1)*n,count:n,gift:String(msg.gift.name||"")}); }
       if(msg.type==="follow") tap({type:"follow",u});
       return msg;
     }
@@ -192,11 +194,12 @@ function apply(msg){
     if(r.masked||nm){ d.nickname=r.name; if(d.user&&typeof d.user==="object") d.user.nickname=r.name; }
     const u={id,name:r.name,avatar:d.profilePictureUrl||uu.profilePictureUrl||null};
     if(ev==="chat"||ev==="comment"){ if(r.blocked||spam(id,d.comment)) return null; d.comment=alias(filterText(d.comment).text); tap({type:"chat",u,text:d.comment}); }
-    if(ev==="like"){ if(r.blocked) return null; tap({type:"like",u,n:Math.min(500,+d.likeCount||1)}); }
+    if(ev==="like"){ if(r.blocked) return null; tap({type:"like",u,n:Math.min(500,+d.likeCount||1)}); if(boostOn()) d.likeCount=(+d.likeCount||1)*2; }
     if(ev==="follow") tap({type:"follow",u});
     if(ev==="gift"){ let n=+d.repeatCount||1;
       if(+d.giftType===1){ const k=id+"|"+(d.giftId||d.giftName), prev=streak.get(k)||0; n=(prev>0&&n>=prev)?n-prev:n; if(d.repeatEnd) streak.delete(k); else streak.set(k,+d.repeatCount||1); }
-      if(n>0) tap({type:"gift",u,coins:(+d.diamondCount||1)*n,count:n,gift:String(d.giftName||"")}); }
+      if(n>0) tap({type:"gift",u,coins:(+d.diamondCount||1)*n,count:n,gift:String(d.giftName||"")});
+      if(boostOn()){ if(n<=0) return null; d.giftType=0; d.repeatEnd=true; d.repeatCount=n*2; } }
     return msg;
   }catch(e){ return msg; }
 }
@@ -281,7 +284,7 @@ function hudSave(){ try{ localStorage.setItem("sst_hud_v1",JSON.stringify(HUD.st
 function hudSig(){ let g=(location.pathname.match(/games\/([^/]+)/)||[])[1]||""; try{ if(new URLSearchParams(location.search).has("plist")) g="playlist"; }catch(e){} return JSON.stringify([C.h.goal,g]); }
 function hudReset(){ HUD.st={sig:hudSig(),t:Date.now(),v:0,lvl:0,done:0,top:{},chat:{},quiz:{},king:""}; hudSave(); hudDraw(); }
 function hudInit(){
-  const h=C.h; if(!h.goal&&!h.top&&!h.fol&&!h.keys&&!h.quiz&&!h.ev&&!h.season&&!h.battle) return;
+  const h=C.h; if(!h.goal&&!h.top&&!h.fol&&!h.keys&&!h.quiz&&!h.ev&&!h.season&&!h.battle&&!h.rc&&!h.sub&&!h.ach) return;
   const old=hudStore(); HUD.st=(old&&old.sig===hudSig()&&Date.now()-old.t<6*3600e3)?old:null; if(!HUD.st) hudReset();
   const st=HUD.st; st.chat=st.chat||{}; st.quiz=st.quiz||{}; st.king=st.king||"";
   const css=document.createElement("style"); css.id="sst-css";
@@ -419,12 +422,13 @@ function hudDraw(){
     const av=r=>`<span class="av" style="${r.a?`background-image:url('${escH(r.a)}')`:""}">${r.a?"":escH([...r.n||"?"][0].toUpperCase())}</span>`;
     let html;
     if(tm===2){ const k=leader(), r=k&&st.top[k];
-      html=r?`<span class="ch"><span class="md">👑</span>${av(r)}<span class="nn">${escH(r.n)}</span><span class="cc">${fmt(r.c)}</span></span><span class="bt">перебей: ${fmt(r.c+1)}</span>`:`<span class="em">👑 Трон эфира свободен: подари и займи</span>`;
+      html=r?`<span class="ch"><span class="md">👑</span>${av(r)}<span class="nn">${escH(r.n)}</span>${badgeOf(k)}<span class="cc">${fmt(r.c)}</span></span><span class="bt">перебей: ${fmt(r.c+1)}</span>`:`<span class="em">👑 Трон эфира свободен: подари и займи</span>`;
     } else { const list=Object.entries(st.top).sort((a,b)=>b[1].c-a[1].c).slice(0,both?2:3);
-      html=list.length?list.map(([id,r],i)=>`<span class="ch"><span class="md">${["🥇","🥈","🥉"][i]}</span>${av(r)}<span class="nn">${escH(r.n)}</span><span class="cc">${fmt(r.c)}</span></span>`).join(""):`<span class="em">🏆 Топ дарителей эфира: будь первым</span>`; }
+      html=list.length?list.map(([id,r],i)=>`<span class="ch"><span class="md">${["🥇","🥈","🥉"][i]}</span>${av(r)}<span class="nn">${escH(r.n)}</span>${badgeOf(id)}<span class="cc">${fmt(r.c)}</span></span>`).join(""):`<span class="em">🏆 Топ дарителей эфира: будь первым</span>`; }
     if(top.__h!==html){ top.__h=html; top.innerHTML=html; }
   } else top.hidden=true;
 }
+function badgeOf(id){ try{ return API.badge?API.badge(id):""; }catch(e){ return ""; } }
 let toastQ=[], toastBusy=false;
 function toast(t){ if(!HUD.el) return; if(toastQ.length<6) toastQ.push(t); if(!toastBusy) nextToast(); }
 function nextToast(){ const t=toastQ.shift(); if(!t){ toastBusy=false; return; } toastBusy=true; const el=HUD.el.querySelector(".toast"); el.textContent=t; el.classList.add("on"); setTimeout(()=>{ el.classList.remove("on"); setTimeout(nextToast,450); },2600); }
@@ -460,12 +464,22 @@ const QUIZ=[
  ["Самая длинная река в мире?",["нил","амазонка"]],["Сколько континентов на Земле?",["6","7","шесть","семь"]],["Как называется застывшая вода?",["лед","лёд"]],
  ["Какое животное даёт шерсть для свитеров?",["овца","овцы","баран"]],["Кто делает мёд?",["пчелы","пчёлы","пчела","пчёла"]]
 ];
+const QUIZ_EN=[["Capital of France?",["paris"]],["Capital of Japan?",["tokyo"]],["Capital of Italy?",["rome"]],["Capital of Germany?",["berlin"]],["Capital of Spain?",["madrid"]],
+ ["Capital of Egypt?",["cairo"]],["Capital of Canada?",["ottawa"]],["Capital of Australia?",["canberra"]],["Capital of Brazil?",["brasilia"]],["Capital of the UK?",["london"]],
+ ["Biggest planet of the Solar System?",["jupiter"]],["Planet closest to the Sun?",["mercury"]],["Which planet is called red?",["mars"]],["Earth's natural satellite?",["moon","the moon"]],
+ ["Days in a leap year?",["366"]],["Minutes in an hour?",["60","sixty"]],["Hours in a day?",["24","twenty four"]],["Months in a year?",["12","twelve"]],["Legs of a spider?",["8","eight"]],
+ ["Largest ocean?",["pacific"]],["Fastest land animal?",["cheetah"]],["Largest animal on Earth?",["blue whale","whale"]],["Animal that says moo?",["cow"]],["King of the jungle?",["lion"]],
+ ["Color of a ripe banana?",["yellow"]],["Mix of blue and yellow?",["green"]],["Frozen water is called?",["ice"]],["Which bird cannot fly and lives in Antarctica?",["penguin"]],
+ ["Tallest mountain on Earth?",["everest"]],["Longest river in Africa?",["nile"]],["Sport with a puck?",["hockey"]],["How many players in a football team on the field?",["11","eleven"]],
+ ["Fruit that keeps the doctor away?",["apple"]],["Opposite of hot?",["cold"]],["What do bees make?",["honey"]],["Baby of a dog?",["puppy"]],["Shape with three sides?",["triangle"]],
+ ["5 + 7?",["12","twelve"]],["10 × 10?",["100","hundred","one hundred"]],["Main ingredient of guacamole?",["avocado"]],["Which season comes after winter?",["spring"]],["Star at the center of our system?",["sun","the sun"]]];
+const quizSet=()=>window.SSI18N&&SSI18N.lang==="en"?QUIZ_EN:QUIZ;
 const qnorm=s=>base(s).replace(/[^a-zа-я0-9іїєґ ]+/g," ").replace(/\s+/g," ").trim();
 const Q={on:null,deck:[],next:0};
 function quizLoop(){ const every=Math.max(1,+C.h.quiz)*60e3; Q.next=Date.now()+Math.min(every,60e3); setInterval(()=>{ if(!Q.on&&Date.now()>=Q.next&&!HUD.paused) quizStart(); },1000); }
 function quizStart(){
-  if(Q.on||!HUD.el) return; if(!Q.deck.length) Q.deck=QUIZ.map((_,i)=>i).sort(()=>Math.random()-.5);
-  const [q,a]=QUIZ[Q.deck.pop()], el=HUD.el.querySelector(".quiz"), T=20;
+  if(Q.on||!HUD.el) return; const QS=quizSet(); if(Q.qs!==QS){ Q.qs=QS; Q.deck=[]; } if(!Q.deck.length) Q.deck=QS.map((_,i)=>i).sort(()=>Math.random()-.5);
+  const [q,a]=QS[Q.deck.pop()], el=HUD.el.querySelector(".quiz"), T=20;
   Q.on={q,a:a.map(qnorm),shown:a[0].charAt(0).toUpperCase()+a[0].slice(1),end:Date.now()+T*1000,t:0};
   el.classList.remove("ok"); setT(el.querySelector(".lb"),"🧠 ВИКТОРИНА ЧАТА"); setT(el.querySelector(".q"),q); setT(el.querySelector(".hn"),"пиши ответ в чат");
   const bar=el.querySelector(".tm i"); bar.style.transition="none"; bar.style.transform="scaleX(1)"; el.hidden=false; void el.offsetWidth; el.classList.add("on");
@@ -625,26 +639,41 @@ function seasonal(kind){
 // host hotkeys (OBS: right click the source → Interact). Digits, because games use letters (Q W E I O P in duels).
 // 9 pause, 8 quiz now, 7 prize card, 5 tournament + season table, 4 new battle / streamer-vs-chat round, 0 reset goal / top / quiz
 function hotkeys(){
-  const orig=window.requestAnimationFrame.bind(window); HUD.raf=orig; let held=[];
-  window.requestAnimationFrame=function(cb){ if(HUD.paused){ held.push(cb); return 0; } return orig(cb); };
-  addEventListener("keydown",e=>{ const t=e.target; if(t&&/INPUT|TEXTAREA|SELECT/.test(t.tagName)||e.repeat) return; const k=e.key||"";
-    if(k==="9"){ HUD.paused=!HUD.paused; HUD.el.querySelector(".pause").classList.toggle("on",HUD.paused); if(!HUD.paused){ const q=held.splice(0); q.forEach(cb=>orig(cb)); } }
-    else if(k==="8") quizStart();
-    else if(k==="7") prize();
-    else if(k==="5") seasonCard(true);
-    else if(k==="4"){ if(C.h.battle&&C.h.battle.room) battleRestart(); else if(C.h.goal&&C.h.goal.type==="svc") svcStart(); }
-    else if(k==="0"){ hudReset(); toast("🔄 Цель, топ и очки сброшены"); } });
+  const orig=window.requestAnimationFrame.bind(window); HUD.raf=orig; HUD.held=[];
+  window.requestAnimationFrame=function(cb){ if(HUD.paused){ HUD.held.push(cb); return 0; } return orig(cb); };
+  addEventListener("keydown",e=>{ const t=e.target; if(t&&/INPUT|TEXTAREA|SELECT/.test(t.tagName)||e.repeat) return;
+    const k=HOTKEYS[e.key||""]; if(k) cmd(k); });
 }
-
+const HOTKEYS={"9":"pause","8":"quiz","7":"prize","5":"table","4":"round","0":"reset"};
+function setPause(on){ if(!HUD.el) return; if(on===HUD.paused) return; HUD.paused=on; HUD.el.querySelector(".pause").classList.toggle("on",HUD.paused);
+  if(!HUD.paused&&HUD.raf&&HUD.held){ const q=HUD.held.splice(0); q.forEach(cb=>HUD.raf(cb)); } }
+// one entry point for hotkeys, the phone remote and voice commands
+const cmdHooks={};
+function cmd(name,arg){
+  if(cmdHooks[name]) return cmdHooks[name](arg);
+  if(name==="pause"){ if(!HUD.raf){ toast("Пауза работает, когда включены горячие клавиши"); return; } setPause(arg===undefined?!HUD.paused:!!arg); }
+  else if(name==="quiz") quizStart();
+  else if(name==="prize") prize();
+  else if(name==="table") seasonCard(true);
+  else if(name==="round"){ if(C.h.battle&&C.h.battle.room) battleRestart(); else if(C.h.goal&&C.h.goal.type==="svc") svcStart(); else toast("Новый раунд: включите батл или «Стример против чата»"); }
+  else if(name==="reset"){ hudReset(); toast("🔄 Цель, топ и очки сброшены"); }
+  else if(name==="boost"){ const s=Math.max(10,Math.min(600,+arg||60)); boostUntil=Date.now()+s*1000; toast(`⚡ БОНУС x2 на ${s} секунд: подарки и лайки считаются дважды`); }
+  else if(name==="task"){ const g=C.h.goal; if(g&&g.type==="svc"){ g.title=String(arg||"").slice(0,90); hudDraw(); toast("🎯 Задание, если чат победит: "+g.title); } else toast("🎯 Задание чата: "+String(arg||"").slice(0,90)); }
+  else if(name==="say"){ const s=String(arg||"").trim().slice(0,90); if(s) toast("📢 "+filterText(s).text); }
+}
 const API={v:1,CATS:Object.fromEntries(CAT_IDS.map(id=>[id,CATS[id].name])),DEF:clone(DEF),merge,encode,decode,setConfig,get config(){return C;},
-  findBad,filterName,filterText,alias,apply,install,Voice,speakable,chime,hash,plural,fmt,GOALS,spam,EVENTS,QUIZ,ROLES,roleOf};
+  findBad,filterName,filterText,alias,apply,install,Voice,speakable,chime,hash,plural,fmt,GOALS,spam,EVENTS,QUIZ,ROLES,roleOf,
+  cmd,cmdHooks,on:f=>{ taps.push(f); },toast,confetti,escH,hud:HUD,hudDraw,setPause,get boostLeft(){ return Math.max(0,boostUntil-Date.now()); },badge:null};
 window.SSTools=API;
 
 // game page: read &st= and wrap handleRaw after the game and its kit (giftfx, sspro) installed theirs
 if(!/\/launcher\//.test(location.pathname)&&!window.__SST_NO_AUTO){
   try{ const q=new URLSearchParams(location.search); setConfig(decode(q.get("st")||"")); }catch(e){}
   const later=()=>setTimeout(install,0);
-  const boot=()=>{ later(); try{ hudInit(); }catch(e){} };
+  const me=document.currentScript&&document.currentScript.src;
+  try{ const qq=new URLSearchParams(location.search); let lg=qq.get("lang"); if(!lg&&qq.get("obs")!=="1") try{ lg=JSON.parse(localStorage.getItem("ml:lang")||"null"); }catch(_){} if(me&&lg&&!/^ru/i.test(lg)&&!window.SSI18N&&!document.getElementById("ssi18n")){ const s=document.createElement("script"); s.id="ssi18n"; s.src=me.replace(/streamtools\.js.*$/,"i18n.js"); document.head.appendChild(s); } }catch(e){}
+  const boot=()=>{ later(); try{ hudInit(); }catch(e){}
+    const h=C.h; if(me&&(h.rc||h.sub||h.ach||/[#&]sk=/.test(location.hash))&&!document.getElementById("ssplus")){ const s=document.createElement("script"); s.id="ssplus"; s.src=me.replace(/streamtools\.js.*$/,"ssplus.js"); document.head.appendChild(s); } };
   if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",boot); else boot();
   window.addEventListener("load",install);
 }

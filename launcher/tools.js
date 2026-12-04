@@ -27,7 +27,7 @@ function load(){
 }
 let C=load();
 function aliasList(){ return String(C.a||"").split(/\n|;/).map(l=>l.split("=").map(x=>x.trim())).filter(x=>x[0]&&x[1]).slice(0,30); }
-function engineCfg(){ return {f:C.f,a:aliasList(),m:C.m,h:Object.assign({},C.h,{goal:C.goalOn?C.goal:null,battle:C.bt&&C.bt.on&&C.bt.room?{room:C.bt.room,side:C.bt.side,me:C.bt.me,min:C.bt.min}:null})}; }
+function engineCfg(){ return {f:C.f,a:aliasList(),m:C.m,h:Object.assign({},C.h,{goal:C.goalOn?C.goal:null,battle:C.bt&&C.bt.on&&C.bt.room?{room:C.bt.room,side:C.bt.side,me:C.bt.me,min:C.bt.min}:null},window.SSPlus?SSPlus.h():{})}; }
 function save(){ W("tools1",C); T.setConfig(engineCfg()); }
 T.setConfig(engineCfg());
 function stParam(){ return T.encode(engineCfg()); }
@@ -91,7 +91,7 @@ function onEvent(ev,live){
   if(!test&&s.start!==greetStream){ greetStream=s.start; greeted.clear(); }
   if(ev.type==="gift"&&ev.gift){
     const n=Math.max(1,+ev.gift.count||1), coins=(+ev.gift.coins||1)*n;
-    s.coins+=coins; s.gifts+=n; v.c+=coins; v.g+=n; v.lastGift=Date.now(); try{ if(cur) s.games[cur]=(s.games[cur]||0)+coins; }catch(e){}
+    s.coins+=coins; s.gifts+=n; v.c+=coins; v.g+=n; v.lastGift=Date.now(); if(!test){ const hr=new Date().getHours(); s.hours=s.hours||{}; s.hours[hr]=(s.hours[hr]||0)+coins; } try{ if(cur) s.games[cur]=(s.games[cur]||0)+coins; }catch(e){}
     alert(ev.gift.name,coins);
     if(C.voice.gifts&&coins>=C.voice.minGift) speak(`${C.voice.readName?name+" дарит ":""}${ev.gift.name}${n>1?", "+n+" "+T.plural(n,["штука","штуки","штук"]):""}. Спасибо`,coins>=100?3:2);
   } else if(ev.type==="like"){ s.likes+=+ev.likes||1; v.l+=+ev.likes||1; }
@@ -317,7 +317,7 @@ function statsHTML(){
         ${s&&Object.keys(s.games).length?`<p class="sst-h4" style="margin-top:12px">🎮 Игры эфира</p><ol class="sst-list">${Object.entries(s.games).sort((a,b)=>b[1]-a[1]).map(([id,c])=>`<li><span class="nm">${E(gname(id))}</span><span class="cc">${n(c)}</span></li>`).join("")}</ol>`:""}</div>
     </div>
     <div class="row" style="margin-top:12px"><button class="btn" type="button" id="ts_story" ${s?"":"disabled"}>🖼 Картинка для сторис</button><button class="btn" type="button" id="ts_csv">⬇ Отчёт .csv</button><button class="btn ghost" type="button" id="ts_new">Начать новый эфир</button><button class="btn ghost" type="button" id="ts_clear">Стереть статистику</button></div>
-    <p class="hint">Новый эфир начинается сам, если событий не было 2 часа. Хранится в этом браузере, последние 40 эфиров.</p></div>`;
+    <p class="hint">Новый эфир начинается сам, если событий не было 2 часа. Хранится в этом браузере, последние 40 эфиров.</p>${window.SSPlus?SSPlus.history(ST):""}</div>`;
 }
 function paintStats(){ const b=document.getElementById("sstBody"); if(b&&C.tab==="stats"){ b.innerHTML=statsHTML(); bindBody(); } }
 
@@ -330,7 +330,7 @@ function plURL(demo){
       return {p:g.path,n:g.name,q}; });
     const js=JSON.stringify({g:list,t:o.t,v:o.v?1:0,s:o.s?1:0}), b=new TextEncoder().encode(js); let bin=""; for(const x of b) bin+=String.fromCharCode(x);
     const pl=btoa(bin).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
-    return GAME_HOST+"_playlist/?pl="+pl+(!demo&&lkey?"&key="+encodeURIComponent(lkey):"");
+    return GAME_HOST+"_playlist/?pl="+pl+(window.SSI18N&&SSI18N.lang!=="ru"?"&lang="+SSI18N.lang:"")+(!demo&&lkey?"&key="+encodeURIComponent(lkey):"")+(window.SSPlus?SSPlus.hash(!demo):"");
   }catch(e){ return ""; }
 }
 
@@ -441,5 +441,5 @@ document.addEventListener("keydown",e=>{ if(!e.altKey||e.ctrlKey||e.metaKey) ret
   else if(k==="m"){ e.preventDefault(); muted=!muted; if(muted) V.clear(); say(muted?"Тишина: голос и алерты выключены":"Звук снова включён"); } });
 setInterval(()=>{ try{ if((C.voice.on||C.alerts.on)&&wsState==="bad"&&!document.hidden&&/^https?:/.test(location.protocol)) openWS(); }catch(e){} },15000);
 
-window.SSLaunch={ui,bind,onEvent,stParam,get cfg(){return C;},voice:V};
+window.SSLaunch={ui,bind,onEvent,stParam,get cfg(){return C;},get stats(){return ST;},voice:V,refresh(){ save(); if(onChange) onChange(); },paintStats};
 })();

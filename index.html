@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="ru">
 <head>
+<script src="games/_tools/i18n.js"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="StreamStorm: интерактивные игры для TikTok LIVE. Лайки, комментарии и подарки зрителей управляют игрой."><!--ss-seo--><link rel="canonical" href="https://streamstorm.fun/"><meta property="og:type" content="website"><meta property="og:site_name" content="StreamStorm"><meta property="og:title" content="StreamStorm: интерактивные игры для TikTok LIVE"><meta property="og:description" content="Лайки, комментарии и подарки зрителей управляют игрой. 28 готовых игр-оверлеев для OBS и LIVE Studio."><meta property="og:url" content="https://streamstorm.fun/"><meta property="og:image" content="https://streamstorm.fun/games/_covers/og-cover.jpg"><meta property="og:image:width" content="1080"><meta property="og:image:height" content="1350"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="https://streamstorm.fun/games/_covers/og-cover.jpg"><!--/ss-seo-->
@@ -759,7 +760,9 @@ img.ss-ic{width:1.2em;height:1.2em;vertical-align:-.25em;display:inline-block;ob
     <a href="#connect">Подключение</a>
     <a href="launcher/" class="nav-cta">⚡ Лаунчер</a>
     <a href="#pricing">Цены</a>
+    <a href="#" id="langLink" data-noi18n style="opacity:.85">🌍 EN</a>
   </nav>
+<script>(function(){var a=document.getElementById("langLink");if(!a)return;var en=window.SSI18N&&SSI18N.lang==="en";a.textContent=en?"🌍 RU":"🌍 EN";a.onclick=function(e){e.preventDefault();try{localStorage.setItem("ml:lang",JSON.stringify(en?"ru":"en"))}catch(_){}var u=new URL(location.href);u.searchParams.delete("lang");location.href=u.toString()}})();</script>
 </div></header>
 
 <main class="wrap">
