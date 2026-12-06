@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ru">
 <head>
-<script id="emoji" src="../_avatars/emoji.js"></script>
+<script id="emoji" src="../_avatars/emoji.js"></script><script id="vol3d" src="../_tools/vol3d.js"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Энергошар — TikTok LIVE игра</title>
@@ -574,7 +574,11 @@ function showBanner(title,sub,c){ banner={title,sub,c,life:2.4}; }
 function addFeed(text,c){ feed.unshift({text,c,life:6}); if(feed.length>3) feed.pop(); }
 function burst(x,y,c,n){ for(let i=0;i<n&&parts.length<600;i++){const a=Math.random()*Math.PI*2,s=150+Math.random()*500; parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-200,life:.8+Math.random()*.6,c,size:5+Math.random()*8,g:900});} }
 function emo(x,y,e,size=32){ if(parts.length<600) parts.push({x,y,vx:(Math.random()-.5)*40,vy:-200,life:1.2,emo:e,size}); }
-function floater(x,y,text,c="#fff",size=48){ floaters.push({x,y,text,c,size,life:1.4}); if(floaters.length>25) floaters.shift(); }
+function floater(x,y,text,c="#fff",size=48){ // свежие числа рядом складываются в одно («-3 -2 -1» → «-6»), остальные не налезают друг на друга
+  const m=/^([+\-−])(\d+)(.*)$/.exec(String(text));
+  if(m){ for(const f of floaters){ if(f.life>1.05&&f.c===c&&f.m&&f.m[0]===m[1]&&f.m[2]===m[3]&&Math.abs(f.x-x)<280&&Math.abs(f.y-y)<160){ f.m[1]+=+m[2]; f.text=m[1]+f.m[1]+m[3]; f.life=1.4; f.size=Math.min(size*1.6,Math.max(f.size,size)+3); return; } } }
+  for(let k=0;k<6;k++){ let hit=false; for(const f of floaters){ if(f.life>.7&&Math.abs(f.x-x)<size*1.6&&Math.abs(f.y-y)<size*.85){ y=f.y-size*.9; hit=true; } } if(!hit) break; }
+  floaters.push({x,y,text,c,size,life:1.4,m:m?[m[1],+m[2],m[3]]:null}); if(floaters.length>25) floaters.shift(); }
 function updateFx(dt){
   shake=Math.max(0,shake-dt*2); flash=Math.max(0,flash-dt*2.5);
   for(const p of parts){p.life-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;if(p.g)p.vy+=p.g*dt;} parts=parts.filter(p=>p.life>0);
@@ -729,38 +733,58 @@ const plasmaCv=(()=>{ const c=document.createElement("canvas"); c.width=c.height
   k.globalCompositeOperation="lighter"; for(let i=0;i<26;i++){ const a=i*2.4, r=30+(i*37)%70; k.strokeStyle=`rgba(200,180,255,${.12+(i%4)*.06})`; k.lineWidth=2+(i%3); k.beginPath(); k.arc(128+Math.cos(a)*r*.3,128+Math.sin(a)*r*.3,r,a,a+1.6); k.stroke(); } return c; })();
 function bolt(x1,y1,x2,y2,c,w){ ctx.strokeStyle=c; ctx.lineWidth=w; ctx.beginPath(); ctx.moveTo(x1,y1); const n=7; for(let i=1;i<n;i++){ const t=i/n; ctx.lineTo(x1+(x2-x1)*t+(Math.random()-.5)*14,y1+(y2-y1)*t+(Math.random()-.5)*22); } ctx.lineTo(x2,y2); ctx.stroke(); }
 /* ---------- оригинальные чиби-бойцы в форме цвета страны ---------- */
-function fighter(s){
-  const sd=sides[s], d=s===0?1:-1, x=CX-d*CHX, c=sd.color, k=hit[s], ch=charge[s]>0, br=Math.sin(time*3+s)*3;
-  ctx.save(); ctx.translate(x,FLOOR); ctx.scale(d,1);
-  ctx.fillStyle="rgba(0,0,0,.35)"; ctx.beginPath(); ctx.ellipse(0,4,90,14,0,0,Math.PI*2); ctx.fill();
-  if(ch){ const ag=ctx.createRadialGradient(0,-150,10,0,-150,190); ag.addColorStop(0,"rgba(255,230,120,.45)"); ag.addColorStop(1,"rgba(255,230,120,0)"); ctx.fillStyle=ag; ctx.fillRect(-200,-340,400,360); }
+function fighterBody(k,s,c,code,legsOnly){ // плоская фигура без анимации — Vol3D даёт ей объём
   const skin=["#f3c9a5","#d9a273","#a86b45"][s===0?0:1], dark=SH(c,-.4);
-  // ноги в стойке
-  const leg=(x1,x2,col)=>{ ctx.strokeStyle=col; ctx.lineCap="round"; ctx.lineWidth=26; ctx.beginPath(); ctx.moveTo(x1,-118); ctx.lineTo((x1+x2)/2+(x2>x1?-6:6),-62); ctx.lineTo(x2,-14); ctx.stroke();
-    ctx.fillStyle="#111827"; ctx.beginPath(); ctx.ellipse(x2+8,-8,24,12,0,0,Math.PI*2); ctx.fill(); ctx.fillStyle="#f8fafc"; ctx.fillRect(x2-14,-6,44,4); };
-  leg(-20,-62,SH(c,-.5)); leg(16,48,"#f1f5f9");
-  ctx.fillStyle=dark; rr(-40,-150,80,40,14); ctx.fill();   // шорты
-  // торс — футболка с флагом на груди
-  const tg=ctx.createLinearGradient(-50,-250,50,-130); tg.addColorStop(0,SH(c,.2)); tg.addColorStop(1,dark); ctx.fillStyle=tg; rr(-48,-262+br,96,122,30); ctx.fill();
-  ctx.fillStyle="#fff"; rr(-22,-236+br,40,28,5); ctx.fill(); drawFlag(ctx,sd.code,-20,-234+br,36,24,false);
-  // руки вперёд, ладони к шару
+  k.translate(110,420);
+  if(legsOnly){
+    const leg=(x1,x2,col)=>{ k.strokeStyle=col; k.lineCap="round"; k.lineWidth=28; k.beginPath(); k.moveTo(x1,-118); k.lineTo((x1+x2)/2+(x2>x1?-6:6),-62); k.lineTo(x2,-14); k.stroke();
+      k.fillStyle="#111827"; k.beginPath(); k.ellipse(x2+8,-8,26,13,0,0,Math.PI*2); k.fill(); k.fillStyle="#f8fafc"; k.fillRect(x2-14,-6,44,4); };
+    leg(-20,-62,SH(c,-.5)); leg(16,48,"#e2e8f0");
+    k.fillStyle=dark; rr2(k,-42,-152,84,42,14); k.fill(); return; }
+  k.fillStyle=c; rr2(k,-50,-264,100,126,32); k.fill();
+  k.fillStyle="#fff"; rr2(k,-22,-236,40,28,5); k.fill(); drawFlag(k,code,-20,-234,36,24,false);
+  const hy=-330; k.fillStyle=skin; k.beginPath(); k.arc(8,hy,74,0,Math.PI*2); k.fill();
+  k.fillStyle=skin; k.beginPath(); k.ellipse(-62,hy+6,12,18,0,0,Math.PI*2); k.fill(); // ухо
+  k.fillStyle=s===0?"#3a2416":"#23233d";
+  if(s===0){ for(let i=0;i<9;i++){ const a=Math.PI*(1.05+i*.11); k.beginPath(); k.arc(8+Math.cos(a)*64,hy+Math.sin(a)*64,26,0,Math.PI*2); k.fill(); } }
+  else { k.beginPath(); k.arc(8,hy-8,76,Math.PI*1.05,Math.PI*1.98); k.lineTo(70,hy-24); for(let i=0;i<6;i++){ k.lineTo(60-i*18,hy-44+(i%2)*16); } k.closePath(); k.fill(); }
+  k.fillStyle=c; k.fillRect(-58,hy-36,134,16);
+  k.fillStyle=SH(skin,-.12); k.beginPath(); k.ellipse(70,hy+18,9,12,0,0,Math.PI*2); k.fill(); // нос
+}
+function rr2(k,x,y,w,h,r){ k.beginPath(); k.moveTo(x+r,y); k.arcTo(x+w,y,x+w,y+h,r); k.arcTo(x+w,y+h,x,y+h,r); k.arcTo(x,y+h,x,y,r); k.arcTo(x,y,x+w,y,r); k.closePath(); }
+function fighter(s){
+  const sd=sides[s], d=s===0?1:-1, x=CX-d*CHX, c=sd.color, k=hit[s], ch=charge[s]>0, br=Math.sin(time*3+s)*3, V=window.V3D;
+  ctx.save(); ctx.translate(x,FLOOR); ctx.scale(d,1);
+  if(V) V.shadow(ctx,4,2,110,20,.7); else { ctx.fillStyle="rgba(0,0,0,.35)"; ctx.beginPath(); ctx.ellipse(0,4,90,14,0,0,Math.PI*2); ctx.fill(); }
+  if(ch){ const ag=ctx.createRadialGradient(0,-150,10,0,-150,190); ag.addColorStop(0,"rgba(255,230,120,.45)"); ag.addColorStop(1,"rgba(255,230,120,0)"); ctx.fillStyle=ag; ctx.fillRect(-200,-340,400,360); }
+  const skin=["#f3c9a5","#d9a273","#a86b45"][s===0?0:1];
+  const vo={round:46,partR:10,part:.45,gloss:.32,shine:18,rim:.6,rimColor:[180,210,255],light:[.6,-.65,.6],pad:4,outline:.3};
+  // ноги и шорты
+  if(V){ const c1=V.sprite("enLegs:"+s+":"+c,240,440,kk=>fighterBody(kk,s,c,sd.code,true),vo); ctx.drawImage(c1,-114,-424); }
+  else fighterBody(ctx,s,c,sd.code,true), ctx.setTransform(ctx.getTransform().translate(-110,-420));
+  // торс и голова (дышат)
+  ctx.save(); ctx.translate(0,br);
+  if(V){ const c2=V.sprite("enTop:"+s+":"+c+":"+sd.code,240,440,kk=>fighterBody(kk,s,c,sd.code,false),vo); ctx.drawImage(c2,-114,-424); }
+  else { ctx.save(); fighterBody(ctx,s,c,sd.code,false); ctx.restore(); }
+  ctx.restore();
+  // руки вперёд, ладони к шару — объёмные (тень снизу, блик сверху)
   const push=8+k*14+Math.sin(time*20)*2;
-  for(const [yy,col] of [[-232,SH(c,-.25)],[-208,c]]){ ctx.strokeStyle=col; ctx.lineWidth=22; ctx.lineCap="round"; ctx.beginPath(); ctx.moveTo(20,yy+br); ctx.lineTo(70+push,yy-12+br); ctx.stroke();
-    ctx.fillStyle=skin; ctx.beginPath(); ctx.ellipse(86+push,yy-14+br,13,17,0,0,Math.PI*2); ctx.fill(); }
-  // большая голова
-  const hy=-330+br; ctx.fillStyle=skin; ctx.beginPath(); ctx.arc(8,hy,74,0,Math.PI*2); ctx.fill();
-  const sh=ctx.createRadialGradient(-20,hy-30,10,8,hy,78); sh.addColorStop(0,"rgba(255,255,255,.25)"); sh.addColorStop(1,"rgba(0,0,0,.18)"); ctx.fillStyle=sh; ctx.beginPath(); ctx.arc(8,hy,74,0,Math.PI*2); ctx.fill();
-  // причёска: левый — кудри, правый — ёжик с чёлкой
-  ctx.fillStyle=s===0?"#2b1a10":"#1a1a2e";
-  if(s===0){ for(let i=0;i<9;i++){ const a=Math.PI*(1.05+i*.11); ctx.beginPath(); ctx.arc(8+Math.cos(a)*64,hy+Math.sin(a)*64,26,0,Math.PI*2); ctx.fill(); } }
-  else { ctx.beginPath(); ctx.arc(8,hy-8,76,Math.PI*1.05,Math.PI*1.98); ctx.lineTo(70,hy-24); for(let i=0;i<6;i++){ ctx.lineTo(60-i*18,hy-44+(i%2)*16); } ctx.closePath(); ctx.fill(); }
-  // повязка на лбу в цвет страны
-  ctx.fillStyle=c; ctx.fillRect(-58,hy-36,134,16); ctx.beginPath(); ctx.moveTo(-58,hy-30); ctx.lineTo(-92,hy-18+Math.sin(time*9)*8); ctx.lineTo(-86,hy-6+Math.sin(time*9)*8); ctx.lineTo(-58,hy-18); ctx.fill();
-  // глаза: крупные, с бликами, решительные брови
-  for(const ex of [26,58]){ ctx.fillStyle="#fff"; ctx.beginPath(); ctx.ellipse(ex,hy+4,12,16,0,0,Math.PI*2); ctx.fill(); ctx.fillStyle="#1e293b"; ctx.beginPath(); ctx.ellipse(ex+4,hy+6,7,10,0,0,Math.PI*2); ctx.fill(); ctx.fillStyle="#fff"; ctx.beginPath(); ctx.arc(ex+6,hy+1,3,0,Math.PI*2); ctx.fill();
-    ctx.strokeStyle="#1e293b"; ctx.lineWidth=5; ctx.beginPath(); ctx.moveTo(ex-12,hy-18+(ex>40?4:0)); ctx.lineTo(ex+12,hy-14+(ex>40?-2:6)); ctx.stroke(); }
-  ctx.fillStyle="rgba(255,100,120,.3)"; ctx.beginPath(); ctx.arc(30,hy+34,10,0,Math.PI*2); ctx.fill();
-  ctx.fillStyle=k>.2||ch?"#fff":"#7f1d1d"; ctx.strokeStyle="#7f1d1d"; ctx.lineWidth=3; ctx.beginPath(); ctx.ellipse(50,hy+40,13,k>.2||ch?8:3,0,0,Math.PI*2); ctx.fill(); ctx.stroke();
+  for(const [yy,col] of [[-232,SH(c,-.25)],[-208,c]]){ ctx.lineCap="round";
+    ctx.strokeStyle=SH(col,-.35); ctx.lineWidth=24; ctx.beginPath(); ctx.moveTo(20,yy+br+2); ctx.lineTo(70+push,yy-10+br); ctx.stroke();
+    ctx.strokeStyle=col; ctx.lineWidth=18; ctx.beginPath(); ctx.moveTo(20,yy+br-1); ctx.lineTo(70+push,yy-13+br); ctx.stroke();
+    ctx.strokeStyle="rgba(255,255,255,.35)"; ctx.lineWidth=5; ctx.beginPath(); ctx.moveTo(26,yy+br-7); ctx.lineTo(68+push,yy-19+br); ctx.stroke();
+    const hx=86+push, hyy=yy-14+br, hg=ctx.createRadialGradient(hx+3,hyy-6,2,hx,hyy,18); hg.addColorStop(0,SH(skin,.25)); hg.addColorStop(.7,skin); hg.addColorStop(1,SH(skin,-.35));
+    ctx.fillStyle=hg; ctx.beginPath(); ctx.ellipse(hx,hyy,13,17,0,0,Math.PI*2); ctx.fill(); }
+  const hy=-330+br;
+  // хвост повязки развевается
+  ctx.fillStyle=SH(c,-.15); ctx.beginPath(); ctx.moveTo(-58,hy-30); ctx.lineTo(-92,hy-18+Math.sin(time*9)*8); ctx.lineTo(-86,hy-6+Math.sin(time*9)*8); ctx.lineTo(-58,hy-18); ctx.fill();
+  // глаза: влажные, с бликами, решительные брови
+  for(const ex of [26,58]){ const eg=ctx.createRadialGradient(ex-3,hy,2,ex,hy+4,17); eg.addColorStop(0,"#fff"); eg.addColorStop(1,"#cbd5e1"); ctx.fillStyle=eg; ctx.beginPath(); ctx.ellipse(ex,hy+4,12,16,0,0,Math.PI*2); ctx.fill();
+    const ig=ctx.createRadialGradient(ex+3,hy+3,1,ex+4,hy+6,10); ig.addColorStop(0,"#475569"); ig.addColorStop(1,"#0f172a"); ctx.fillStyle=ig; ctx.beginPath(); ctx.ellipse(ex+4,hy+6,7,10,0,0,Math.PI*2); ctx.fill(); ctx.fillStyle="#fff"; ctx.beginPath(); ctx.arc(ex+6,hy+1,3,0,Math.PI*2); ctx.fill();
+    ctx.strokeStyle="#1e293b"; ctx.lineWidth=6; ctx.lineCap="round"; ctx.beginPath(); ctx.moveTo(ex-12,hy-18+(ex>40?4:0)); ctx.lineTo(ex+12,hy-14+(ex>40?-2:6)); ctx.stroke(); }
+  { const bg=ctx.createRadialGradient(30,hy+34,1,30,hy+34,14); bg.addColorStop(0,"rgba(255,100,120,.45)"); bg.addColorStop(1,"rgba(255,100,120,0)"); ctx.fillStyle=bg; ctx.beginPath(); ctx.arc(30,hy+34,14,0,Math.PI*2); ctx.fill(); }
+  const op=k>.2||ch; ctx.fillStyle=op?"#3b0a0a":"#7f1d1d"; ctx.strokeStyle="#5b1212"; ctx.lineWidth=3; ctx.beginPath(); ctx.ellipse(50,hy+40,13,op?9:3,0,0,Math.PI*2); ctx.fill(); ctx.stroke();
+  if(op){ ctx.fillStyle="#fff"; ctx.fillRect(40,hy+33,20,4); }
   ctx.restore();
   fit(sd.name.toUpperCase(),x,FLOOR+40,30,300,"#fff");
   return [x+d*(86+8+k*14),FLOOR-222];

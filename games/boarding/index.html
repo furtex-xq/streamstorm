@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ru">
 <head>
-<script id="emoji" src="../_avatars/emoji.js"></script>
+<script id="emoji" src="../_avatars/emoji.js"></script><script id="vol3d" src="../_tools/vol3d.js"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Рейс эфира — TikTok LIVE игра</title>
@@ -570,7 +570,11 @@ function showBanner(title,sub,c){ banner={title,sub,c,life:2.4}; }
 function addFeed(text,c){ feed.unshift({text,c,life:6}); if(feed.length>3) feed.pop(); }
 function burst(x,y,c,n){ for(let i=0;i<n&&parts.length<600;i++){const a=Math.random()*Math.PI*2,s=150+Math.random()*500; parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-200,life:.8+Math.random()*.6,c,size:5+Math.random()*8,g:900});} }
 function emo(x,y,e,size=32){ if(parts.length<600) parts.push({x,y,vx:(Math.random()-.5)*40,vy:-200,life:1.2,emo:e,size}); }
-function floater(x,y,text,c="#fff",size=48){ floaters.push({x,y,text,c,size,life:1.4}); if(floaters.length>25) floaters.shift(); }
+function floater(x,y,text,c="#fff",size=48){ // свежие числа рядом складываются в одно («-3 -2 -1» → «-6»), остальные не налезают друг на друга
+  const m=/^([+\-−])(\d+)(.*)$/.exec(String(text));
+  if(m){ for(const f of floaters){ if(f.life>1.05&&f.c===c&&f.m&&f.m[0]===m[1]&&f.m[2]===m[3]&&Math.abs(f.x-x)<280&&Math.abs(f.y-y)<160){ f.m[1]+=+m[2]; f.text=m[1]+f.m[1]+m[3]; f.life=1.4; f.size=Math.min(size*1.6,Math.max(f.size,size)+3); return; } } }
+  for(let k=0;k<6;k++){ let hit=false; for(const f of floaters){ if(f.life>.7&&Math.abs(f.x-x)<size*1.6&&Math.abs(f.y-y)<size*.85){ y=f.y-size*.9; hit=true; } } if(!hit) break; }
+  floaters.push({x,y,text,c,size,life:1.4,m:m?[m[1],+m[2],m[3]]:null}); if(floaters.length>25) floaters.shift(); }
 function updateFx(dt){
   shake=Math.max(0,shake-dt*2); flash=Math.max(0,flash-dt*2.5);
   for(const p of parts){p.life-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;if(p.g)p.vy+=p.g*dt;} parts=parts.filter(p=>p.life>0);
@@ -634,8 +638,11 @@ function avBall(u,r,ring){ r=Math.round(r); const url=u.avatar||null, key=(u.id|
   if(ready){ k.drawImage(im,m-r,m-r,r*2,r*2); }
   else { const h=hashHue(u.name||u.id), g=k.createRadialGradient(m-r*.3,m-r*.35,r*.1,m,m,r); g.addColorStop(0,`hsl(${h},85%,68%)`); g.addColorStop(1,`hsl(${h},70%,36%)`); k.fillStyle=g; k.fillRect(m-r,m-r,r*2,r*2);
     k.font=`900 ${Math.round(r*1.05)}px ${FONT}`; k.textAlign="center"; k.textBaseline="middle"; k.fillStyle="rgba(0,0,0,.25)"; k.fillText(([...String(u.name||"?")][0]||"?").toUpperCase(),m+2,m+r*.08+2); k.fillStyle="#fff"; k.fillText(([...String(u.name||"?")][0]||"?").toUpperCase(),m,m+r*.08); }
-  const gl=k.createRadialGradient(m-r*.35,m-r*.45,0,m-r*.2,m-r*.3,r*1.1); gl.addColorStop(0,"rgba(255,255,255,.55)"); gl.addColorStop(.35,"rgba(255,255,255,.08)"); gl.addColorStop(1,"rgba(0,0,0,.28)");
-  k.fillStyle=gl; k.fillRect(m-r,m-r,r*2,r*2); k.restore();
+  const gl=k.createRadialGradient(m-r*.35,m-r*.45,0,m-r*.1,m-r*.15,r*1.15); gl.addColorStop(0,"rgba(255,255,255,.5)"); gl.addColorStop(.32,"rgba(255,255,255,.06)"); gl.addColorStop(.75,"rgba(0,0,0,.12)"); gl.addColorStop(1,"rgba(0,0,0,.5)");
+  k.fillStyle=gl; k.fillRect(m-r,m-r,r*2,r*2);
+  // объём шара: холодный отсвет снизу и чёткий блик
+  const rl=k.createLinearGradient(0,m+r*.35,0,m+r); rl.addColorStop(0,"rgba(150,190,255,0)"); rl.addColorStop(1,"rgba(150,190,255,.32)"); k.fillStyle=rl; k.fillRect(m-r,m+r*.35,r*2,r*.7);
+  k.fillStyle="rgba(255,255,255,.8)"; k.beginPath(); k.ellipse(m-r*.38,m-r*.48,r*.2,r*.11,-.6,0,TAU); k.fill(); k.restore();
   if(ring){ k.lineWidth=Math.max(2.5,r*.16); k.strokeStyle=ring; k.beginPath(); k.arc(m,m,r-k.lineWidth/2+1,0,TAU); k.stroke();
     k.lineWidth=1.5; k.strokeStyle="rgba(255,255,255,.45)"; k.beginPath(); k.arc(m,m,r-k.lineWidth*0-1,-2.6,-1.2); k.stroke(); }
   e={c,ready:ready||!url}; _avs.set(key,e); if(_avs.size>900){ const it=_avs.keys(); for(let i=0;i<200;i++) _avs.delete(it.next().value); } return c; }

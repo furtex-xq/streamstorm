@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ru">
 <head>
-<script id="emoji" src="../_avatars/emoji.js"></script>
+<script id="emoji" src="../_avatars/emoji.js"></script><script id="vol3d" src="../_tools/vol3d.js"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Перетягивание над пропастью — TikTok LIVE игра</title>
@@ -567,27 +567,27 @@ function avatar(name,url,x,y,r,ring){ ctx.save(); ctx.beginPath(); ctx.arc(x,y,r
   if(im&&im.complete&&im.naturalWidth){ctx.clip();ctx.drawImage(im,x-r,y-r,r*2,r*2);ctx.restore();}
   else { let h=0; for(const ch of name) h=(h*31+ch.charCodeAt(0))|0; ctx.fillStyle=`hsl(${Math.abs(h)%360},60%,45%)`; ctx.fill(); ctx.restore(); txt([...name][0].toUpperCase(),x,y+2,r*1.1,"#fff","center",900,false); }
   ctx.lineWidth=Math.max(3,r*.14); ctx.strokeStyle=ring; ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); ctx.stroke(); }
+let _pi=0; // номер игрока в команде: подписи соседей идут лесенкой и не налезают
 function person(x,y,c,lean,name,url){ // игрок, тянущий канат: упор ногами, корпус назад
   const br=Math.sin(time*7+x*.05)*2.5;
   ctx.save(); ctx.lineCap="round"; ctx.lineJoin="round";
   ctx.fillStyle="rgba(0,0,0,.35)"; ctx.beginPath(); ctx.ellipse(x,y+74,44,9,0,0,Math.PI*2); ctx.fill();
-  // ноги: передняя упирается, задняя согнута
-  ctx.strokeStyle="#4a5677"; ctx.lineWidth=16;
-  ctx.beginPath(); ctx.moveTo(x,y+12); ctx.lineTo(x-lean*22,y+42); ctx.lineTo(x-lean*34,y+70); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(x,y+12); ctx.lineTo(x+lean*14,y+44); ctx.lineTo(x+lean*6,y+70); ctx.stroke();
-  ctx.fillStyle="#0b0f1a"; for(const fx of [x-lean*34,x+lean*6]){ ctx.beginPath(); ctx.ellipse(fx-lean*6,y+72,15,7,0,0,Math.PI*2); ctx.fill(); }
+  // ноги: передняя упирается, задняя согнута — объёмные (Vol3D-трубки)
+  const T=window.V3D?(p,w,c)=>V3D.tube(ctx,p,w,c):(p,w,c)=>{ ctx.strokeStyle=c; ctx.lineWidth=w; ctx.beginPath(); ctx.moveTo(p[0],p[1]); for(let i=2;i<p.length;i+=2) ctx.lineTo(p[i],p[i+1]); ctx.stroke(); };
+  T([x,y+12,x-lean*22,y+42,x-lean*34,y+70],16,"#4a5677");
+  T([x,y+12,x+lean*14,y+44,x+lean*6,y+70],16,"#56638a");
+  for(const fx of [x-lean*34,x+lean*6]){ ctx.fillStyle="#0b0f1a"; ctx.beginPath(); ctx.ellipse(fx-lean*6,y+72,15,7,0,0,Math.PI*2); ctx.fill(); ctx.fillStyle="rgba(255,255,255,.18)"; ctx.beginPath(); ctx.ellipse(fx-lean*8,y+69,9,3,0,0,Math.PI*2); ctx.fill(); }
   // корпус-майка цвета команды
-  ctx.strokeStyle="#2b3350"; ctx.lineWidth=30; ctx.beginPath(); ctx.moveTo(x,y+14); ctx.lineTo(x+lean*6,y+2); ctx.stroke();
-  ctx.strokeStyle=c; ctx.lineWidth=30; ctx.beginPath(); ctx.moveTo(x+lean*4,y); ctx.lineTo(x+lean*26,y-48+br); ctx.stroke();
-  ctx.strokeStyle="rgba(255,255,255,.35)"; ctx.lineWidth=6; ctx.beginPath(); ctx.moveTo(x-lean*6,y-4); ctx.lineTo(x+lean*16,y-48+br); ctx.stroke();
-  ctx.strokeStyle="rgba(0,0,0,.25)"; ctx.lineWidth=6; ctx.beginPath(); ctx.moveTo(x+lean*14,y+2); ctx.lineTo(x+lean*36,y-42+br); ctx.stroke();
+  T([x,y+14,x+lean*6,y+2],30,"#2b3350");
+  T([x+lean*4,y,x+lean*26,y-48+br],30,c);
   // руки тянут канат
-  ctx.strokeStyle=c; ctx.lineWidth=13; ctx.beginPath(); ctx.moveTo(x+lean*24,y-42+br); ctx.lineTo(x-lean*4,y-22); ctx.lineTo(x-lean*32,y-10); ctx.stroke();
-  ctx.fillStyle="#f2c9a0"; ctx.beginPath(); ctx.arc(x-lean*34,y-10,9,0,Math.PI*2); ctx.fill();
+  T([x+lean*24,y-42+br,x-lean*4,y-22,x-lean*32,y-10],13,c);
+  ctx.fillStyle="#f2c9a0"; ctx.beginPath(); ctx.arc(x-lean*34,y-10,9,0,Math.PI*2); ctx.fill(); if(window.V3D) V3D.shade(ctx,x-lean*34,y-10,9,9,.9);
   // голова-аватар с повязкой
   avatar(name,url,x+lean*34,y-80+br,27,c);
+  if(window.V3D) V3D.shade(ctx,x+lean*34,y-80+br,27,27,.75);
   ctx.strokeStyle=c; ctx.lineWidth=7; ctx.beginPath(); ctx.arc(x+lean*34,y-80+br,28,-2.7,-.45); ctx.stroke();
-  if(name&&name.trim()){ ctx.font=`800 20px ${FONT}`; const tw=Math.min(110,ctx.measureText(name).width+20); ctx.fillStyle="rgba(0,0,0,.55)"; rr(x+lean*30-tw/2,y-150,tw,30,15); ctx.fill(); fit(name,x+lean*30,y-135,20,96,"#fff"); }
+  if(name&&name.trim()){ const ly=y-150-(_pi%2)*34; ctx.font=`800 20px ${FONT}`; const tw=Math.min(118,ctx.measureText(name).width+20); ctx.fillStyle="rgba(0,0,0,.6)"; rr(x+lean*30-tw/2,ly,tw,30,15); ctx.fill(); fit(name,x+lean*30,ly+15,20,100,"#fff"); }
   ctx.restore();
 }
 
@@ -634,7 +634,7 @@ function draw(){
     while(top.length<3) top.push({name:"",avatar:null,pts:0,empty:true});
     top.forEach((c,i)=>{ const baseX=t===0?250-i*80:PW-210+i*80; const x=Math.max(70,Math.min(PW-60,baseX+offT(t))); const lean=t===0?-1:1;
       if(faller&&faller.side===t&&i===0&&c.name===faller.name) return;
-      if(c.empty){ ctx.globalAlpha=.3; person(x,RY-10,"#888",lean," ",null); ctx.globalAlpha=1; } else person(x,RY-10,CONFIG.teams[t].color,lean,c.name,c.avatar); });
+      if(c.empty){ ctx.globalAlpha=.3; person(x,RY-10,"#888",lean," ",null); ctx.globalAlpha=1; } else { _pi=i; person(x,RY-10,CONFIG.teams[t].color,lean,c.name,c.avatar); } });
     if(anchor[t]>0) txt("⚓"+Math.ceil(anchor[t]),t===0?150:PW-110,RY+150,56,"#fff");
   }
   if(faller){ txt("😱",faller.x,faller.y-30,80,"#fff","center",400,false); fit(faller.name,faller.x,faller.y+40,34,300,"#fff"); }

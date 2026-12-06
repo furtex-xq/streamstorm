@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ru">
 <head>
-<script id="emoji" src="../_avatars/emoji.js"></script>
+<script id="emoji" src="../_avatars/emoji.js"></script><script id="vol3d" src="../_tools/vol3d.js"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Битва с боссом — TikTok LIVE игра</title>
@@ -498,7 +498,11 @@ function showBanner(title,sub,c){ banner={title,sub,c,life:2.4}; }
 function addFeed(text,c){ feed.unshift({text,c,life:6}); if(feed.length>3) feed.pop(); }
 function burst(x,y,c,n){ for(let i=0;i<n&&parts.length<600;i++){const a=Math.random()*Math.PI*2,s=150+Math.random()*500; parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-200,life:.8+Math.random()*.6,c,size:5+Math.random()*8,g:900});} }
 function emo(x,y,e,size=32){ if(parts.length<600) parts.push({x,y,vx:(Math.random()-.5)*40,vy:-200,life:1.2,emo:e,size}); }
-function floater(x,y,text,c="#fff",size=48){ floaters.push({x,y,text,c,size,life:1.4}); if(floaters.length>25) floaters.shift(); }
+function floater(x,y,text,c="#fff",size=48){ // свежие числа рядом складываются в одно («-3 -2 -1» → «-6»), остальные не налезают друг на друга
+  const m=/^([+\-−])(\d+)(.*)$/.exec(String(text));
+  if(m){ for(const f of floaters){ if(f.life>1.05&&f.c===c&&f.m&&f.m[0]===m[1]&&f.m[2]===m[3]&&Math.abs(f.x-x)<280&&Math.abs(f.y-y)<160){ f.m[1]+=+m[2]; f.text=m[1]+f.m[1]+m[3]; f.life=1.4; f.size=Math.min(size*1.6,Math.max(f.size,size)+3); return; } } }
+  for(let k=0;k<6;k++){ let hit=false; for(const f of floaters){ if(f.life>.7&&Math.abs(f.x-x)<size*1.6&&Math.abs(f.y-y)<size*.85){ y=f.y-size*.9; hit=true; } } if(!hit) break; }
+  floaters.push({x,y,text,c,size,life:1.4,m:m?[m[1],+m[2],m[3]]:null}); if(floaters.length>25) floaters.shift(); }
 function updateFx(dt){
   shake=Math.max(0,shake-dt*2); flash=Math.max(0,flash-dt*2.5);
   for(const p of parts){p.life-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;if(p.g)p.vy+=p.g*dt;} parts=parts.filter(p=>p.life>0);
@@ -576,49 +580,98 @@ function gameUpdate(dt){ phaseT-=dt; vhp+=(hp-vhp)*Math.min(1,dt*6); hitFx=Math.
     else if(phaseT<=0){ won=false; phase="end"; phaseT=CONFIG.endSeconds; level=Math.max(1,level-1); try{localStorage.setItem("boss_level",level);}catch(e){} } // проиграли — босс слабее
   } else if(phaseT<=0) newBoss();
 }
+function bossBodyFlat(k,hue,angry){ // плоский эскиз тела (рога, туловище, брюхо, бородавки) — Vol3D делает из него объём
+  k.translate(270,330);
+  for(const d of[-1,1]){ const hg=k.createLinearGradient(d*90,-120,d*230,-300); hg.addColorStop(0,"#e8dcbc"); hg.addColorStop(.55,"#bfa77c"); hg.addColorStop(1,"#4a3a26");
+    k.fillStyle=hg; k.beginPath(); k.moveTo(d*95,-112); k.quadraticCurveTo(d*262,-170,d*218,-318); k.quadraticCurveTo(d*196,-206,d*36,-146); k.closePath(); k.fill();
+    k.strokeStyle="rgba(60,40,20,.55)"; k.lineWidth=4; for(let i=1;i<5;i++){ const t=i/5; k.beginPath(); k.moveTo(d*(95-60*t+130*t),-112-40*t); k.lineTo(d*(60+150*t),-150-120*t); k.stroke(); } }
+  const L=angry?44:52;
+  k.fillStyle=`hsl(${hue},58%,${L-6}%)`; k.beginPath(); k.ellipse(0,40,235,205,0,0,Math.PI*2); k.fill();
+  // мягкий тон сверху вниз (основное освещение даёт Vol3D)
+  const g=k.createLinearGradient(0,-170,0,250); g.addColorStop(0,`hsla(${hue},65%,${L+6}%,.6)`); g.addColorStop(1,`hsla(${hue},50%,${L-20}%,.6)`); k.fillStyle=g; k.fill();
+  k.fillStyle=`hsl(${hue},38%,${Math.min(78,L+22)}%)`; k.beginPath(); k.ellipse(0,128,145,98,0,0,Math.PI*2); k.fill();
+  // складки брюха
+  k.strokeStyle=`hsla(${hue},40%,${L-4}%,.9)`; k.lineWidth=5; for(let i=0;i<3;i++){ k.beginPath(); k.ellipse(0,98+i*34,120-i*16,22,0,.15*Math.PI,.85*Math.PI); k.stroke(); }
+  // бородавки и пятна — дают рельеф кожи
+  let sd=hue*13+7; const rnd=()=>{ sd=(sd*9301+49297)%233280; return sd/233280; };
+  for(const [sx,sy,r] of [[-170,-20,22],[-150,60,14],[165,-30,18],[180,50,26],[120,-120,12],[-120,-130,15],[-205,20,10],[205,-5,11]]){ k.fillStyle=`hsl(${hue},55%,${L-18}%)`; k.beginPath(); k.arc(sx,sy,r,0,Math.PI*2); k.fill(); }
+  for(let i=0;i<0;i++){ const a=rnd()*Math.PI*2, rr=Math.sqrt(rnd()); const x=Math.cos(a)*rr*220, y=40+Math.sin(a)*rr*190; if(Math.hypot(x/145,(y-128)/98)<1.05) continue;
+    k.fillStyle=`hsl(${hue},50%,${L-8+rnd()*12}%)`; k.beginPath(); k.arc(x,y,2+rnd()*3.5,0,Math.PI*2); k.fill(); }
+  // надбровные дуги
+  k.fillStyle=`hsl(${hue},55%,${L-10}%)`; for(const d of[-1,1]){ k.beginPath(); k.ellipse(d*88,-58,74,26,d*(angry?.38:.18),0,Math.PI*2); k.fill(); }
+}
+function bossArmFlat(k,hue,d){ k.translate(110,40);
+  k.fillStyle=`hsl(${hue},50%,30%)`; k.beginPath(); k.ellipse(d*40,60,54,112,d*-.3,0,Math.PI*2); k.fill();
+  k.fillStyle=`hsl(${hue},50%,38%)`; k.beginPath(); k.ellipse(d*46,150,44,30,0,0,Math.PI*2); k.fill();
+  k.fillStyle="#efe3c8"; for(let i=-1;i<=1;i++){ k.beginPath(); k.moveTo(d*46+i*26-10,160); k.quadraticCurveTo(d*46+i*30+4,190,d*46+i*31,212); k.quadraticCurveTo(d*46+i*30-6,186,d*46+i*26+10,160); k.fill(); }
+}
 function drawBoss(x,y,s){
-  const angry=hp<maxHp*.5, k=stun>0?0:1, hue=(level*47)%360, br=Math.sin(time*2.2)*k, dmg=1-Math.max(0,hp)/maxHp;
+  const angry=hp<maxHp*.5, k=stun>0?0:1, hue=(100+level*47)%360, br=Math.sin(time*2.2)*k, dmg=1-Math.max(0,hp)/maxHp, V=window.V3D;
   ctx.save(); ctx.translate(x,y+br*10); ctx.scale(s,s);
   if(hitFx>0) ctx.translate((Math.random()-.5)*22*hitFx,(Math.random()-.5)*8*hitFx);
-  // тень
-  ctx.fillStyle="rgba(0,0,0,.45)"; ctx.beginPath(); ctx.ellipse(0,250-br*10,250-br*8,38,0,0,Math.PI*2); ctx.fill();
+  // мягкая контактная тень на полу
+  if(V) V.shadow(ctx,0,252-br*10,290-br*8,62,.85); else { ctx.fillStyle="rgba(0,0,0,.45)"; ctx.beginPath(); ctx.ellipse(0,250-br*10,250-br*8,38,0,0,Math.PI*2); ctx.fill(); }
+  const vo={round:150,partR:22,part:.5,gloss:.22,shine:12,rim:.75,rimColor:[255,140,60],amb:.38,pad:6,outline:.42};
   // лапы с когтями
   for(const d of[-1,1]){ ctx.save(); ctx.translate(d*205,70); ctx.rotate(d*(.35+Math.sin(time*2.6+d)*.18*k+(angry?.15:0)));
-    ctx.fillStyle=`hsl(${hue},50%,24%)`; ctx.beginPath(); ctx.ellipse(d*40,60,52,110,d*-.3,0,Math.PI*2); ctx.fill();
-    ctx.fillStyle="#efe3c8"; for(let i=-1;i<=1;i++){ ctx.beginPath(); ctx.moveTo(d*40+i*26-9,160); ctx.lineTo(d*40+i*30,205); ctx.lineTo(d*40+i*26+9,160); ctx.fill(); }
+    if(V){ const c=V.sprite("bossArm:"+hue+":"+d,220,260,kk=>bossArmFlat(kk,hue,d),{round:48,partR:14,part:.5,gloss:.35,rim:.8,rimColor:[255,140,60],pad:4}); ctx.drawImage(c,-110-4,-40-4); }
+    else bossArmFlat(ctx,hue,d);
     ctx.restore(); }
-  // рога
-  for(const d of[-1,1]){ const hg=ctx.createLinearGradient(d*90,-120,d*230,-300); hg.addColorStop(0,"#d9c9a3"); hg.addColorStop(1,"#5b4a33");
-    ctx.fillStyle=hg; ctx.beginPath(); ctx.moveTo(d*95,-120); ctx.quadraticCurveTo(d*250,-170,d*215,-310); ctx.quadraticCurveTo(d*190,-200,d*40,-150); ctx.closePath(); ctx.fill();
-    ctx.strokeStyle="rgba(0,0,0,.25)"; ctx.lineWidth=5; for(let i=1;i<4;i++){ ctx.beginPath(); ctx.arc(d*(110+i*28),-150-i*35,26-i*4,0,Math.PI*2); ctx.stroke(); } }
-  // тело с объёмом
-  const bg=ctx.createRadialGradient(-70,-60,30,0,40,260); bg.addColorStop(0,`hsl(${hue},60%,${angry?44:52}%)`); bg.addColorStop(.6,`hsl(${hue},55%,${angry?28:34}%)`); bg.addColorStop(1,`hsl(${hue},55%,14%)`);
-  ctx.fillStyle=bg; ctx.beginPath(); ctx.ellipse(0,40,235+br*6,205-br*4,0,0,Math.PI*2); ctx.fill();
-  // брюхо и пятна
-  ctx.fillStyle=`hsla(${hue},40%,70%,.22)`; ctx.beginPath(); ctx.ellipse(0,120,140,95,0,0,Math.PI*2); ctx.fill();
-  ctx.fillStyle=`hsla(${hue},55%,12%,.35)`; for(const [sx,sy,r] of [[-170,-20,22],[-150,60,14],[165,-30,18],[180,50,26],[120,-120,12],[-120,-130,15]]){ ctx.beginPath(); ctx.arc(sx,sy,r,0,Math.PI*2); ctx.fill(); }
-  // трещины от урона
-  if(dmg>.25){ ctx.strokeStyle=`rgba(255,${angry?80:200},60,${Math.min(.9,dmg)})`; ctx.lineWidth=5; ctx.shadowColor="#ff6a00"; ctx.shadowBlur=14;
+  // тело: объёмный спрайт (кешируется по цвету уровня и злости)
+  const sx=1+br*.025, sy=1-br*.02;
+  ctx.save(); ctx.scale(sx,sy);
+  if(V){ const c=V.sprite("bossBody:"+hue+":"+angry,540,590,kk=>bossBodyFlat(kk,hue,angry),vo); ctx.drawImage(c,-270-6,-330-6);  const nk="bossBody:"+hue+":"+(!angry); if(!V.cache.has(nk)&&!drawBoss.pw){ drawBoss.pw=1; setTimeout(()=>{ V.sprite(nk,540,590,kk=>bossBodyFlat(kk,hue,!angry),vo); drawBoss.pw=0; },400); } }
+  else bossBodyFlat(ctx,hue,angry), ctx.translate(-270,-330);
+  ctx.restore();
+  // трещины от урона — светятся изнутри
+  if(dmg>.25){ ctx.strokeStyle=`rgba(255,${angry?80:200},60,${Math.min(.9,dmg)})`; ctx.lineWidth=5; ctx.shadowColor="#ff6a00"; ctx.shadowBlur=14; ctx.lineCap="round";
     const cr=[[-150,-80,-110,-30,-130,20],[140,-100,105,-45,130,10],[-40,150,0,110,40,160]]; const n=Math.min(3,Math.floor(dmg*4));
-    for(let i=0;i<n;i++){ const c=cr[i]; ctx.beginPath(); ctx.moveTo(c[0],c[1]); ctx.lineTo(c[2],c[3]); ctx.lineTo(c[4],c[5]); ctx.stroke(); } ctx.shadowBlur=0; }
-  // глаза светятся, моргают, следят
-  const blink=(time%4.2)<.12, look=Math.sin(time*.9)*12;
-  for(const d of[-1,1]){ ctx.fillStyle="#1a0a0a"; ctx.beginPath(); ctx.ellipse(d*82,-8,58,48,0,0,Math.PI*2); ctx.fill();
-    ctx.fillStyle="#fff7e0"; ctx.beginPath(); ctx.ellipse(d*82,-4,50,stun>0||blink?6:40,0,0,Math.PI*2); ctx.fill();
-    if(stun<=0&&!blink){ ctx.shadowColor=angry?"#ff2020":"#ffb020"; ctx.shadowBlur=30; ctx.fillStyle=angry?"#ff2a2a":"#ffb020"; ctx.beginPath(); ctx.arc(d*82+look,2,20,0,Math.PI*2); ctx.fill(); ctx.shadowBlur=0;
-      ctx.fillStyle="#000"; ctx.beginPath(); ctx.ellipse(d*82+look,2,6,15,0,0,Math.PI*2); ctx.fill(); ctx.fillStyle="#fff"; ctx.beginPath(); ctx.arc(d*82+look-7,-6,5,0,Math.PI*2); ctx.fill(); } }
-  // брови
-  ctx.strokeStyle="#140606"; ctx.lineWidth=14; ctx.lineCap="round"; ctx.beginPath(); ctx.moveTo(-140,-70); ctx.lineTo(-40,angry?-34:-56); ctx.moveTo(140,-70); ctx.lineTo(40,angry?-34:-56); ctx.stroke(); ctx.lineCap="butt";
-  // пасть: открывается при атаке/злости
+    for(let i=0;i<n;i++){ const c=cr[i]; ctx.beginPath(); ctx.moveTo(c[0],c[1]); ctx.lineTo(c[2],c[3]); ctx.lineTo(c[4],c[5]); ctx.stroke(); } ctx.shadowBlur=0; ctx.lineCap="butt"; }
+  // глаза: глубокие глазницы, влажные глазные яблоки, светящаяся радужка, веко моргает
+  const blink=(time%4.2)<.12, look=Math.sin(time*.9)*12, shut=stun>0||blink;
+  for(const d of[-1,1]){ const ex=d*82, ey=-6;
+    const so=ctx.createRadialGradient(ex,ey-14,10,ex,ey,64); so.addColorStop(0,"#1a0606"); so.addColorStop(.75,"rgba(20,4,4,.95)"); so.addColorStop(1,"rgba(20,4,4,0)");
+    ctx.fillStyle=so; ctx.beginPath(); ctx.ellipse(ex,ey-2,66,56,0,0,Math.PI*2); ctx.fill();
+    const eh=shut?6:40;
+    const eg=ctx.createRadialGradient(ex-16,ey-14,4,ex,ey,54); eg.addColorStop(0,"#fffdf4"); eg.addColorStop(.6,"#f1e6c8"); eg.addColorStop(1,"#a88d66");
+    ctx.fillStyle=eg; ctx.beginPath(); ctx.ellipse(ex,ey+2,50,eh,0,0,Math.PI*2); ctx.fill();
+    if(!shut){ ctx.save(); ctx.beginPath(); ctx.ellipse(ex,ey+2,50,eh,0,0,Math.PI*2); ctx.clip();
+      const ic=angry?"#ff3020":"#ffb020", ix=ex+look, iy=ey+6;
+      ctx.shadowColor=ic; ctx.shadowBlur=26;
+      const ig=ctx.createRadialGradient(ix-5,iy-6,2,ix,iy,23); ig.addColorStop(0,"#fff6c0"); ig.addColorStop(.35,ic); ig.addColorStop(1,angry?"#5a0000":"#7a3a00");
+      ctx.fillStyle=ig; ctx.beginPath(); ctx.arc(ix,iy,23,0,Math.PI*2); ctx.fill(); ctx.shadowBlur=0;
+      ctx.fillStyle="#000"; ctx.beginPath(); ctx.ellipse(ix,iy,6,16,0,0,Math.PI*2); ctx.fill();
+      // тень от верхнего века на глазу
+      const lg=ctx.createLinearGradient(0,ey-eh,0,ey+eh*.2); lg.addColorStop(0,"rgba(40,10,0,.6)"); lg.addColorStop(1,"rgba(40,10,0,0)"); ctx.fillStyle=lg; ctx.fillRect(ex-52,ey-eh,104,eh*1.2);
+      ctx.restore();
+      ctx.fillStyle="rgba(255,255,255,.95)"; ctx.beginPath(); ctx.ellipse(ex+look-9,ey-6,7,5,-.5,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle="rgba(255,255,255,.5)"; ctx.beginPath(); ctx.arc(ex+look+8,ey+14,3,0,Math.PI*2); ctx.fill(); } }
+  // брови-валики: тёмный край + блик сверху
+  ctx.lineCap="round";
+  for(const d of[-1,1]){ const x1=d*142, y1=-72, x2=d*40, y2=angry?-34:-58;
+    ctx.strokeStyle="#140606"; ctx.lineWidth=20; ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
+    ctx.strokeStyle=`hsla(${hue},40%,60%,.55)`; ctx.lineWidth=5; ctx.beginPath(); ctx.moveTo(x1+d*-4,y1-7); ctx.lineTo(x2+d*4,y2-7); ctx.stroke(); }
+  ctx.lineCap="butt";
+  // пасть с глубиной: тёмная глотка, язык, объёмные зубы, губа
   const mo=(angry?62:44)+Math.max(0,br)*10;
-  ctx.fillStyle="#2a0508"; ctx.beginPath(); ctx.ellipse(0,105,120,mo,0,0,Math.PI); ctx.fill();
-  ctx.fillStyle="#c2334a"; ctx.beginPath(); ctx.ellipse(0,105+mo*.7,60,mo*.3,0,Math.PI,0); ctx.fill();
-  ctx.fillStyle="#fffbe8"; for(let i=-3;i<=3;i++){ ctx.beginPath(); ctx.moveTo(i*30-13,103); ctx.lineTo(i*30,103+(i%2?22:34)); ctx.lineTo(i*30+13,103); ctx.fill(); }
-  for(const d of[-1,1]){ ctx.beginPath(); ctx.moveTo(d*70-10,105+mo); ctx.lineTo(d*70,105+mo-30); ctx.lineTo(d*70+10,105+mo); ctx.fill(); }
-  // корона с 3-го уровня
-  if(level>=3){ ctx.fillStyle="#F5C542"; ctx.strokeStyle="#B8860B"; ctx.lineWidth=5; ctx.beginPath(); ctx.moveTo(-90,-150); for(let i=0;i<5;i++){ ctx.lineTo(-90+i*45+22,-215); ctx.lineTo(-90+(i+1)*45,-160); } ctx.lineTo(90,-150); ctx.closePath(); ctx.fill(); ctx.stroke(); }
-  // вспышка удара
-  if(hitFx>0){ ctx.globalAlpha=Math.min(.3,hitFx*.35); ctx.fillStyle="#fff"; ctx.beginPath(); ctx.ellipse(0,40,236,206,0,0,Math.PI*2); ctx.fill(); ctx.globalAlpha=1; }
+  const mg=ctx.createRadialGradient(0,105+mo*.55,6,0,105+mo*.4,125); mg.addColorStop(0,"#050000"); mg.addColorStop(.6,"#2a0508"); mg.addColorStop(1,"#5a121a");
+  ctx.fillStyle=mg; ctx.beginPath(); ctx.ellipse(0,105,120,mo,0,0,Math.PI); ctx.fill();
+  const tg=ctx.createRadialGradient(-12,105+mo*.62,4,0,105+mo*.75,64); tg.addColorStop(0,"#ff8a9c"); tg.addColorStop(.6,"#c2334a"); tg.addColorStop(1,"#5e0f1e");
+  ctx.fillStyle=tg; ctx.beginPath(); ctx.ellipse(0,105+mo*.72,62,mo*.3,0,Math.PI,0); ctx.fill();
+  const tooth=(x0,y0,w,h)=>{ const g2=ctx.createLinearGradient(x0-w,0,x0+w,0); g2.addColorStop(0,"#fffbe8"); g2.addColorStop(.55,"#efe2bd"); g2.addColorStop(1,"#a8916a");
+    ctx.fillStyle=g2; ctx.beginPath(); ctx.moveTo(x0-w,y0); ctx.quadraticCurveTo(x0-w*.3,y0+h*.6,x0,y0+h); ctx.quadraticCurveTo(x0+w*.3,y0+h*.6,x0+w,y0); ctx.closePath(); ctx.fill(); };
+  for(let i=-3;i<=3;i++) tooth(i*30,102,13,(i%2?22:34));
+  for(const d of[-1,1]) { const yb=105+mo; const g2=ctx.createLinearGradient(0,yb-32,0,yb); g2.addColorStop(0,"#fffbe8"); g2.addColorStop(1,"#a8916a"); ctx.fillStyle=g2; ctx.beginPath(); ctx.moveTo(d*70-11,yb); ctx.quadraticCurveTo(d*70-2,yb-20,d*70,yb-32); ctx.quadraticCurveTo(d*70+2,yb-20,d*70+11,yb); ctx.fill(); }
+  ctx.strokeStyle=`hsla(${hue},45%,22%,.9)`; ctx.lineWidth=8; ctx.beginPath(); ctx.ellipse(0,105,121,mo+2,0,0,Math.PI); ctx.stroke();
+  ctx.strokeStyle=`hsla(${hue},50%,72%,.35)`; ctx.lineWidth=4; ctx.beginPath(); ctx.ellipse(0,108,124,mo+7,0,.15*Math.PI,.85*Math.PI); ctx.stroke();
+  ctx.strokeStyle="rgba(0,0,0,.55)"; ctx.lineWidth=6; ctx.beginPath(); ctx.moveTo(-122,103); ctx.lineTo(122,103); ctx.stroke();
+  // корона с 3-го уровня — золото с объёмом
+  if(level>=3){ if(V){ const c=V.sprite("bossCrown",200,80,kk=>{ kk.fillStyle="#F5C542"; kk.beginPath(); kk.moveTo(10,75); for(let i=0;i<5;i++){ kk.lineTo(10+i*45+22,10); kk.lineTo(10+(i+1)*45,65); } kk.lineTo(190,75); kk.closePath(); kk.fill();
+        kk.fillStyle="#e0303a"; for(let i=0;i<4;i++){ kk.beginPath(); kk.arc(55+i*30,62,8,0,Math.PI*2); kk.fill(); } },{round:18,partR:6,gloss:1,shine:40,rim:.6,rimColor:[255,200,120],pad:4});
+      ctx.drawImage(c,-100-4,-225-4); }
+    else { ctx.fillStyle="#F5C542"; ctx.beginPath(); ctx.moveTo(-90,-150); for(let i=0;i<5;i++){ ctx.lineTo(-90+i*45+22,-215); ctx.lineTo(-90+(i+1)*45,-160); } ctx.lineTo(90,-150); ctx.closePath(); ctx.fill(); } }
+  // вспышка удара — подсвечиваем сам объём, а не плоский овал
+  if(hitFx>0){ ctx.globalAlpha=Math.min(.35,hitFx*.4); ctx.globalCompositeOperation="lighter"; const fg=ctx.createRadialGradient(-60,-20,20,0,40,250); fg.addColorStop(0,"#fff"); fg.addColorStop(1,"rgba(255,255,255,0)"); ctx.fillStyle=fg; ctx.beginPath(); ctx.ellipse(0,40,236,206,0,0,Math.PI*2); ctx.fill(); ctx.globalCompositeOperation="source-over"; ctx.globalAlpha=1; }
   if(stun>0){ for(let i=0;i<3;i++){ const a=time*3+i*2.09; txt("⭐",Math.cos(a)*120,-230+Math.sin(a)*24,48,"#fff","center",400,false); } }
   ctx.restore();
 }
