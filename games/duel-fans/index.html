@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ru">
 <head>
-<script id="emoji" src="../_avatars/emoji.js"></script>
+<script id="emoji" src="../_avatars/emoji.js"></script><script id="vol3d" src="../_tools/vol3d.js"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Битва болельщиков — TikTok LIVE игра</title>
@@ -703,7 +703,18 @@ function gameUpdate(dt){ duelTick(dt); if(phase!=="play") return;
 function gameDraw(){
   const bg=ctx.createLinearGradient(0,0,0,H); bg.addColorStop(0,"#101a34"); bg.addColorStop(1,"#1d0f2a"); ctx.fillStyle=bg; ctx.fillRect(-40,-40,W+80,H+80);
   // зал: флажки-гирлянды
-  for(let i=0;i<14;i++){ const x=40+i*(PW-40)/13, y=470+Math.sin(i*.9)*10; ctx.fillStyle=i%2?sides[0].color:sides[1].color; ctx.beginPath(); ctx.moveTo(x-18,y); ctx.lineTo(x+18,y); ctx.lineTo(x,y+34); ctx.fill(); }
+  { // настоящая гирлянда: провисающая верёвка, флажки висят на ней и чуть качаются
+    const x0=20, x1=PW+10, ry=(x)=>{ const t=(x-x0)/(x1-x0)*2-1; return 452+34*(1-t*t); };
+    ctx.strokeStyle="rgba(235,225,255,.55)"; ctx.lineWidth=3; ctx.beginPath(); for(let x=x0;x<=x1;x+=12){ const y=ry(x); x===x0?ctx.moveTo(x,y):ctx.lineTo(x,y); } ctx.stroke();
+    for(let i=0;i<15;i++){ const x=x0+26+i*(x1-x0-52)/14, y=ry(x), sl=(ry(x+1)-ry(x-1))/2, ang=Math.atan(sl), sw=Math.sin(time*1.7+i*.8)*.07;
+      ctx.save(); ctx.translate(x,y); ctx.rotate(ang); ctx.rotate(sw);
+      const col=i%2?sides[0].color:sides[1].color;
+      ctx.fillStyle="rgba(0,0,0,.25)"; ctx.beginPath(); ctx.moveTo(-17,2); ctx.lineTo(19,2); ctx.lineTo(2,38); ctx.fill();
+      ctx.fillStyle=col; ctx.beginPath(); ctx.moveTo(-18,0); ctx.lineTo(18,0); ctx.lineTo(0,36); ctx.closePath(); ctx.fill();
+      const fg=ctx.createLinearGradient(-18,0,18,0); fg.addColorStop(0,"rgba(255,255,255,.28)"); fg.addColorStop(.5,"rgba(255,255,255,0)"); fg.addColorStop(.52,"rgba(0,0,0,.14)"); fg.addColorStop(1,"rgba(0,0,0,.3)");
+      ctx.fillStyle=fg; ctx.fill();
+      ctx.fillStyle="rgba(255,255,255,.55)"; ctx.fillRect(-18,-2,36,4);
+      ctx.restore(); } }
   const tot=Math.max(1,sides[0].score+sides[1].score);
   // прожекторы
   for(const [lx,c] of [[120,sides[0].color],[PW-80,sides[1].color]]){ ctx.save(); ctx.globalCompositeOperation="lighter"; const a=Math.sin(time*.8+lx)*.3+Math.PI/2; const lg=ctx.createLinearGradient(lx,520,lx+Math.cos(a)*700,520+Math.sin(a)*700); lg.addColorStop(0,c+"55"); lg.addColorStop(1,c+"00"); ctx.fillStyle=lg; ctx.beginPath(); ctx.moveTo(lx,520); ctx.lineTo(lx+Math.cos(a-.18)*700,520+Math.sin(a-.18)*700); ctx.lineTo(lx+Math.cos(a+.18)*700,520+Math.sin(a+.18)*700); ctx.fill(); ctx.restore(); }

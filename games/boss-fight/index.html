@@ -620,7 +620,7 @@ function drawBoss(x,y,s){
   // тело: объёмный спрайт (кешируется по цвету уровня и злости)
   const sx=1+br*.025, sy=1-br*.02;
   ctx.save(); ctx.scale(sx,sy);
-  if(V){ const c=V.sprite("bossBody:"+hue+":"+angry,540,590,kk=>bossBodyFlat(kk,hue,angry),vo); ctx.drawImage(c,-270-6,-330-6); }
+  if(V){ const c=V.sprite("bossBody:"+hue+":"+angry,540,590,kk=>bossBodyFlat(kk,hue,angry),vo); ctx.drawImage(c,-270-6,-330-6);  const nk="bossBody:"+hue+":"+(!angry); if(!V.cache.has(nk)&&!drawBoss.pw){ drawBoss.pw=1; setTimeout(()=>{ V.sprite(nk,540,590,kk=>bossBodyFlat(kk,hue,!angry),vo); drawBoss.pw=0; },400); } }
   else bossBodyFlat(ctx,hue,angry), ctx.translate(-270,-330);
   ctx.restore();
   // трещины от урона — светятся изнутри
