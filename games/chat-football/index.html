@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ru">
 <head>
-<script id="emoji" src="../_avatars/emoji.js"></script>
+<script id="emoji" src="../_avatars/emoji.js"></script><script id="vol3d" src="../_tools/vol3d.js"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Чат-футбол стран — TikTok LIVE игра</title>
@@ -572,7 +572,11 @@ function showBanner(title,sub,c){ banner={title,sub,c,life:2.4}; }
 function addFeed(text,c){ feed.unshift({text,c,life:6}); if(feed.length>3) feed.pop(); }
 function burst(x,y,c,n){ for(let i=0;i<n&&parts.length<600;i++){const a=Math.random()*Math.PI*2,s=150+Math.random()*500; parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-200,life:.8+Math.random()*.6,c,size:5+Math.random()*8,g:900});} }
 function emo(x,y,e,size=32){ if(parts.length<600) parts.push({x,y,vx:(Math.random()-.5)*40,vy:-200,life:1.2,emo:e,size}); }
-function floater(x,y,text,c="#fff",size=48){ floaters.push({x,y,text,c,size,life:1.4}); if(floaters.length>25) floaters.shift(); }
+function floater(x,y,text,c="#fff",size=48){ // свежие числа рядом складываются в одно («-3 -2 -1» → «-6»), остальные не налезают друг на друга
+  const m=/^([+\-−])(\d+)(.*)$/.exec(String(text));
+  if(m){ for(const f of floaters){ if(f.life>1.05&&f.c===c&&f.m&&f.m[0]===m[1]&&f.m[2]===m[3]&&Math.abs(f.x-x)<280&&Math.abs(f.y-y)<160){ f.m[1]+=+m[2]; f.text=m[1]+f.m[1]+m[3]; f.life=1.4; f.size=Math.min(size*1.6,Math.max(f.size,size)+3); return; } } }
+  for(let k=0;k<6;k++){ let hit=false; for(const f of floaters){ if(f.life>.7&&Math.abs(f.x-x)<size*1.6&&Math.abs(f.y-y)<size*.85){ y=f.y-size*.9; hit=true; } } if(!hit) break; }
+  floaters.push({x,y,text,c,size,life:1.4,m:m?[m[1],+m[2],m[3]]:null}); if(floaters.length>25) floaters.shift(); }
 function updateFx(dt){
   shake=Math.max(0,shake-dt*2); flash=Math.max(0,flash-dt*2.5);
   for(const p of parts){p.life-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;if(p.g)p.vy+=p.g*dt;} parts=parts.filter(p=>p.life>0);
@@ -724,25 +728,31 @@ function gameDraw(){
     ctx.strokeStyle="#1b2236"; ctx.lineWidth=8; ctx.lineCap="round"; ctx.beginPath(); ctx.moveTo(gx-7,gy+8); ctx.lineTo(gx-12,gy+28); ctx.moveTo(gx+7,gy+8); ctx.lineTo(gx+12,gy+28); ctx.stroke();
     ctx.strokeStyle=TEX?TEX.shade(sides[s].color,-.25):sides[s].color; ctx.lineWidth=8; ctx.beginPath(); ctx.moveTo(gx-12,gy-14); ctx.lineTo(gx-34,gy-24+sw); ctx.moveTo(gx+12,gy-14); ctx.lineTo(gx+34,gy-24-sw); ctx.stroke(); ctx.lineCap="butt";
     ctx.fillStyle="#f5f5f5"; for(const [hx,hy] of [[gx-36,gy-26+sw],[gx+36,gy-26-sw]]){ ctx.beginPath(); ctx.arc(hx,hy,8,0,Math.PI*2); ctx.fill(); ctx.strokeStyle="rgba(0,0,0,.35)"; ctx.lineWidth=2; ctx.stroke(); } // перчатки
-    ctx.fillStyle=sides[s].color; rr(gx-15,gy-22,30,32,9); ctx.fill(); ctx.fillStyle="rgba(255,255,255,.85)"; ctx.font=`900 16px ${FONT}`; ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.fillText("1",gx,gy-6);
-    ctx.fillStyle="#f2c9a0"; ctx.beginPath(); ctx.arc(gx,gy-32,12,0,Math.PI*2); ctx.fill(); ctx.fillStyle="#2a1e14"; ctx.beginPath(); ctx.arc(gx,gy-36,12,Math.PI,0); ctx.fill(); }
+    ctx.fillStyle=sides[s].color; rr(gx-15,gy-22,30,32,9); ctx.fill(); if(window.V3D){ ctx.fillStyle=V3D.cyl(ctx,gx-15,gy-22,30,32); rr(gx-15,gy-22,30,32,9); ctx.fill(); } ctx.fillStyle="rgba(255,255,255,.85)"; ctx.font=`900 16px ${FONT}`; ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.fillText("1",gx,gy-6);
+    ctx.fillStyle="#f2c9a0"; ctx.beginPath(); ctx.arc(gx,gy-32,12,0,Math.PI*2); ctx.fill(); ctx.fillStyle="#2a1e14"; ctx.beginPath(); ctx.arc(gx,gy-36,12,Math.PI,0); ctx.fill(); if(window.V3D) V3D.shade(ctx,gx,gy-33,12.5,13); }
   // стрелка направления атаки
-  txt("⬆",x0+40,FY1-60,50,sides[0].color,"center",900); txt("⬇",x0+40,FY0+60,50,sides[1].color,"center",900);
+  // нарисованные на газоне шевроны (вместо эмодзи-стрелок): бегут в сторону атаки
+  const chev=(x,y,dir,col)=>{ ctx.save(); ctx.translate(x,y); ctx.lineCap="round"; ctx.lineJoin="round";
+    for(let i=0;i<3;i++){ const ph=((time*1.6+i/3)%1), yy=dir*(-ph*54+18), a=Math.sin(ph*Math.PI);
+      ctx.globalAlpha=.85*a; ctx.strokeStyle="rgba(0,0,0,.35)"; ctx.lineWidth=12; ctx.beginPath(); ctx.moveTo(-20,yy+dir*12+2); ctx.lineTo(0,yy+2); ctx.lineTo(20,yy+dir*12+2); ctx.stroke();
+      ctx.strokeStyle=col; ctx.lineWidth=9; ctx.beginPath(); ctx.moveTo(-20,yy+dir*12); ctx.lineTo(0,yy); ctx.lineTo(20,yy+dir*12); ctx.stroke(); }
+    ctx.restore(); ctx.globalAlpha=1; };
+  chev(x0+40,FY1-70,-1,sides[0].color); chev(x0+40,FY0+70,1,sides[1].color);
   // мяч
   const by=ballY(), bx=CX+Math.sin(ball*6)*120;
   // игроки бегут за мячом: свой бьёт в сторону чужих ворот
   for(const s of [0,1]){ const d=s===0?1:-1, px=bx-d*0+(s?50:-50), py=by+d*58+Math.sin(time*9+s)*3, run=Math.sin(time*14+s*2);
     ctx.fillStyle="rgba(0,0,0,.3)"; ctx.beginPath(); ctx.ellipse(px,py+28,22,7,0,0,Math.PI*2); ctx.fill();
     ctx.strokeStyle="#1b2236"; ctx.lineWidth=9; ctx.lineCap="round"; ctx.beginPath(); ctx.moveTo(px-6,py+6); ctx.lineTo(px-10-run*6,py+26); ctx.moveTo(px+6,py+6); ctx.lineTo(px+10+run*6,py+26); ctx.stroke(); ctx.lineCap="butt";
-    ctx.fillStyle=sides[s].color; rr(px-17,py-24,34,34,10); ctx.fill(); ctx.fillStyle="rgba(255,255,255,.8)"; ctx.font=`900 18px ${FONT}`; ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.fillText(String(s+1),px,py-7);
-    ctx.fillStyle="#f2c9a0"; ctx.beginPath(); ctx.arc(px,py-36,13,0,Math.PI*2); ctx.fill(); ctx.fillStyle="#3a2a1e"; ctx.beginPath(); ctx.arc(px,py-40,13,Math.PI,0); ctx.fill(); } ctx.fillStyle="rgba(0,0,0,.3)"; ctx.beginPath(); ctx.ellipse(bx+6,by+24,30,10,0,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle=sides[s].color; rr(px-17,py-24,34,34,10); ctx.fill(); if(window.V3D){ ctx.fillStyle=V3D.cyl(ctx,px-17,py-24,34,34); rr(px-17,py-24,34,34,10); ctx.fill(); } ctx.fillStyle="rgba(255,255,255,.8)"; ctx.font=`900 18px ${FONT}`; ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.fillText(String(s+1),px,py-7);
+    ctx.fillStyle="#f2c9a0"; ctx.beginPath(); ctx.arc(px,py-36,13,0,Math.PI*2); ctx.fill(); ctx.fillStyle="#3a2a1e"; ctx.beginPath(); ctx.arc(px,py-40,13,Math.PI,0); ctx.fill(); if(window.V3D) V3D.shade(ctx,px,py-37,13.5,14); } ctx.fillStyle="rgba(0,0,0,.3)"; ctx.beginPath(); ctx.ellipse(bx+6,by+24,30,10,0,0,Math.PI*2); ctx.fill();
   if(window.TEX) TEX.ball(ctx,bx,by,32,ball*20); else { ctx.fillStyle="#fff"; ctx.beginPath(); ctx.arc(bx,by,30,0,Math.PI*2); ctx.fill(); }
   if(Math.abs(vel)>.3) for(let i=1;i<5;i++){ ctx.fillStyle=`rgba(255,255,255,${.15-i*.03})`; ctx.beginPath(); ctx.arc(bx,by+(vel>0?1:-1)*i*18,30-i*4,0,Math.PI*2); ctx.fill(); }
 }
 function gameHud(){
   drawHeader("⚽ ЧАТ-ФУТБОЛ","#5fe07a",phase==="play"?`⏱ ${fmt(phaseT)}${kickoff>0?" · ⏸ разводка":""}`:" ");
   drawVersus(TOP+140,String(sides[0].score),String(sides[1].score));
-  drawRules(1130,`💬 Напиши страну или «1» / «2». ${sides[0].name} бьёт вверх ⬆, ${sides[1].name} вниз ⬇`,`🎁 монеты = удар по мячу · 💎 10+ точный пас ×${CONFIG.passMult} · 🚀 100+ мощный удар`);
+  drawRules(1130,`💬 Напиши страну или «1» / «2». ${sides[0].name} бьёт вверх, ${sides[1].name} вниз`,`🎁 монеты = удар по мячу · 💎 10+ точный пас ×${CONFIG.passMult} · 🚀 100+ мощный удар`);
   drawFeed(1270);
   if(phase==="play") drawBanner(790);
   if(phase==="end") drawDuelEnd("⚽ ПОБЕДА В МАТЧЕ",`счёт ${sides[0].score} : ${sides[1].score}`);

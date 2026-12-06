@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ru">
 <head>
-<script id="emoji" src="../_avatars/emoji.js"></script>
+<script id="emoji" src="../_avatars/emoji.js"></script><script id="vol3d" src="../_tools/vol3d.js"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Раннер: помоги или помешай — TikTok LIVE игра</title>
@@ -570,7 +570,11 @@ function showBanner(title,sub,c){ banner={title,sub,c,life:2.4}; }
 function addFeed(text,c){ feed.unshift({text,c,life:6}); if(feed.length>3) feed.pop(); }
 function burst(x,y,c,n){ for(let i=0;i<n&&parts.length<600;i++){const a=Math.random()*Math.PI*2,s=150+Math.random()*500; parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-200,life:.8+Math.random()*.6,c,size:5+Math.random()*8,g:900});} }
 function emo(x,y,e,size=32){ if(parts.length<600) parts.push({x,y,vx:(Math.random()-.5)*40,vy:-200,life:1.2,emo:e,size}); }
-function floater(x,y,text,c="#fff",size=48){ floaters.push({x,y,text,c,size,life:1.4}); if(floaters.length>25) floaters.shift(); }
+function floater(x,y,text,c="#fff",size=48){ // свежие числа рядом складываются в одно («-3 -2 -1» → «-6»), остальные не налезают друг на друга
+  const m=/^([+\-−])(\d+)(.*)$/.exec(String(text));
+  if(m){ for(const f of floaters){ if(f.life>1.05&&f.c===c&&f.m&&f.m[0]===m[1]&&f.m[2]===m[3]&&Math.abs(f.x-x)<280&&Math.abs(f.y-y)<160){ f.m[1]+=+m[2]; f.text=m[1]+f.m[1]+m[3]; f.life=1.4; f.size=Math.min(size*1.6,Math.max(f.size,size)+3); return; } } }
+  for(let k=0;k<6;k++){ let hit=false; for(const f of floaters){ if(f.life>.7&&Math.abs(f.x-x)<size*1.6&&Math.abs(f.y-y)<size*.85){ y=f.y-size*.9; hit=true; } } if(!hit) break; }
+  floaters.push({x,y,text,c,size,life:1.4,m:m?[m[1],+m[2],m[3]]:null}); if(floaters.length>25) floaters.shift(); }
 function updateFx(dt){
   shake=Math.max(0,shake-dt*2); flash=Math.max(0,flash-dt*2.5);
   for(const p of parts){p.life-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;if(p.g)p.vy+=p.g*dt;} parts=parts.filter(p=>p.life>0);
@@ -703,16 +707,16 @@ function runner(){ const x=CX+(laneX-1)*LANEW, y=NEAR-30, fly=wings>0?-70-Math.s
   ctx.save(); ctx.translate(x,y+fly); if(hitT>0&&(time*20|0)%2) ctx.globalAlpha=.5;
   if(wings>0){ for(const d of [-1,1]){ ctx.save(); ctx.scale(d,1); ctx.rotate(Math.sin(time*14)*.3); const wg=ctx.createLinearGradient(0,-200,120,-120); wg.addColorStop(0,"#fff"); wg.addColorStop(1,"#bae6fd"); ctx.fillStyle=wg; ctx.beginPath(); ctx.moveTo(10,-170); ctx.quadraticCurveTo(130,-260,150,-150); ctx.quadraticCurveTo(90,-150,10,-130); ctx.fill(); ctx.restore(); } }
   // ноги (кроссовки мелькают)
-  for(const d of [-1,1]){ const s=Math.sin(ph+(d>0?Math.PI:0)); ctx.strokeStyle="#1e293b"; ctx.lineWidth=26; ctx.lineCap="round"; ctx.beginPath(); ctx.moveTo(d*18,-110); ctx.lineTo(d*22,-60+s*12); ctx.lineTo(d*20,-12-Math.max(0,s)*24); ctx.stroke();
+  for(const d of [-1,1]){ const s=Math.sin(ph+(d>0?Math.PI:0)); if(window.V3D) V3D.tube(ctx,[d*18,-110,d*22,-60+s*12,d*20,-12-Math.max(0,s)*24],26,"#243247"); else { ctx.strokeStyle="#1e293b"; ctx.lineWidth=26; ctx.lineCap="round"; ctx.beginPath(); ctx.moveTo(d*18,-110); ctx.lineTo(d*22,-60+s*12); ctx.lineTo(d*20,-12-Math.max(0,s)*24); ctx.stroke(); }
     ctx.fillStyle="#f8fafc"; ctx.beginPath(); ctx.ellipse(d*20,-6-Math.max(0,s)*24,18,12,0,0,Math.PI*2); ctx.fill(); ctx.fillStyle="#ef4444"; ctx.fillRect(d*20-14,-4-Math.max(0,s)*24,28,4); }
   // худи
-  const hg=ctx.createLinearGradient(-50,-230,50,-100); hg.addColorStop(0,"#ffe08a"); hg.addColorStop(.6,"#F5C542"); hg.addColorStop(1,"#b8860b"); ctx.fillStyle=hg; rr(-50,-236,100,134,34); ctx.fill();
+  const hg=ctx.createLinearGradient(-50,-230,50,-100); hg.addColorStop(0,"#ffe08a"); hg.addColorStop(.6,"#F5C542"); hg.addColorStop(1,"#b8860b"); ctx.fillStyle=hg; rr(-50,-236,100,134,34); ctx.fill(); if(window.V3D){ ctx.fillStyle=V3D.cyl(ctx,-50,-236,100,134,.9); rr(-50,-236,100,134,34); ctx.fill(); }
   ctx.fillStyle="#0A1428"; ctx.font=`900 30px ${FONT}`; ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.fillText("SS",0,-170); ctx.fillStyle="#10B981"; ctx.fillRect(-50,-128,100,8);
   // руки
-  for(const d of [-1,1]){ const s=Math.sin(ph+(d>0?0:Math.PI)); ctx.strokeStyle="#e0b020"; ctx.lineWidth=20; ctx.beginPath(); ctx.moveTo(d*46,-214); ctx.lineTo(d*62,-176+s*16); ctx.lineTo(d*54,-140+s*22); ctx.stroke(); ctx.fillStyle="#f1c09a"; ctx.beginPath(); ctx.arc(d*54,-136+s*22,10,0,Math.PI*2); ctx.fill(); }
+  for(const d of [-1,1]){ const s=Math.sin(ph+(d>0?0:Math.PI)); if(window.V3D) V3D.tube(ctx,[d*46,-214,d*62,-176+s*16,d*54,-140+s*22],20,"#e0b020"); else { ctx.strokeStyle="#e0b020"; ctx.lineWidth=20; ctx.beginPath(); ctx.moveTo(d*46,-214); ctx.lineTo(d*62,-176+s*16); ctx.lineTo(d*54,-140+s*22); ctx.stroke(); } ctx.fillStyle="#f1c09a"; ctx.beginPath(); ctx.arc(d*54,-136+s*22,10,0,Math.PI*2); ctx.fill(); }
   // голова: затылок, кепка задом наперёд
-  ctx.fillStyle="#5a3418"; ctx.beginPath(); ctx.arc(0,-266,36,0,Math.PI*2); ctx.fill(); ctx.fillStyle="#f1c09a"; ctx.beginPath(); ctx.ellipse(-36,-262,7,11,0,0,Math.PI*2); ctx.ellipse(36,-262,7,11,0,0,Math.PI*2); ctx.fill();
-  ctx.fillStyle="#0A1428"; ctx.beginPath(); ctx.arc(0,-276,37,Math.PI,0); ctx.fill(); ctx.fillRect(-26,-250,52,10); ctx.fillStyle="#F5C542"; ctx.beginPath(); ctx.arc(0,-300,6,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle="#5a3418"; ctx.beginPath(); ctx.arc(0,-266,36,0,Math.PI*2); ctx.fill(); if(window.V3D) V3D.shade(ctx,0,-266,36,36); ctx.fillStyle="#f1c09a"; ctx.beginPath(); ctx.ellipse(-36,-262,7,11,0,0,Math.PI*2); ctx.ellipse(36,-262,7,11,0,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle="#0A1428"; ctx.beginPath(); ctx.arc(0,-276,37,Math.PI,0); ctx.fill(); ctx.fillRect(-26,-250,52,10); if(window.V3D) V3D.shade(ctx,0,-280,37,30,.8); ctx.fillStyle="#F5C542"; ctx.beginPath(); ctx.arc(0,-300,6,0,Math.PI*2); ctx.fill();
   ctx.restore();
   if(shield>0){ ctx.strokeStyle=`rgba(134,239,172,${.6+.3*Math.sin(time*10)})`; ctx.lineWidth=7; ctx.beginPath(); ctx.ellipse(x,y-140+fly,110,170,0,0,Math.PI*2); ctx.stroke(); ctx.fillStyle="rgba(134,239,172,.12)"; ctx.fill(); }
   if(dodgeT>0) txt("⚡",x+(laneX<lane?-90:90),y-200,40,"#fde047"); }
