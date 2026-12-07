@@ -15,7 +15,9 @@ const say=m=>{ try{ toast(m); }catch(e){} };
 // ---------- settings ----------
 const DEF={
   preset:"custom", tab:"voice",
-  voice:{on:0,chat:1,gifts:1,follows:1,greet:1,regulars:1,paid:0,paidMin:5,minGift:1,prefix:"",readName:1,voice:"",rate:1.05,pitch:1,vol:1,len:140,max:10,cooldown:4,cmds:0,bad:"skip"},
+  voice:{on:0,chat:1,gifts:1,follows:1,greet:1,regulars:1,paid:0,paidMin:5,minGift:1,prefix:"",readName:1,voice:"",rate:1.05,pitch:1,vol:1,len:140,max:10,cooldown:4,cmds:0,bad:"skip",engine:"browser",neural:"ru_RU-dmitri-medium",server:"",serverVoice:""},
+  thx:{lang:"ru",style:"mix",gender:"m",own:{},ownOnly:0,giftName:1,translit:1,shares:1,joins:0,likesStep:1000,top:1},
+  ai:{on:0,url:"http://localhost:11434/v1",model:"qwen2.5:3b",wait:4,gifts:1,greet:1,chat:0,prefix:"!бот",persona:""},
   alerts:{on:1,vol:.6,min:1},
   f:T.merge({}).f, a:"", m:T.merge({}).m,
   h:{goal:null,top:0,fol:1,keys:1,quiz:0,ev:""}, bt:{on:0,room:"",side:"A",me:"",min:5}, pl:{games:[],t:180,v:1,s:0,quick:0}, goalOn:0, goal:{type:"likes",n:1000,gift:"Роза",title:"",next:1,min:5}
@@ -41,12 +43,25 @@ const PRESETS={
 
 // ---------- voice ----------
 const V=new T.Voice({});
-function syncVoice(){ V.set({voice:C.voice.voice,rate:C.voice.rate,pitch:C.voice.pitch,vol:C.voice.vol,max:C.voice.max,len:C.voice.len}); }
+function syncVoice(){ V.set({voice:C.voice.voice,rate:C.voice.rate,pitch:C.voice.pitch,vol:C.voice.vol,max:C.voice.max,len:C.voice.len,engine:C.voice.engine,neural:C.voice.neural,server:C.voice.server,serverVoice:C.voice.serverVoice}); }
 syncVoice();
 let muted=false;
 V.onchange=()=>{ const q=document.getElementById("vq"); if(q) q.innerHTML=queueHTML(); };
 if(T.Voice.supported()) try{ speechSynthesis.onvoiceschanged=()=>{ const s=document.getElementById("tv_voice"); if(s) s.innerHTML=voiceOpts(); }; }catch(e){}
-function speak(t,prio){ if(muted||!C.voice.on) return; V.say(t,prio); }
+function speak(t,prio){ if(muted||!C.voice.on||!t) return; V.say(t,prio); }
+// ---------- thanks: phrase bank (phrases.js) + local AI host (voicepack.js) ----------
+const SV=()=>window.SSVoice;
+function popt(){ return {lang:C.thx.lang,style:C.thx.style,gender:C.thx.gender,own:C.thx.own,ownOnly:C.thx.ownOnly,ai:C.ai}; }
+function sayName(n){ return SV()?SV().nick(n,C.thx.lang,!!C.thx.translit):n; }
+function thank(cat,ctx,prio,aiKind){
+  if(muted||!C.voice.on) return;
+  const sv=SV(); if(!sv){ speak(ctx.fallback,prio); return; }
+  const o=popt(), line=()=>aiKind==="chat"?"":(sv.pick(cat,ctx,o)||ctx.fallback);
+  if(aiKind&&C.ai.on&&((aiKind==="gift"||aiKind==="follow"||aiKind==="share")?C.ai.gifts:aiKind==="chat"?C.ai.chat:C.ai.greet))
+    sv.aiLine(aiKind,ctx,o).then(t=>{ const bad=t&&T.findBad(t); speak(t&&!bad?t:line(),prio); });
+  else speak(line(),prio);
+}
+function giftCtx(ev,name,n,coins){ const g=ev.gift.name||""; return {name:sayName(name),gift:C.thx.giftName&&SV()?SV().giftWord(g,C.thx.lang):(C.thx.lang==="en"?"gift":C.thx.lang==="uk"?"подарунок":"подарок"),n,coins,fallback:`${name}, спасибо за ${g}`}; }
 function queueHTML(){
   const items=(V.cur?[Object.assign({now:1},V.cur)]:[]).concat(V.q);
   return items.length?items.slice(0,6).map(x=>`<li class="${x.now?"now":""}">${x.now?"▶ ":""}${E(x.text)}</li>`).join("")+(items.length>6?`<li class="more">и ещё ${items.length-6}</li>`:""):`<li class="more">${V.paused?"Пауза":"Очередь пуста"}</li>`;
@@ -80,7 +95,7 @@ function weekTop(){
 }
 
 // ---------- event handler (called by the launcher's dispatch) ----------
-const lastSaid=new Map(), greeted=new Set(); let greetStream=0;
+const lastSaid=new Map(), greeted=new Set(); let greetStream=0, lastJoin=0;
 function onEvent(ev,live){
   if(!ev||!ev.user) return ev;
   const r=T.filterName(ev.user.name,ev.user.id);
@@ -93,9 +108,15 @@ function onEvent(ev,live){
     const n=Math.max(1,+ev.gift.count||1), coins=(+ev.gift.coins||1)*n;
     s.coins+=coins; s.gifts+=n; v.c+=coins; v.g+=n; v.lastGift=Date.now(); try{ if(cur) s.games[cur]=(s.games[cur]||0)+coins; }catch(e){}
     alert(ev.gift.name,coins);
-    if(C.voice.gifts&&coins>=C.voice.minGift) speak(`${C.voice.readName?name+" дарит ":""}${ev.gift.name}${n>1?", "+n+" "+T.plural(n,["штука","штуки","штук"]):""}. Спасибо`,coins>=100?3:2);
-  } else if(ev.type==="like"){ s.likes+=+ev.likes||1; v.l+=+ev.likes||1; }
-  else if(ev.type==="follow"){ s.follows++; if(C.voice.follows) speak(`${name}, спасибо за подписку`,1); }
+    if(C.voice.gifts&&coins>=C.voice.minGift){ const ctx=giftCtx(ev,name,n,coins); thank(SV()?SV().giftCat(coins,n):"gs",ctx,coins>=100?3:2,"gift"); }
+    if(!test&&C.thx.top&&C.voice.gifts){ let lead="",best=0; for(const k in s.v){ if(s.v[k].c>best){ best=s.v[k].c; lead=k; } }
+      if(lead===uid&&s.lead!==uid&&best>=50&&s.lead!==undefined&&Date.now()-(s.leadT||0)>60e3){ s.leadT=Date.now(); thank("top",{name:sayName(name),fallback:name+" в топе, спасибо"},2); }
+      s.lead=lead; }
+  } else if(ev.type==="like"){ const was=s.likes; s.likes+=+ev.likes||1; v.l+=+ev.likes||1;
+    const st=+C.thx.likesStep; if(st>0&&C.voice.on&&Math.floor(s.likes/st)>Math.floor(was/st)) thank("likes",{likes:Math.floor(s.likes/st)*st,fallback:"Спасибо за лайки"},1); }
+  else if(ev.type==="follow"){ s.follows++; if(C.voice.follows) thank("follow",{name:sayName(name),fallback:`${name}, спасибо за подписку`},1,"follow"); }
+  else if(ev.type==="share"){ if(C.thx.shares&&!r.masked) thank("share",{name:sayName(name),fallback:`${name}, спасибо за репост`},1,"share"); if(!test){ seen[uid]=Date.now(); saveStats(); } return null; }
+  else if(ev.type==="join"){ if(C.thx.joins&&!r.masked&&!greeted.has(uid)&&Date.now()-(lastJoin||0)>8000){ lastJoin=Date.now(); greeted.add(uid); thank("join",{name:sayName(name),fallback:`Привет, ${name}`},0); } return null; }
   else if(ev.type==="comment"){
     if(r.blocked||T.spam(uid,ev.text)) return null;
     s.comments++; v.m++;
@@ -103,8 +124,8 @@ function onEvent(ev,live){
     const first=!greeted.has(uid); greeted.add(uid);
     const known=!!seen[uid]&&(test||seen[uid]<s.start);
     if(first&&C.voice.on&&!r.masked){
-      if(known&&C.voice.regulars) speak(`С возвращением, ${name}`,1);
-      else if(!known&&C.voice.greet) speak(`Привет, ${name}`,1);
+      if(known&&C.voice.regulars) thank("back",{name:sayName(name),fallback:`С возвращением, ${name}`},1,"back");
+      else if(!known&&C.voice.greet) thank("hello",{name:sayName(name),fallback:`Привет, ${name}`},1,"hello");
     }
     voiceChat(ev,v,name,uid,r);
   }
@@ -112,8 +133,12 @@ function onEvent(ev,live){
   return ev;
 }
 function voiceChat(ev,v,name,uid,r){
-  const o=C.voice; if(!o.on||!o.chat||muted) return;
+  const o=C.voice; if(!o.on||muted) return;
   let t=String(ev.text||"").trim(); if(!t) return;
+  const ap=String(C.ai.prefix||"").trim().toLowerCase();
+  if(C.ai.on&&C.ai.chat&&ap&&t.toLowerCase().startsWith(ap)){ const q=t.slice(ap.length).trim(); const now=Date.now();
+    if(q&&!T.findBad(q)&&now-(lastSaid.get("ai:"+uid)||0)>20000){ lastSaid.set("ai:"+uid,now); thank("hello",{name:sayName(name),text:T.speakable(q),fallback:""},1,"chat"); } return; }
+  if(!o.chat) return;
   if(o.prefix){ if(!t.toLowerCase().startsWith(o.prefix.toLowerCase())) return; t=t.slice(o.prefix.length).trim(); if(!t) return; }
   else if(!o.cmds&&(/^[!\/]/.test(t)||/^\S{1,2}$/.test(t))) return; // commands, «1», «+», «го» stay silent
   if(o.paid){ const since=Date.now()-30*60e3; if(!(v.c>=o.paidMin&&v.lastGift>since)) return; }
@@ -179,7 +204,7 @@ function injectCss(){ if(document.getElementById("sst-ui")) return; const s=docu
 const sw=(id,label,on,sub)=>`<label class="sst-sw"><span>${label}${sub?`<small>${sub}</small>`:""}</span><input type="checkbox" id="${id}" ${on?"checked":""}></label>`;
 const rng=(id,label,v,min,max,step,show)=>`<label class="field"><span>${label}: <b id="${id}V">${show(v)}</b></span><input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${v}"></label>`;
 const sel=(id,label,v,opts)=>`<label class="field"><span>${label}</span><select id="${id}">${opts.map(([k,t])=>`<option value="${E(k)}" ${String(k)===String(v)?"selected":""}>${E(t)}</option>`).join("")}</select></label>`;
-const TABS=[["voice","🎙 Озвучка"],["alerts","🔔 Алерты"],["goal","🏆 Цели и топ"],["fun","🎉 Викторина и ивенты"],["pl","🔁 Плейлист"],["filter","🛡 Фильтр и чат"],["stats","📈 Статистика"]];
+const TABS=[["voice","🎙 Озвучка"],["thx","💖 Благодарности"],["ai","🧠 ИИ-голос"],["alerts","🔔 Алерты"],["goal","🏆 Цели и топ"],["fun","🎉 Викторина и ивенты"],["pl","🔁 Плейлист"],["filter","🛡 Фильтр и чат"],["stats","📈 Статистика"]];
 
 function ui(){
   injectCss();
@@ -194,7 +219,8 @@ function ui(){
 function body(){
   const v=C.voice, a=C.alerts;
   if(C.tab==="voice") return `
-    ${T.Voice.supported()?"":`<p class="sst-warn">Этот браузер не умеет озвучивать текст. Откройте лаунчер в Chrome или Edge.</p>`}
+    ${V.ok()?"":`<p class="sst-warn">Этот браузер не умеет озвучивать текст. Откройте лаунчер в Chrome или Edge или включите нейроголос на вкладке «🧠 ИИ-голос».</p>`}
+    ${v.engine!=="browser"?`<p class="hint">Сейчас говорит ${v.engine==="neural"?"нейроголос":"ваш локальный сервер"}, выбор на вкладке «🧠 ИИ-голос». Голос ниже нужен как запасной.</p>`:""}
     <div class="adv-grid">
       ${sw("tv_on","Озвучка включена",v.on,"звучит из этой вкладки, держите её открытой в эфире")}
       ${sw("tv_chat","Читать сообщения чата",v.chat,"команды вроде !join и «1» не читаются")}
@@ -283,6 +309,8 @@ function body(){
     <div class="url"><output id="tp_url">${E(plURL(false)||"Выберите хотя бы 2 игры")}</output><button class="mg-btn hot" type="button" id="tp_copy" ${o.games.length<2?"disabled":""}>Скопировать ссылку</button></div>
     <div class="row"><button class="btn" type="button" id="tp_demo" ${o.games.length<2?"disabled":""}>▶ Открыть демо плейлиста</button></div>
     <p class="hint">В игре в OBS (Взаимодействовать) клавиша <kbd>6</kbd> сразу включает следующую игру. Поменяли настройки игр или плейлиста, скопируйте ссылку заново.</p>`; }
+  if(C.tab==="thx") return thxHTML();
+  if(C.tab==="ai") return aiHTML();
   if(C.tab==="filter"){ const f=C.f;
     return `<div class="adv-grid">
       ${sw("tf_on","Фильтр ников и чата",f.on,"ловит хитрости: х.у.й, латиница вместо кириллицы, цифры вместо букв")}
@@ -350,13 +378,13 @@ function bindBody(){
   const val=(id,fn,url,ev)=>{ const el=$i(id); if(el) el[ev||"onchange"]=()=>{ fn(el.value); changed(url); }; };
   const range=(id,fn,show)=>{ const el=$i(id); if(!el) return; const f=()=>el.style.setProperty("--p",((el.value-el.min)/(el.max-el.min)*100)+"%"); f(); el.oninput=()=>{ f(); fn(+el.value); const o=$i(id+"V"); if(o) o.textContent=show(el.value); changed(); }; };
   const v=C.voice;
-  chk("tv_on",x=>{v.on=x; if(x&&!T.Voice.supported()) say("Этот браузер не умеет говорить, откройте Chrome");}); chk("tv_chat",x=>v.chat=x); chk("tv_gifts",x=>v.gifts=x); chk("tv_follows",x=>v.follows=x);
+  chk("tv_on",x=>{v.on=x; if(x&&!V.ok()) say("Этот браузер не умеет говорить, откройте Chrome");}); chk("tv_chat",x=>v.chat=x); chk("tv_gifts",x=>v.gifts=x); chk("tv_follows",x=>v.follows=x);
   chk("tv_greet",x=>v.greet=x); chk("tv_regulars",x=>v.regulars=x); chk("tv_paid",x=>v.paid=x); chk("tv_name",x=>v.readName=x);
   val("tv_voice",x=>v.voice=x); range("tv_rate",x=>v.rate=x,x=>(+x).toFixed(2)+"×"); range("tv_pitch",x=>v.pitch=x,x=>(+x).toFixed(2)); range("tv_vol",x=>v.vol=x,x=>Math.round(x*100)+"%");
   val("tv_min",x=>v.minGift=+x); val("tv_paidMin",x=>v.paidMin=+x); val("tv_cd",x=>v.cooldown=+x); val("tv_len",x=>v.len=+x); val("tv_max",x=>v.max=+x); val("tv_bad",x=>v.bad=x);
   val("tv_prefix",x=>v.prefix=x.trim(),false,"oninput");
   const on=(id,fn)=>{ const el=$i(id); if(el) el.onclick=fn; };
-  on("tv_test",()=>{ const was=v.on; if(!T.Voice.supported()) return say("Этот браузер не умеет говорить, откройте Chrome"); V.say("Привет, чат. Так будет звучать озвучка StreamStorm.",5); if(!was) say("Проверка звучит, даже если озвучка выключена"); });
+  on("tv_test",()=>{ const was=v.on; if(!V.ok()) return say("Этот браузер не умеет говорить, откройте Chrome"); V.say("Привет, чат. Так будет звучать озвучка StreamStorm.",5); if(!was) say("Проверка звучит, даже если озвучка выключена"); });
   on("tv_skip",()=>V.skip()); on("tv_clear",()=>V.clear()); on("tv_pause",e=>{ V.pause(); e.target.textContent=V.paused?"Продолжить":"Пауза"; });
   // alerts
   const a=C.alerts; chk("ta_on",x=>a.on=x); range("ta_vol",x=>a.vol=x,x=>Math.round(x*100)+"%"); val("ta_min",x=>a.min=+x);
@@ -391,10 +419,112 @@ function bindBody(){
   val("tf_words",x=>f.words=list(x),1); val("tf_allow",x=>f.allow=list(x),1); val("tf_block",x=>f.block=list(x).map(s=>s.replace(/^@/,"").toLowerCase()),1); val("tf_alias",x=>C.a=x,1);
   const tr=$i("tf_try"); if(tr) tr.oninput=()=>{ const t=tr.value.trim(), o=$i("tf_res"); if(!t){ o.textContent=""; return; } const why=T.findBad(t), r=T.filterName(t,"preview"), al=T.alias(t);
     o.innerHTML=why?`🛡 Поймал (${E(T.CATS[why]||"свой список")}). На экране: <b>${E(r.name)}</b>`:al!==t?`💬 Синоним: станет <b>${E(al)}</b>`:"✅ Чисто, покажется как есть"; };
+  bindThx($i,chk,val,on);
   // stats
   on("ts_csv",csv); on("ts_story",story); on("ts_new",()=>{ const s=ST.streams[ST.streams.length-1]; if(s) s.end=0; stream(); W("stats1",ST); paintStats(); say("Новый эфир начат"); });
   on("ts_clear",()=>{ if(!confirmClear()) return; ST={streams:[]}; W("stats1",ST); paintStats(); });
   document.querySelectorAll("[data-blk]").forEach(b=>b.onclick=()=>{ const k=b.dataset.blk.toLowerCase(); if(!C.f.block.includes(k)) C.f.block.push(k); changed(1); say("@"+k+" в чёрном списке. Скопируйте ссылку для OBS заново"); });
+}
+
+// ---------- tab «💖 Благодарности» ----------
+const SAMPLE={name:"Маша",gift:"роза",n:7,coins:30,likes:1000};
+function bankSize(){ const P=window.SSPhrases; if(!P) return 0; const L=P[C.thx.lang]||{}; let n=0; for(const st in L){ if(C.thx.style!=="mix"&&st!==C.thx.style&&L[C.thx.style]) continue; for(const c in L[st]) n+=L[st][c].length; } return n; }
+function samples(){ const sv=SV(), P=window.SSPhrases; if(!sv||!P) return ""; const o=popt(); o.gender=C.thx.gender;
+  return Object.keys(P.CATS).map(c=>{ const ctx=Object.assign({},SAMPLE,{name:sayName(c==="gb"||c==="gh"?"Dima_2010":"Маша"),gift:sv.giftWord(c==="gh"?"Universe":c==="gb"?"Corgi":c==="gm"?"Doughnut":"Rose",C.thx.lang)});
+    return `<li><span class="nm"><b style="color:#c4b5fd;font-weight:700">${E(P.CATS[c])}</b> · ${E(sv.pick(c,ctx,o))}</span><button type="button" data-thx="${c}" title="Послушать">▶</button></li>`; }).join(""); }
+function thxHTML(){
+  const t=C.thx, P=window.SSPhrases;
+  if(!P||!SV()) return `<p class="sst-warn">Банк фраз не загрузился. Обновите страницу.</p>`;
+  const cat=t.ownCat||"gs", own=(t.own[cat]||[]).join("\n");
+  return `<p class="hint">На каждый подарок, подписку и приветствие голос берёт новую фразу из банка, не повторяясь, пока не пройдёт все. Сейчас в банке <b>${bankSize()}</b> фраз${t.own&&Object.values(t.own).flat().length?` и ваших ${Object.values(t.own).flat().length}`:""}. Чем дороже подарок, тем ярче спасибо.</p>
+    <div class="adv-grid">
+      ${sel("th_lang","Язык фраз",t.lang,[["ru","Русский"],["uk","Українська"],["en","English"]])}
+      ${sel("th_style","Стиль",t.style,Object.entries(P.STYLES).filter(([k])=>k==="mix"||t.lang==="ru"))}
+      ${sel("th_gender","Стример",t.gender,[["m","Он: «рад тебя видеть»"],["f","Она: «рада тебя видеть»"]])}
+      ${sel("th_likes","Спасибо за лайки каждые",+t.likesStep,[[0,"не благодарить"],[500,"500 лайков"],[1000,"1 000 лайков"],[5000,"5 000 лайков"],[10000,"10 000 лайков"]])}
+    </div>
+    <div class="adv-grid">
+      ${sw("th_gift","Называть подарок",t.giftName,"«Маша, спасибо за розу», названия переводятся")}
+      ${sw("th_tr","Ники латиницей читать по-русски",t.translit,"masha_2009 → «маша», без цифр и подчёркиваний")}
+      ${sw("th_share","Спасибо за репост",t.shares)}
+      ${sw("th_join","Привет каждому, кто зашёл",t.joins,"не чаще раза в 8 секунд, для небольших эфиров")}
+      ${sw("th_top","Объявлять нового лидера топа",t.top,"когда кто-то обгоняет всех по монетам")}
+    </div>
+    <div><p class="sst-h4">Примеры прямо сейчас <button type="button" class="btn ghost" id="th_more" style="padding:3px 10px;font-size:12px;margin-left:6px">🎲 Ещё</button></p><ol class="sst-list" id="th_list">${samples()}</ol></div>
+    <div class="sst-two">
+      <div><p class="sst-h4">Свои фразы</p>
+        ${sel("th_cat","Для чего",cat,Object.entries(P.CATS))}
+        <label class="field" style="margin-top:8px"><span>По одной на строку <i class="opt">{name} ник, {gift} подарок, {times} «5 раз», {likes}, {рад|рада}</i></span><textarea id="th_own" placeholder="{name}, ты лучший, спасибо за {gift}&#10;Обожаю тебя, {name}">${E(own)}</textarea></label>
+        ${sw("th_only","Только мои фразы",t.ownOnly,"если для события есть свои, банк не используется")}</div>
+      <div><p class="sst-h4">Как это звучит</p><p class="hint">Подарок 1–9 монет получает короткое спасибо, 10–99 тёплое, от 100 громкое, от 1000 эпичное. Серия из 5 и больше подарков звучит как комбо. Фразы без политики и без просьб дарить, правила TikTok соблюдены.</p>
+        <p class="hint">Хотите, чтобы каждый раз звучало по-новому без банка? Включите ИИ-ведущего на вкладке «🧠 ИИ-голос».</p></div>
+    </div>`;
+}
+// ---------- tab «🧠 ИИ-голос» ----------
+function nsText(){ const sv=SV(); if(!sv) return ""; const n=sv.neural;
+  return n.status==="load"?`⬇ Скачиваю голос… ${Math.round(n.progress*100)}%`:n.status==="init"?"⚙️ Запускаю модель…":n.status==="ready"?"✅ Голос готов, работает без интернета":n.status==="error"?"⚠️ Не вышло: "+n.err:""; }
+function aiHTML(){
+  const v=C.voice, a=C.ai, sv=SV(); if(!sv) return `<p class="sst-warn">Модуль голоса не загрузился. Обновите страницу.</p>`;
+  const vs=sv.NEURAL_VOICES, grp={ru:"Русские",uk:"Українські",en:"English"};
+  const vopts=Object.keys(grp).map(l=>`<optgroup label="${grp[l]}">${vs.filter(x=>x.lang===l).map(x=>`<option value="${E(x.id)}" ${x.id===v.neural?"selected":""}>${E(x.name)} · ${x.g==="ж"?"женский":"мужской"} · ${x.mb} МБ</option>`).join("")}</optgroup>`).join("");
+  return `<div><p class="sst-h4">Чем говорить</p><div class="sst-pre" role="radiogroup">
+      <button type="button" data-eng="browser" aria-pressed="${v.engine==="browser"}"><b>🔈 Голос браузера</b><span>мгновенно, звучит как робот</span></button>
+      <button type="button" data-eng="neural" aria-pressed="${v.engine==="neural"}"><b>🧠 Нейроголос</b><span>живой голос, бесплатно, прямо на вашем ПК</span></button>
+      <button type="button" data-eng="server" aria-pressed="${v.engine==="server"}"><b>🖥 Свой сервер</b><span>Piper, Silero, XTTS на вашем компьютере</span></button></div></div>
+    ${v.engine==="neural"?`<div class="adv-grid">${sel("ai_nv","Нейроголос",v.neural,[]).replace("</select>",vopts+"</select>")}
+      <div class="field"><span>Состояние</span><output id="ai_ns" class="hint" style="padding:9px 0">${E(nsText())||"Голос скачается один раз, потом работает без интернета"}</output></div></div>
+      <div class="row"><button class="btn" type="button" id="ai_dl">⬇ Скачать и проверить</button><button class="btn ghost" type="button" id="ai_del">Удалить скачанный голос</button></div>
+      <p class="hint">Нейросеть Piper работает внутри браузера на вашем процессоре, без серверов и без подписок. Первый раз скачивается модель голоса (60–75 МБ) и хранится в браузере. Фраза готовится за полсекунды, следующая готовится, пока звучит текущая. Скорость и громкость берутся с вкладки «🎙 Озвучка». Если нейроголос не успел или не загрузился, фраза прозвучит голосом браузера.</p>`:""}
+    ${v.engine==="server"?`<div class="adv-grid"><label class="field" style="grid-column:1/-1"><span>Адрес сервера <i class="opt">{text} подставится текст, без {text} шлём POST JSON {text, voice}</i></span><input type="text" id="ai_srv" placeholder="http://localhost:5000/?text={text}" value="${E(v.server)}"></label>
+      <label class="field"><span>Голос или спикер <i class="opt">необязательно</i></span><input type="text" id="ai_sv" maxlength="40" placeholder="например xenia" value="${E(v.serverVoice)}"></label></div>
+      <div class="row"><button class="btn" type="button" id="ai_stest">▶ Проверить сервер</button><output id="ai_sres" class="hint"></output></div>
+      <p class="hint">Подойдёт любой TTS, который отдаёт звук по ссылке. Пример с Piper: <code>pip install piper-tts</code>, затем <code>python -m piper.http_server -m ru_RU-dmitri-medium</code> и адрес <code>http://localhost:5000/?text={text}</code>. Сервер должен разрешать запросы из браузера (CORS).</p>`:""}
+    <div style="margin-top:16px"><p class="sst-h4">🤖 ИИ-ведущий: каждый раз своя фраза</p>
+    <div class="adv-grid">
+      ${sw("ai_on","ИИ придумывает благодарности",a.on,"локальная нейросеть на вашем ПК, бесплатно и без интернета")}
+      ${sw("ai_g","Подарки, подписки, репосты",a.gifts)}
+      ${sw("ai_h","Приветствия зрителей",a.greet)}
+      ${sw("ai_c","Отвечать зрителям в чате по команде",a.chat,"зритель пишет «"+E(a.prefix||"!бот")+" вопрос», ИИ отвечает голосом")}
+    </div>
+    <div class="adv-grid">
+      <label class="field"><span>Адрес <i class="opt">Ollama или LM Studio</i></span><input type="text" id="ai_url" value="${E(a.url)}" placeholder="http://localhost:11434/v1"></label>
+      <label class="field"><span>Модель</span><input type="text" id="ai_model" value="${E(a.model)}" placeholder="qwen2.5:3b" list="ai_ml"><datalist id="ai_ml"><option value="qwen2.5:3b"><option value="qwen2.5:7b"><option value="gemma3:4b"><option value="llama3.2:3b"></datalist></label>
+      ${sel("ai_wait","Ждать ответ ИИ",+a.wait,[[2,"2 секунды"],[4,"4 секунды"],[8,"8 секунд"]])}
+      <label class="field"><span>Команда в чате</span><input type="text" id="ai_pre" maxlength="12" value="${E(a.prefix)}" placeholder="!бот"></label>
+      <label class="field" style="grid-column:1/-1"><span>Характер ведущего <i class="opt">необязательно</i></span><input type="text" id="ai_per" maxlength="300" value="${E(a.persona)}" placeholder="например: шутишь про котов, называешь зрителей «котики»"></label>
+    </div>
+    <div class="row"><button class="btn" type="button" id="ai_test">🔌 Проверить связь с ИИ</button><output id="ai_res" class="hint" style="flex:1 1 240px"></output></div>
+    <p class="hint">Как включить за 5 минут: 1) установите <b>Ollama</b> с ollama.com; 2) в командной строке <code>ollama pull qwen2.5:3b</code>; 3) разрешите доступ из браузера: <code>setx OLLAMA_ORIGINS "*"</code> и перезапустите Ollama. Для LM Studio адрес <code>http://localhost:1234/v1</code> и галочка «Enable CORS». Если ИИ думает дольше выбранного времени, звучит фраза из банка, так что эфир не ждёт. Ответы ИИ проходят тот же фильтр мата.</p></div>`;
+}
+function bindThx($i,chk,val,on){
+  const t=C.thx, a=C.ai, v=C.voice, P=window.SSPhrases, sv=SV(); if(!sv) return;
+  const repaint=()=>{ const b=document.getElementById("sstBody"); if(b){ b.innerHTML=body(); bindBody(); } };
+  const lst=()=>{ const l=$i("th_list"); if(l){ l.innerHTML=samples(); hear(); } };
+  const hear=()=>document.querySelectorAll("[data-thx]").forEach(b=>b.onclick=()=>{ const li=b.closest("li"), txt=li?li.querySelector(".nm").textContent.replace(/^[^·]*·\s*/,""):""; if(txt) V.say(txt,5); });
+  hear();
+  val("th_lang",x=>{ t.lang=x; if(x!=="ru") t.style="mix"; repaint(); }); val("th_style",x=>{ t.style=x; lst(); }); val("th_gender",x=>{ t.gender=x; lst(); });
+  val("th_likes",x=>t.likesStep=+x); chk("th_gift",x=>{ t.giftName=x; lst(); }); chk("th_tr",x=>{ t.translit=x; lst(); });
+  chk("th_share",x=>t.shares=x); chk("th_join",x=>t.joins=x); chk("th_top",x=>t.top=x); chk("th_only",x=>{ t.ownOnly=x; lst(); });
+  on("th_more",lst);
+  val("th_cat",x=>{ t.ownCat=x; const o=$i("th_own"); if(o) o.value=(t.own[x]||[]).join("\n"); });
+  val("th_own",x=>{ const c=t.ownCat||"gs"; t.own[c]=x.split("\n").map(s=>s.trim()).filter(Boolean).slice(0,60).map(s=>s.slice(0,160)); },false,"oninput");
+  // engine
+  document.querySelectorAll("[data-eng]").forEach(b=>b.onclick=()=>{ v.engine=b.dataset.eng; changed(); repaint(); if(v.engine==="neural") prep(false); });
+  const ns=()=>{ const o=$i("ai_ns"); if(o) o.textContent=nsText()||"Голос скачается один раз, потом работает без интернета"; };
+  sv.neural.onstatus=ns;
+  const prep=async(test)=>{ try{ const x=await sv.neuralLoad(v.neural); ns(); if(test) V.say(t.lang==="uk"||x.lang==="uk"?"Привіт, чат. Так звучить нейроголос StreamStorm.":x.lang==="en"?"Hi chat. This is the StreamStorm neural voice.":`Привет, чат. Меня зовут ${x.name}, так звучит нейроголос StreamStorm.`,5); }catch(e){ ns(); } };
+  val("ai_nv",x=>{ v.neural=x; prep(true); });
+  on("ai_dl",()=>prep(true));
+  on("ai_del",async()=>{ const x=sv.NEURAL_VOICES.find(y=>y.id===v.neural); if(x){ await sv.dropCached(x); say("Голос удалён из браузера"); } });
+  if(v.engine==="neural"&&sv.neural.status==="idle") sv.isCached(sv.NEURAL_VOICES.find(y=>y.id===v.neural)||sv.NEURAL_VOICES[0]).then(c=>{ if(c) prep(false); });
+  val("ai_srv",x=>v.server=x.trim(),false,"oninput"); val("ai_sv",x=>v.serverVoice=x.trim(),false,"oninput");
+  on("ai_stest",async()=>{ const o=$i("ai_sres"); if(o) o.textContent="⏳ Жду ответ…"; try{ const b=await sv.synth("Проверка связи. Сервер озвучки работает.",{engine:"server",server:v.server,serverVoice:v.serverVoice}); if(o) o.textContent="✅ Работает, "+Math.round(b.size/1024)+" КБ звука"; sv.play(b,{vol:v.vol,playRate:v.rate}); }catch(e){ if(o) o.textContent="⚠️ "+(e&&e.message||e)+". Проверьте адрес и CORS"; } });
+  // AI host
+  chk("ai_on",x=>a.on=x); chk("ai_g",x=>a.gifts=x); chk("ai_h",x=>a.greet=x); chk("ai_c",x=>a.chat=x);
+  val("ai_url",x=>a.url=x.trim(),false,"oninput"); val("ai_model",x=>a.model=x.trim(),false,"oninput"); val("ai_wait",x=>a.wait=+x); val("ai_pre",x=>a.prefix=x.trim(),false,"oninput"); val("ai_per",x=>a.persona=x,false,"oninput");
+  on("ai_test",async()=>{ const o=$i("ai_res"); if(o) o.textContent="⏳ Спрашиваю ИИ…"; const r=await sv.aiTest(popt());
+    if(o) o.textContent=r.text?`✅ ${(r.ms/1000).toFixed(1)} с: «${r.text}»`:`⚠️ Нет ответа${r.err?" ("+r.err+")":""}. Запущена ли Ollama, скачана ли модель, разрешён ли доступ (OLLAMA_ORIGINS)?`;
+    if(r.text) V.say(r.text,5); });
 }
 let clearArm=0; function confirmClear(){ const b=document.getElementById("ts_clear"); if(Date.now()-clearArm<4000) return true; clearArm=Date.now(); if(b) b.textContent="Нажмите ещё раз, чтобы стереть"; return false; }
 // ---------- story picture 1080×1920 (Ansaro style) ----------

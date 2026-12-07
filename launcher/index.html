@@ -1243,7 +1243,7 @@ window.MagmaFX=MagmaFX; window.StormFX=MagmaFX;
 })();
 
 </script>
-<!--ss-tools-v1--><script src="../games/_tools/streamtools.js"></script><script src="tools.js"></script>
+<!--ss-tools-v1--><script src="../games/_tools/streamtools.js"></script><script src="../games/_tools/phrases.js"></script><script src="../games/_tools/voicepack.js"></script><script src="tools.js"></script>
 <script>
 // ---------- data ----------
 const GIFTS=[
@@ -1818,6 +1818,8 @@ function normalizeTikFinity(msg){
   if(msg.event==="like") return {type:"like",user:u,likes:d.likeCount||1};
   if(msg.event==="chat") return {type:"comment",user:u,text:d.comment||""};
   if(msg.event==="follow") return {type:"follow",user:u};
+  if(msg.event==="share") return {type:"share",user:u};
+  if(msg.event==="member") return {type:"join",user:u};
   return null;
 }
 function openWS(){
@@ -1833,6 +1835,7 @@ function openWS(){
 function closeWS(){if(ws){try{ws.close()}catch(e){}ws=null}wsState="idle"}
 function logLine(t,cls){const l=$("#log");const em=l.querySelector(".log-empty");if(em)em.remove();const d=document.createElement("div");if(cls)d.className=cls;d.textContent=new Date().toLocaleTimeString("ru-RU",{hour12:false})+"  "+t;l.prepend(d);while(l.children.length>60)l.lastChild.remove()}
 function dispatch(ev,live){
+  if(ev.type==="share"||ev.type==="join"){ if(ev.type==="share") logLine(`🔗 ${ev.user.name} делится эфиром`); if(window.SSLaunch) SSLaunch.onEvent(ev,live); return; }
   if(window.SSLaunch){ev=SSLaunch.onEvent(ev,live);if(!ev)return}
   if(ev.type==="gift") logLine(`🎁 ${ev.user.name}: ${ev.gift.name} ×${ev.gift.count}`,"g");
   else if(ev.type==="like") logLine(`❤ ${ev.user.name}: ${ev.likes} лайков`,"l");
