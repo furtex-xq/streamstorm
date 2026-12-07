@@ -216,14 +216,18 @@ function Voice(opts){
 Voice.supported=()=>typeof window.speechSynthesis!=="undefined"&&typeof window.SpeechSynthesisUtterance!=="undefined";
 Voice.list=()=>Voice.supported()?speechSynthesis.getVoices():[];
 Voice.prototype.set=function(o){ Object.assign(this.o,o||{}); };
+// engine: "browser" (speechSynthesis) | "neural" (Piper in the browser) | "server" (own local TTS) — the last two need voicepack.js
+Voice.prototype.audio=function(){ return (this.o.engine==="neural"||this.o.engine==="server")&&!!window.SSVoice; };
+Voice.prototype.ok=function(){ return this.audio()||Voice.supported(); };
 Voice.prototype.say=function(text,prio){
-  if(!Voice.supported()) return false;
+  if(!this.ok()) return false;
   text=String(text||"").replace(/\s+/g," ").trim(); if(!text) return false;
   const a=[...text]; if(a.length>this.o.len) text=a.slice(0,this.o.len).join("")+"…";
   const item={text,prio:+prio||0,t:Date.now()};
   if(item.prio>0){ const i=this.q.findIndex(x=>x.prio<item.prio); if(i<0) this.q.push(item); else this.q.splice(i,0,item); } else this.q.push(item);
   while(this.q.length>this.o.max){ // drop the oldest low-priority line
     let k=-1,lo=1e9; this.q.forEach((x,i)=>{ if(x.prio<lo){ lo=x.prio; k=i; } }); this.q.splice(k<0?0:k,1); }
+  if(this.audio()&&!item.p){ item.p=window.SSVoice.synth(item.text,this.o); item.p.catch(()=>{}); }
   this._emit(); this._next(); return true;
 };
 Voice.prototype._pick=function(){
@@ -232,6 +236,7 @@ Voice.prototype._pick=function(){
 };
 Voice.prototype._next=function(){
   if(this.busy||this.paused||!this.q.length) return;
+  if(this.audio()||this.q[0].p) return this._nextAudio();
   const it=this.q.shift(), u=new SpeechSynthesisUtterance(it.text), v=this._pick();
   if(v){ u.voice=v; u.lang=v.lang; } else u.lang="ru-RU";
   u.rate=+this.o.rate||1; u.pitch=+this.o.pitch||1; u.volume=Math.max(0,Math.min(1,+this.o.vol));
@@ -242,9 +247,19 @@ Voice.prototype._next=function(){
   this._wd=setTimeout(done,Math.min(30000,2500+it.text.length*120/(+this.o.rate||1)));
   try{ speechSynthesis.speak(u); }catch(e){ done(); }
 };
-Voice.prototype.skip=function(){ try{ speechSynthesis.cancel(); }catch(e){} const it=this.cur; this.cur=null; this.busy=false; clearTimeout(this._wd); this._emit(); setTimeout(()=>this._next(),80); return it; };
+Voice.prototype._nextAudio=function(){
+  const it=this.q.shift(); this.busy=true; this.cur=it; this._emit();
+  const SV=window.SSVoice, done=()=>{ if(this.cur!==it) return; this.busy=false; this.cur=null; this._emit(); setTimeout(()=>this._next(),90); };
+  const p=it.p||(SV?SV.synth(it.text,this.o):Promise.reject());
+  p.then(b=>{ if(this.cur!==it) return; return SV.play(b,{vol:this.o.vol,playRate:this.o.engine==="server"?this.o.rate:1,sink:this.o.sink}); })
+   .catch(()=>{ // neural/server failed: say it with the browser voice so no thanks is lost
+     if(this.cur!==it||!Voice.supported()) return;
+     return new Promise(r=>{ try{ const u=new SpeechSynthesisUtterance(it.text), v=this._pick(); if(v){ u.voice=v; u.lang=v.lang; } u.rate=+this.o.rate||1; u.volume=Math.max(0,Math.min(1,+this.o.vol)); u.onend=r; u.onerror=r; setTimeout(r,Math.min(30000,2500+it.text.length*120)); speechSynthesis.speak(u); }catch(e){ r(); } });
+   }).then(done,done);
+};
+Voice.prototype.skip=function(){ try{ speechSynthesis.cancel(); }catch(e){} try{ window.SSVoice&&window.SSVoice.stop(); }catch(e){} const it=this.cur; this.cur=null; this.busy=false; clearTimeout(this._wd); this._emit(); setTimeout(()=>this._next(),80); return it; };
 Voice.prototype.clear=function(){ this.q=[]; this.skip(); };
-Voice.prototype.pause=function(p){ this.paused=p===undefined?!this.paused:!!p; if(this.paused){ try{ speechSynthesis.cancel(); }catch(e){} if(this.cur){ this.q.unshift(this.cur); } this.cur=null; this.busy=false; clearTimeout(this._wd); } this._emit(); this._next(); };
+Voice.prototype.pause=function(p){ this.paused=p===undefined?!this.paused:!!p; if(this.paused){ try{ speechSynthesis.cancel(); }catch(e){} try{ window.SSVoice&&window.SSVoice.stop(); }catch(e){} if(this.cur){ this.q.unshift(this.cur); } this.cur=null; this.busy=false; clearTimeout(this._wd); } this._emit(); this._next(); };
 Voice.prototype._emit=function(){ try{ this.onchange&&this.onchange(this); }catch(e){} };
 
 // text helpers for speech: links → «ссылка», emoji out, «ааааа» → «ааа», CAPS → normal
