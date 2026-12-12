@@ -172,7 +172,7 @@ function spam(id,text){
   return !!(l&&l.t===t&&now-l.at<8000);
 }
 const streak=new Map(); let tapFn=null;
-function tap(e){ if(tapFn) try{ tapFn(e); }catch(_){} }
+function tap(e){ if(tapFn) try{ tapFn(e); }catch(_){} try{ window.dispatchEvent(new CustomEvent("ss:tap",{detail:e})); }catch(_){} } // ss:tap feeds fxpack.js (stream animations)
 function apply(msg){
   if(!msg||typeof msg!=="object") return msg;
   try{
@@ -184,6 +184,7 @@ function apply(msg){
       if(msg.type==="like"){ if(r.blocked) return null; tap({type:"like",u,n:+msg.likes||1}); }
       if(msg.type==="gift"&&msg.gift){ const n=Math.max(1,+msg.gift.count||1); tap({type:"gift",u,coins:(+msg.gift.coins||1)*n,count:n,gift:String(msg.gift.name||"")}); }
       if(msg.type==="follow") tap({type:"follow",u});
+      if(msg.type==="share"||msg.type==="join") tap({type:msg.type,u});
       return msg;
     }
     const ev=String(msg.event||msg.type||"").toLowerCase(), d=msg.data||msg, uu=d.user||{};
@@ -194,6 +195,8 @@ function apply(msg){
     if(ev==="chat"||ev==="comment"){ if(r.blocked||spam(id,d.comment)) return null; d.comment=alias(filterText(d.comment).text); tap({type:"chat",u,text:d.comment}); }
     if(ev==="like"){ if(r.blocked) return null; tap({type:"like",u,n:Math.min(500,+d.likeCount||1)}); }
     if(ev==="follow") tap({type:"follow",u});
+    if(ev==="share") tap({type:"share",u});
+    if(ev==="member"||ev==="join") tap({type:"join",u});
     if(ev==="gift"){ let n=+d.repeatCount||1;
       if(+d.giftType===1){ const k=id+"|"+(d.giftId||d.giftName), prev=streak.get(k)||0; n=(prev>0&&n>=prev)?n-prev:n; if(d.repeatEnd) streak.delete(k); else streak.set(k,+d.repeatCount||1); }
       if(n>0) tap({type:"gift",u,coins:(+d.diamondCount||1)*n,count:n,gift:String(d.giftName||"")}); }
