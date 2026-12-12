@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>StreamStorm · окно эфира</title>
+<style>
+html,body{margin:0;height:100%;background:#000;overflow:hidden}
+iframe{position:fixed;inset:0;width:100%;height:100%;border:0;display:block;background:#000}
+#tag{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:2;pointer-events:none;font:800 15px/1.2 Manrope,system-ui,sans-serif;color:#0a0718;background:var(--c,#22d3ee);padding:8px 14px;border-radius:999px;box-shadow:0 8px 24px -6px rgba(0,0,0,.7);white-space:nowrap;transition:opacity .6s}
+#tag.off{opacity:0}
+#err{position:fixed;inset:0;display:none;place-items:center;text-align:center;padding:24px;color:#e6defc;font:600 16px/1.5 system-ui,sans-serif;background:#0a0718}
+</style>
+</head>
+<body>
+<div id="tag"></div>
+<div id="err">Ссылка окна неверная. Откройте окно заново из лаунчера StreamStorm, карточка «Мультиэфир».</div>
+<script>
+/* Окно одного эфира для «Мультиэфира» лаунчера: игра на весь экран + заголовок «StreamStorm №N · @ник · Игра»,
+   чтобы в TikTok LIVE Studio / OBS «Захват окна» было видно, какое окно для какого аккаунта.
+   Параметры: n = номер окна, t = подпись, c = цвет метки, g = ссылка игры (только с этого сайта). */
+(function(){
+  "use strict";
+  var q=new URLSearchParams(location.search);
+  var n=Math.max(1,Math.min(10,parseInt(q.get("n"),10)||1));
+  var t=String(q.get("t")||"").slice(0,80);
+  var c=/^#[0-9a-f]{3,8}$/i.test(q.get("c")||"")?q.get("c"):"#22d3ee";
+  var g=q.get("g")||"", ok=false;
+  try{ var u=new URL(g, location.href); ok=(u.protocol==="https:"||u.protocol==="http:")&&(u.origin===location.origin||u.origin==="https://streamstorm.fun")&&/\/games\//.test(u.pathname); g=u.href; }catch(e){}
+  document.title="StreamStorm №"+n+(t?" · "+t:"");
+  var tag=document.getElementById("tag");
+  tag.style.setProperty("--c",c); tag.textContent="№"+n+(t?" · "+t:"");
+  setTimeout(function(){tag.className="off"},4500);
+  if(!ok){ document.getElementById("err").style.display="grid"; return; }
+  var f=document.createElement("iframe");
+  f.src=g; f.title="Игра, окно №"+n; f.allow="autoplay; fullscreen; clipboard-write";
+  f.onload=function(){ try{f.focus()}catch(e){} };
+  document.body.appendChild(f);
+  // клик по окну возвращает фокус игре (горячие клавиши игры), двойной клик: полный экран
+  addEventListener("focus",function(){ try{f.focus()}catch(e){} });
+  addEventListener("dblclick",function(){ var d=document; if(d.fullscreenElement) d.exitFullscreen(); else if(d.documentElement.requestFullscreen) d.documentElement.requestFullscreen().catch(function(){}); });
+})();
+</script>
+</body>
+</html>

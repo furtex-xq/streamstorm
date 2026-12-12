@@ -1243,7 +1243,7 @@ window.MagmaFX=MagmaFX; window.StormFX=MagmaFX;
 })();
 
 </script>
-<!--ss-tools-v1--><script src="../games/_tools/streamtools.js"></script><script src="../games/_tools/phrases.js"></script><script src="../games/_tools/voicepack.js"></script><script src="tools.js"></script>
+<!--ss-tools-v1--><script src="../games/_tools/streamtools.js"></script><script src="../games/_tools/phrases.js"></script><script src="../games/_tools/voicepack.js"></script><script src="tools.js"></script><script src="multi.js"></script>
 <script>
 // ---------- data ----------
 const GIFTS=[
@@ -1700,7 +1700,9 @@ function renderMain(){
       <li>Вставьте ссылку и растяните источник на весь экран.</li>
       <li>Если игра не реагирует на подарки, проверьте, что TikFinity запущен.</li></ol>`}
     <p class="hint">Ссылка хранит все ваши настройки. Поменяли подарки, скопируйте ссылку заново.</p>
-  </section>`;
+  </section>
+
+  ${window.SSMulti?SSMulti.ui(window.SSLaunch?6:5):""}`;
   bindMain(g,c);applyBan();
   loadPreview(g,c);
   if(renderMain.last!==g.id){renderMain.last=g.id;checkLicense(g)}
@@ -1800,6 +1802,7 @@ function bindMain(g,c){
   $("#reset").onclick=()=>{try{localStorage.removeItem("ml:cfg2:"+g.id)}catch(e){};renderMain();renderTestBtns();toast("Настройки сброшены")};
   bindExtra(g,c,upd);
   if(window.SSLaunch) SSLaunch.bind(g,()=>{$("#url").textContent=overlayURL(g,c);loadPreview(g,c,700)});
+  if(window.SSMulti) SSMulti.bind();
   $("#copy").onclick=()=>{const t=$("#url").textContent;
     const ok=()=>{toast("Ссылка скопирована. Вставьте её в OBS");const b=$("#copy");b.classList.add("done");b.textContent="✓ Скопировано";const u=$("#url");u.classList.remove("flash");void u.offsetWidth;u.classList.add("flash");setTimeout(()=>{if(b.isConnected){b.classList.remove("done");b.textContent="Скопировать ссылку"}},1800)};
     const fb=()=>{const r=document.createRange();r.selectNodeContents($("#url"));const s=getSelection();s.removeAllRanges();s.addRange(r);toast("Выделил ссылку, нажмите Ctrl+C")};
