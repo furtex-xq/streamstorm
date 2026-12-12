@@ -1,0 +1,14 @@
+{
+  "name": "streamstorm-bridge",
+  "version": "1.0.0",
+  "private": true,
+  "description": "StreamStorm Мост: события из нескольких TikTok LIVE одновременно для окон игр",
+  "type": "module",
+  "main": "ssbridge.mjs",
+  "scripts": { "start": "node ssbridge.mjs" },
+  "engines": { "node": ">=20" },
+  "dependencies": {
+    "tiktok-live-connector": "^2.6.0",
+    "ws": "^8.18.0"
+  }
+}
