@@ -436,6 +436,11 @@ const CONFIG = {
   shieldSeconds: 8,       // 💎 10+: щит команды, сек (+1 с за каждые 10 монет, до 20)
   bossSeconds: 20,        // 🚀 100+: БОСС живёт, сек
   likesPerBall: 40,       // лайков = 1 шарик
+  cellSize: 14,           // размер клетки поля, px (меньше = больше клеток; было 22)
+  teamGifts: ["Rose","TikTok","GG","Ice Cream Cone"],   // свой подарок у каждой команды (1-я, 2-я, 3-я, 4-я), название как в TikTok
+  teamGiftBalls: [10,10,10,10],  // сколько шаров даёт подарок команды (+10, +100 …)
+  lockTeam: true,         // выбрал команду — сменить нельзя до конца эфира
+  showNames: true,        // ник дарителя над каждым шариком
   safe: {top: 150, right: 110},
 };
 if(window.SS_APPLY) SS_APPLY(CONFIG);
@@ -683,25 +688,48 @@ function panel(x,y,w,h,r,edge){ ctx.fillStyle="rgba(10,7,24,.78)"; rr(x,y,w,h,r)
 
 if(Q.get("teams")) CONFIG.teams=Q.get("teams").toUpperCase().split(",").map(s=>s.trim()).filter(c=>COUNTRIES[c]).slice(0,4);
 CONFIG.teams=[...new Set(CONFIG.teams)].filter(c=>COUNTRIES[c]); while(CONFIG.teams.length<2) CONFIG.teams.push(["RED","BLU","GRN","YEL"].find(c=>!CONFIG.teams.includes(c)));
-const CS=22, FX0=52, FY0=394, COLS=Math.floor((PW-4-FX0)/CS), ROWS=Math.floor((1088-FY0)/CS), GX=FX0+Math.floor((PW-4-FX0-COLS*CS)/2), GY=FY0;
+const CS=clamp(Math.round(+CONFIG.cellSize||14),8,30), FX0=52, FY0=406, COLS=Math.floor((PW-4-FX0)/CS), ROWS=Math.floor((1088-FY0)/CS), GX=FX0+Math.floor((PW-4-FX0-COLS*CS)/2), GY=FY0;
+let memberU=new Map(), lockNote=new Map(), giftTeam=new Map();
 let cells=new Int8Array(COLS*ROWS), teams=[], balls=[], members=new Map(), fans=new Map(), vballs=new Map(), phase="play", phaseT=CONFIG.roundSeconds, roundN=0, winner=null, gridDirty=true, carry=new Map();
 const gridC=document.createElement("canvas"); gridC.width=COLS; gridC.height=ROWS; const gk=gridC.getContext("2d"); const gImg=gk.createImageData(COLS,ROWS);
 const hex2=(h)=>{ h=h.replace("#",""); if(h.length===3) h=h.split("").map(x=>x+x).join(""); return [parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)]; };
 const mix=(a,b,t)=>[Math.round(a[0]+(b[0]-a[0])*t),Math.round(a[1]+(b[1]-a[1])*t),Math.round(a[2]+(b[2]-a[2])*t)];
+/* свой подарок у каждой команды: картинки TikTok (URL с CDN TikTok), русские подписи */
+const GIFT_PICS={"rose":["Роза","https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/eba3a9bb85c33e017f3648eaf88d7189~tplv-obj.webp"],
+  "tiktok":["TikTok","https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/802a21ae29f9fae5abe3693de9f874bd~tplv-obj.webp"],
+  "gg":["GG","https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/3f02fa9594bd1495ff4e8aa5ae265eef~tplv-obj.webp"],
+  "ice cream cone":["Мороженое","https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/968820bc85e274713c795a6aef3f7c67~tplv-obj.webp"],
+  "heart me":["Heart Me","https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/d56945782445b0b8c8658ed44f894c7b~tplv-resize:258:258.webp"],
+  "finger heart":["Сердечко","https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/a4c4dc437fd3a6632aba149769491f49.png~tplv-obj.webp"],
+  "perfume":["Духи","https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/20b8f61246c7b6032777bb81bf4ee055~tplv-obj.webp"],
+  "doughnut":["Пончик","https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/4e7ad6bdf0a1d860c538f38026d4e812~tplv-obj.webp"]};
+const GIFT_ALIAS={"роза":"rose","мороженое":"ice cream cone","пончик":"doughnut","сердечко":"finger heart","духи":"perfume"};
+const gkey=s=>{ s=String(s||"").trim().toLowerCase().replace(/\s+/g," "); return GIFT_ALIAS[s]||s; };
+function teamGiftOf(i){ const n=String((CONFIG.teamGifts||[])[i]||"").trim(); if(!n) return null; const k=gkey(n), P=GIFT_PICS[k];
+  let url=P&&P[1]; try{ if(!url&&window.SSGifts) url=SSGifts.get(n); }catch(e){}
+  return {key:k,name:P?P[0]:n,url,balls:Math.max(1,Math.round(+(CONFIG.teamGiftBalls||[])[i]||10))}; }
+function teamByGift(name,giftId){ const mp=mapped(giftId); if(mp&&/^team[1-4]$/.test(mp.action)){ const t=teams[+mp.action.slice(4)-1]; if(t) return {t,balls:mp.power||teamGiftOf(t.i)?.balls||10}; }
+  const k=gkey(name); if(!k) return null; for(const t of teams){ const g=teamGiftOf(t.i); if(g&&g.key===k) return {t,balls:g.balls}; } return null; }
+function giftPic(g){ if(!g||!g.url||!window.SSGifts) return null; const im=SSGifts.img(g.url); return SSGifts.ok(im)?im:null; }
+/* очередь шаров команды: каждый шар помнит, кто его подарил */
+function enqueue(t,u,n){ n=Math.max(0,Math.floor(n)); if(!n) return; const q=t.qd, last=q[q.length-1]; if(last&&last.u===u) last.n+=n; else q.push({u,n}); t.queue+=n; }
+function dequeue(t){ const q=t.qd; while(q.length&&q[0].n<=0) q.shift(); if(!q.length){ t.queue=0; return undefined; } q[0].n--; t.queue--; const u=q[0].u; if(q[0].n<=0) q.shift(); return u; }
 function regionOf(n,x,y){ // начальные области: 2 — половины, 3 — трети, 4 — четверти
   if(n===2) return x<COLS/2?0:1; if(n===3) return Math.min(2,Math.floor(x/(COLS/3))); return (y<ROWS/2?0:2)+(x<COLS/2?0:1); }
 function newRound(){ roundN++; const n=CONFIG.teams.length;
-  teams=CONFIG.teams.map((code,i)=>{ const C=COUNTRIES[code]; const base=hex2(C.c); return {i,code,name:C.n,color:C.c,rgb:mix(base,[255,255,255],.18),rgbS:mix(base,[255,255,255],.55),rgbD:mix(base,[0,0,0],.25),cells:0,shield:0,boss:0,queue:0,alive:true,bx:0,by:0,players:0}; });
+  teams=CONFIG.teams.map((code,i)=>{ const C=COUNTRIES[code]; const base=hex2(C.c); return {i,code,name:C.n,color:C.c,rgb:mix(base,[255,255,255],.18),rgbS:mix(base,[255,255,255],.55),rgbD:mix(base,[0,0,0],.25),cells:0,shield:0,boss:0,queue:0,qd:[],alive:true,bx:0,by:0,players:0}; });
   for(let y=0;y<ROWS;y++) for(let x=0;x<COLS;x++) cells[y*COLS+x]=regionOf(n,x,y);
   teams.forEach(t=>{ let sx=0,sy=0,c=0; for(let y=0;y<ROWS;y++) for(let x=0;x<COLS;x++) if(cells[y*COLS+x]===t.i){ sx+=x; sy+=y; c++; } t.cx=Math.round(sx/c); t.cy=Math.round(sy/c); t.bx=GX+(t.cx+.5)*CS; t.by=GY+(t.cy+.5)*CS; });
-  balls=[]; vballs=new Map(); fans=new Map(); members=new Map(); phase="play"; phaseT=CONFIG.roundSeconds; winner=null; gridDirty=true;
-  teams.forEach(t=>{ for(let k=0;k<2;k++) addBall(t,null,Infinity,false); const c=carry.get(t.code)||0; if(c>0){ t.queue+=c; carry.delete(t.code); } });
+  balls=[]; vballs=new Map(); fans=new Map(); if(!CONFIG.lockTeam){ members=new Map(); memberU=new Map(); } phase="play"; phaseT=CONFIG.roundSeconds; winner=null; gridDirty=true;
+  teams.forEach(t=>{ for(let k=0;k<2;k++) addBall(t,null,Infinity,false); const c=carry.get(t.code); if(c){ for(const e of c) enqueue(t,e.u,e.n); carry.delete(t.code); } });
+  // закреплённые игроки возвращаются на поле своей командой
+  for(const [id,i] of members){ const t=teams[i], u=memberU.get(id); if(t&&u){ t.players++; joinBall(u,t); } }
   showBanner("🎨 ШАРИКИ-МАЛЯРЫ",`Раунд ${roundN}: напиши номер команды 1–${teams.length}`,"#22d3ee"); replayGifts(); }
 const cellAt=(px,py)=>{ const x=Math.floor((px-GX)/CS), y=Math.floor((py-GY)/CS); return (x<0||y<0||x>=COLS||y>=ROWS)?-1:y*COLS+x; };
 function addBall(t,u,life,boss){ if(!t.alive) return null; const a=Math.random()*TAU, sp=CONFIG.ballSpeed*(boss?.85:1);
   // старт в своей клетке рядом с базой
-  let px=t.bx, py=t.by; for(let k=0;k<30;k++){ const x=t.bx+(Math.random()-.5)*CS*8, y=t.by+(Math.random()-.5)*CS*8, c=cellAt(x,y); if(c>=0&&cells[c]===t.i){ px=x; py=y; break; } }
-  const b={t:t.i,u,x:px,y:py,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,r:boss?30:u?14:10,life,boss}; balls.push(b); return b; }
+  let px=t.bx, py=t.by; for(let k=0;k<30;k++){ const x=t.bx+(Math.random()-.5)*180, y=t.by+(Math.random()-.5)*180, c=cellAt(x,y); if(c>=0&&cells[c]===t.i){ px=x; py=y; break; } }
+  const b={t:t.i,u,x:px,y:py,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,r:boss?30:u?(life===Infinity?13:10):8,life,boss}; balls.push(b); return b; }
 function teamBalls(t){ let n=0; for(const b of balls) if(b.t===t.i&&!b.boss) n++; return n; }
 function capture(ci,b){ const prev=cells[ci]; if(prev===b.t) return false; const tp=prev>=0?teams[prev]:null; if(tp&&tp.shield>0) return "blocked";
   cells[ci]=b.t; gridDirty=true; if(b.u) credit(fans,b.u,1,{t:b.t}); return true; }
@@ -715,43 +743,55 @@ function moveBall(b,h){ const t=teams[b.t];
   else { const ci=cellAt(b.x,ey); if(ci>=0&&cells[ci]!==b.t){ const r=capture(ci,b); if(b.boss&&r===true) paintRound(b); b.vy=-b.vy; b.y+=b.vy*h; } }
   // застрял в чужой краске (после перекраски) — отталкивается к своей базе
   const ci=cellAt(b.x,b.y); if(ci>=0&&cells[ci]!==b.t){ const r=capture(ci,b); if(r==="blocked"){ const dx=t.bx-b.x, dy=t.by-b.y, d=Math.hypot(dx,dy)||1; b.x+=dx/d*2; b.y+=dy/d*2; } } }
-function paintRound(b){ const R=3, cx=Math.floor((b.x-GX)/CS), cy=Math.floor((b.y-GY)/CS); for(let y=cy-R;y<=cy+R;y++) for(let x=cx-R;x<=cx+R;x++){ if(x<0||y<0||x>=COLS||y>=ROWS||(x-cx)**2+(y-cy)**2>R*R+1) continue; const ci=y*COLS+x; capture(ci,b); } }
+function paintRound(b){ const R=Math.round(66/CS), cx=Math.floor((b.x-GX)/CS), cy=Math.floor((b.y-GY)/CS); for(let y=cy-R;y<=cy+R;y++) for(let x=cx-R;x<=cx+R;x++){ if(x<0||y<0||x>=COLS||y>=ROWS||(x-cx)**2+(y-cy)**2>R*R+1) continue; const ci=y*COLS+x; capture(ci,b); } }
 /* ---------- команды и вход ---------- */
 function findTeam(text){ const ex=text.trim(); if(/^[1-4]$/.test(ex)&&teams[+ex-1]) return teams[+ex-1];
   const tx=" "+text.toLowerCase().replace(/[!?.,;:()"'«»]/g," ")+" "; for(const t of teams){ if(text.includes(flagEmoji(t.code))&&t.code.length===2) return t; for(const al of COUNTRIES[t.code].a) if(al.length>1&&tx.includes(" "+al+" ")) return t; } return null; }
-function teamOf(u){ let i=members.get(u.id); if(i!=null&&teams[i]) return teams[i];
+function setMember(u,t){ members.set(u.id,t.i); memberU.set(u.id,u); t.players++; }
+function teamOf(u){ let i=members.get(u.id); if(i!=null&&teams[i]){ memberU.set(u.id,u); return teams[i]; }
   const alive=teams.filter(t=>t.alive); const pool=alive.length?alive:teams; const t=pool.reduce((a,b)=>(b.cells<a.cells)?b:a);
-  members.set(u.id,t.i); t.players++; addFeed(`${u.name} → ${t.name} (номер ${t.i+1}, сменить — напиши другой)`,t.color); return t; }
+  setMember(u,t); addFeed(`${u.name} → ${t.name} (команда ${t.i+1}${CONFIG.lockTeam?", навсегда":""})`,t.color); return t; }
 function joinBall(u,t){ if(phase!=="play"||!t.alive) return; const old=vballs.get(u.id); if(old&&balls.includes(old)){ if(old.t===t.i) return; balls.splice(balls.indexOf(old),1); }
   let vb=0; for(const b of balls) if(b.t===t.i&&b.u&&b.life===Infinity) vb++; if(vb>=25) return; const b=addBall(t,u,Infinity,false); if(b) vballs.set(u.id,b); }
-function onComment(u,text){ const t=findTeam(text); if(!t) return; const prev=members.get(u.id);
-  if(prev!==t.i){ if(prev!=null&&teams[prev]) teams[prev].players=Math.max(0,teams[prev].players-1); members.set(u.id,t.i); t.players++; addFeed(`${u.name} → ${t.name}`,t.color); }
+function onComment(u,text){ let t=findTeam(text); if(!t) return; const prev=members.get(u.id);
+  if(prev!=null&&prev!==t.i&&teams[prev]&&CONFIG.lockTeam){ // команду уже выбрал — сменить нельзя
+    const now=performance.now(); if(now-(lockNote.get(u.id)||0)>15000){ lockNote.set(u.id,now); addFeed(`🔒 ${u.name} уже за ${teams[prev].name} — команду не сменить`,teams[prev].color); }
+    t=teams[prev]; memberU.set(u.id,u); joinBall(u,t); return; }
+  if(prev!==t.i){ if(prev!=null&&teams[prev]) teams[prev].players=Math.max(0,teams[prev].players-1); setMember(u,t); addFeed(`${u.name} → ${t.name}${CONFIG.lockTeam?" 🔒":""}`,t.color); }
+  else memberU.set(u.id,u);
   joinBall(u,t); }
-function revive(t,u){ t.alive=true; for(let y=t.cy-2;y<=t.cy+2;y++) for(let x=t.cx-2;x<=t.cx+2;x++) if(x>=0&&y>=0&&x<COLS&&y<ROWS) cells[y*COLS+x]=t.i; gridDirty=true; t.shield=Math.max(t.shield,4);
+function revive(t,u){ t.alive=true; const RV=Math.round(48/CS); for(let y=t.cy-RV;y<=t.cy+RV;y++) for(let x=t.cx-RV;x<=t.cx+RV;x++) if(x>=0&&y>=0&&x<COLS&&y<ROWS) cells[y*COLS+x]=t.i; gridDirty=true; t.shield=Math.max(t.shield,4);
   addBall(t,null,Infinity,false); addBall(t,null,Infinity,false); showBanner(`💫 ${t.name} ВЕРНУЛИСЬ!`,`${u.name} дал краску на базу`,t.color); }
 function onGift(u,unit,count,name,giftId){ if(phase!=="play"){ holdGift([u,unit,count,name,giftId]); return; }
+  const TG=teamByGift(name,giftId);
+  if(TG){ // свой подарок команды: шары с ником дарителя летят именно этой команде
+    const t=TG.t, n=TG.balls*count; if(!members.has(u.id)){ setMember(u,t); addFeed(`${u.name} → ${t.name}${CONFIG.lockTeam?" 🔒":""}`,t.color); } else memberU.set(u.id,u);
+    giftTeam.set(u.id,{t:t.i,until:performance.now()+4000}); credit(fans,u,unit*count,{t:t.i});
+    if(!t.alive) revive(t,u); if(members.get(u.id)===t.i&&!vballs.has(u.id)) joinBall(u,t);
+    enqueue(t,u,n); addFeed(`${u.name}: ${name} → +${n} шаров ${t.name}`,t.color); return; }
   const T=tierOf(unit,giftId,{ball:"small",shield:"mid",boss:"big"}); if(T.tier==="none") return; const coins=T.unit*count, t=teamOf(u); credit(fans,u,coins,{t:t.i});
-  if(!t.alive){ if(T.tier==="small"){ t.queue+=coins*CONFIG.ballsPerCoin; addFeed(`💾 ${u.name}: ${t.name} — шары ждут возвращения (нужен 💎 10+)`,"#cbd5e1"); return; } revive(t,u); }
+  if(!t.alive){ if(T.tier==="small"){ enqueue(t,u,coins*CONFIG.ballsPerCoin); addFeed(`💾 ${u.name}: ${t.name} — шары ждут возвращения (нужен 💎 10+)`,"#cbd5e1"); return; } revive(t,u); }
   if(!vballs.has(u.id)) joinBall(u,t);
-  if(T.tier==="small"){ t.queue+=coins*CONFIG.ballsPerCoin; if(coins>=3) addFeed(`🌹 ${u.name}: +${coins*CONFIG.ballsPerCoin} шаров → ${t.name}`,t.color); }
-  else if(T.tier==="mid"){ const s=Math.min(20,CONFIG.shieldSeconds+Math.floor(coins/10)-1); t.shield=Math.max(t.shield,s); t.queue+=Math.floor(coins/5); gridDirty=true;
+  if(T.tier==="small"){ enqueue(t,u,coins*CONFIG.ballsPerCoin); if(coins>=3) addFeed(`🌹 ${u.name}: +${coins*CONFIG.ballsPerCoin} шаров → ${t.name}`,t.color); }
+  else if(T.tier==="mid"){ const s=Math.min(20,CONFIG.shieldSeconds+Math.floor(coins/10)-1); t.shield=Math.max(t.shield,s); enqueue(t,u,coins/5); gridDirty=true;
     showBanner(`🛡 ЩИТ: ${t.name}`,`${u.name} · ${name}: краску не стереть ${s} с`,t.color); }
-  else { const b=addBall(t,u,CONFIG.bossSeconds,true); if(b){ b.life=CONFIG.bossSeconds+Math.min(20,Math.floor(coins/100)*5-5); } t.queue+=Math.floor(coins/5); shake=.5; flash=.5;
+  else { const b=addBall(t,u,CONFIG.bossSeconds,true); if(b){ b.life=CONFIG.bossSeconds+Math.min(20,Math.floor(coins/100)*5-5); } enqueue(t,u,coins/5); shake=.5; flash=.5;
     showBanner(`👑 БОСС: ${u.name}`,`${name}: огромный шар ${t.name} красит кругом`,t.color); } }
-function onLike(u,n){ if(phase!=="play") return; const p=likePoints(u,n,CONFIG.likesPerBall); if(!p) return; const t=teamOf(u); if(!t.alive) return; for(let i=0;i<Math.min(p,3);i++) addBall(t,null,20,false); }
-function onFollow(u){ if(phase!=="play") return; const t=teamOf(u); if(t.alive) t.queue+=3; }
+function onLike(u,n){ if(phase!=="play") return; const p=likePoints(u,n,CONFIG.likesPerBall); if(!p) return; const t=teamOf(u); if(!t.alive) return; for(let i=0;i<Math.min(p,3);i++) addBall(t,u,20,false); }
+function onFollow(u){ if(phase!=="play") return; const t=teamOf(u); if(t.alive) enqueue(t,u,3); }
 function countCells(){ teams.forEach(t=>t.cells=0); for(let i=0;i<cells.length;i++){ const o=cells[i]; if(o>=0) teams[o].cells++; } }
 let spawnT=0;
 function gameUpdate(dt){ phaseT-=dt;
   if(phase==="play"){
     for(const t of teams){ const was=t.shield>0; t.shield=Math.max(0,t.shield-dt); if(was&&t.shield<=0) gridDirty=true; }
-    spawnT+=dt; if(spawnT>.12){ spawnT=0; for(const t of teams){ if(t.alive&&t.queue>0&&teamBalls(t)<CONFIG.maxBallsPerTeam){ t.queue--; addBall(t,null,CONFIG.giftBallLife,false); } } }
+    spawnT+=dt; if(spawnT>.12){ spawnT=0; for(const t of teams){ if(t.alive&&t.queue>0&&teamBalls(t)<CONFIG.maxBallsPerTeam){ const du=dequeue(t); addBall(t,du||null,CONFIG.giftBallLife,false); } } }
     const sub=Math.ceil(CONFIG.ballSpeed*dt/6), h=dt/sub; for(let s=0;s<sub;s++) for(const b of balls) moveBall(b,h);
     for(const b of balls) b.life-=dt; balls=balls.filter(b=>b.life>0&&teams[b.t].alive);
+    teams.forEach(t=>t.moving=0); for(const b of balls) teams[b.t].moving++;
     countCells(); for(const t of teams) if(t.alive&&t.cells===0){ t.alive=false; balls=balls.filter(b=>b.t!==t.i); showBanner(`💥 ${t.name}: поле закрашено`,"10+ монет вернёт команду на поле",t.color); burst(t.bx,t.by,t.color,40); }
     const alive=teams.filter(t=>t.alive);
     if(phaseT<=0||alive.length<=1){ winner=teams.reduce((a,b)=>b.cells>a.cells?b:a); phase="end"; phaseT=CONFIG.endSeconds; shake=.8; burst(CX,640,winner.color,120); winner.wins=winsAdd("paintballs_wins",winner.name);
-      teams.forEach(t=>{ if(t.queue>0) carry.set(t.code,(carry.get(t.code)||0)+t.queue); }); }
+      teams.forEach(t=>{ if(t.queue>0) carry.set(t.code,(carry.get(t.code)||[]).concat(t.qd.filter(e=>e.n>0))); t.qd=[]; t.queue=0; }); }
   } else if(phaseT<=0) newRound();
 }
 /* ---------- рисование ---------- */
@@ -763,34 +803,47 @@ function bakeBg(){ const c=document.createElement("canvas"); c.width=W; c.height
   return c; }
 let linesC=null;
 function bakeLines(){ const c=document.createElement("canvas"); c.width=COLS*CS; c.height=ROWS*CS; const k=c.getContext("2d");
-  k.strokeStyle="rgba(255,255,255,.22)"; k.lineWidth=1; for(let x=0;x<=COLS;x++){ k.beginPath(); k.moveTo(x*CS+.5,0); k.lineTo(x*CS+.5,ROWS*CS); k.stroke(); } for(let y=0;y<=ROWS;y++){ k.beginPath(); k.moveTo(0,y*CS+.5); k.lineTo(COLS*CS,y*CS+.5); k.stroke(); }
+  k.strokeStyle="rgba(255,255,255,.16)"; k.lineWidth=1; for(let x=0;x<=COLS;x++){ k.beginPath(); k.moveTo(x*CS+.5,0); k.lineTo(x*CS+.5,ROWS*CS); k.stroke(); } for(let y=0;y<=ROWS;y++){ k.beginPath(); k.moveTo(0,y*CS+.5); k.lineTo(COLS*CS,y*CS+.5); k.stroke(); }
   // объём клетки: светлая кромка сверху, тень снизу
-  for(let y=0;y<ROWS;y++) for(let x=0;x<COLS;x++){ k.fillStyle="rgba(255,255,255,.10)"; k.fillRect(x*CS+1,y*CS+1,CS-2,3); k.fillStyle="rgba(0,0,0,.10)"; k.fillRect(x*CS+1,y*CS+CS-4,CS-2,3); }
+  for(let y=0;y<ROWS;y++) for(let x=0;x<COLS;x++){ k.fillStyle="rgba(255,255,255,.10)"; k.fillRect(x*CS+1,y*CS+1,CS-2,2); k.fillStyle="rgba(0,0,0,.10)"; k.fillRect(x*CS+1,y*CS+CS-3,CS-2,2); }
   if(window.TEX) TEX.over(k,"paper",0,0,c.width,c.height,.5); return c; }
 function redrawGrid(){ const d=gImg.data; for(let i=0;i<cells.length;i++){ const o=cells[i]; const t=o>=0?teams[o]:null; const c=t?(t.shield>0?t.rgbS:t.rgb):[40,32,70]; d[i*4]=c[0]; d[i*4+1]=c[1]; d[i*4+2]=c[2]; d[i*4+3]=255; } gk.putImageData(gImg,0,0); gridDirty=false; }
+const _tags=new Map();
+function nameTag(name,col,big){ const key=name+"|"+col+"|"+(big?1:0); let c=_tags.get(key); if(c) return c;
+  const s=[...String(name)].slice(0,10).join(""), fs=big?16:13; const k0=document.createElement("canvas").getContext("2d"); k0.font=`800 ${fs}px ${FONT}`;
+  const w=Math.ceil(k0.measureText(s).width)+12, h=fs+8; c=document.createElement("canvas"); c.width=w; c.height=h; const k=c.getContext("2d");
+  k.fillStyle="rgba(10,7,24,.72)"; k.beginPath(); k.roundRect?k.roundRect(0,0,w,h,h/2):k.rect(0,0,w,h); k.fill(); k.fillStyle=col; k.fillRect(4,h-3,w-8,2);
+  k.font=`800 ${fs}px ${FONT}`; k.textAlign="center"; k.textBaseline="middle"; k.fillStyle="#fff"; k.fillText(s,w/2,h/2);
+  _tags.set(key,c); if(_tags.size>1500){ const it=_tags.keys(); for(let i=0;i<300;i++) _tags.delete(it.next().value); } return c; }
 function gameDraw(){ if(!bgC){ bgC=bakeBg(); linesC=bakeLines(); } ctx.drawImage(bgC,0,0);
   if(gridDirty) redrawGrid(); ctx.save(); ctx.imageSmoothingEnabled=false; ctx.drawImage(gridC,GX,GY,COLS*CS,ROWS*CS); ctx.restore(); ctx.drawImage(linesC,GX,GY);
   // щит — бегущий блик
   for(const t of teams) if(t.shield>0&&t.alive){ glow(t.bx,t.by,120+20*Math.sin(time*6),"#ffffff",.35); }
   // базы с номером
-  for(const t of teams){ if(!t.alive) continue; const x=t.bx, y=t.by; ctx.fillStyle="rgba(10,7,24,.82)"; rr(x-30,y-34,60,68,16); ctx.fill(); ctx.strokeStyle=t.color; ctx.lineWidth=3; ctx.stroke();
-    drawFlag(ctx,t.code,x-22,y-26,44,28,false); txt(String(t.i+1),x,y+18,26,"#fff"); if(t.shield>0) txt("🛡",x+30,y-30,26,"#fff","center",400,false); }
   // шары
   for(const b of balls){ const t=teams[b.t];
     if(b.boss){ glow(b.x,b.y,b.r*2.4,t.color,.9); if(b.u) drawAv(b.u,b.x,b.y,b.r,"#fbbf24"); else drawFlagBall(t.code,b.x,b.y,b.r); txt("👑",b.x,b.y-b.r-10,26,"#fff","center",400,false); }
-    else if(b.u){ drawAv(b.u,b.x,b.y,b.r,t.color); }
+    else if(b.u){ if(b.life<3) ctx.globalAlpha=Math.max(.2,b.life/3); drawAv(b.u,b.x,b.y,b.r,t.color); ctx.globalAlpha=1; }
     else { if(b.life<3) ctx.globalAlpha=Math.max(.2,b.life/3); drawFlagBall(t.code,b.x,b.y,b.r); ctx.globalAlpha=1; } }
-  if(balls.length<=70) for(const b of balls) if(b.u&&(b.boss||b.life===Infinity)) fit(b.u.name.slice(0,9),b.x,b.y-b.r-9,15,90,"#fff");
+  // ник того, кто подарил шарик (запечённые подписи — дёшево даже для сотен шаров)
+  if(CONFIG.showNames) for(const b of balls) if(b.u){ const L=nameTag(b.u.name,teams[b.t].color,b.boss||b.life===Infinity); if(b.life<3&&!b.boss) ctx.globalAlpha=Math.max(.2,b.life/3); ctx.drawImage(L,Math.round(b.x-L.width/2),Math.round(b.y-b.r-L.height+2)); ctx.globalAlpha=1; }
+  // база: флаг + сколько шаров команды сейчас движется по полю
+  for(const t of teams){ if(!t.alive) continue; const x=t.bx, y=t.by, n=t.moving||0, s=String(n), bw=Math.max(64,30+s.length*20);
+    ctx.fillStyle="rgba(10,7,24,.84)"; rr(x-bw/2,y-36,bw,74,16); ctx.fill(); ctx.strokeStyle=t.color; ctx.lineWidth=3; ctx.stroke();
+    drawFlag(ctx,t.code,x-22,y-30,44,26,false); txt(s,x,y+16,32,"#fff"); if(t.shield>0) txt("🛡",x+bw/2,y-32,26,"#fff","center",400,false); }
 }
 function gameHud(){
   drawHeader("🎨 ШАРИКИ-МАЛЯРЫ","#c4b5fd",phase==="play"?`Раунд ${roundN} · ⏱ ${fmt(phaseT)} · пиши номер 1–${teams.length}`:" ");
   const y=TOP+122, n=teams.length, w=(PW-40)/n, tot=COLS*ROWS;
   teams.forEach((t,i)=>{ const x=40+w*i; panel(x+4,y,w-8,82,16,t.alive?t.color+"cc":"rgba(100,116,139,.6)");
     ctx.fillStyle=t.color; rr(x+16,y+18,40,46,10); ctx.fill(); txt(String(i+1),x+36,y+42,30,"#fff");
-    txt(`${Math.round(t.cells/tot*100)}%`,x+64,y+34,32,t.alive?"#fff":"#64748b","left");
-    txt(`${t.players} игр. · 🎨${balls.filter(b=>b.t===t.i).length}${t.queue?"+"+t.queue:""}`,x+64,y+62,17,"#cbd5e1","left",700,false);
-    if(t.shield>0) txt("🛡"+Math.ceil(t.shield),x+w-36,y+22,18,"#fff","center",800,false);
+    fit(`${Math.round(t.cells/tot*100)}%`,x+64,y+32,32,w-64-58,t.alive?"#fff":"#64748b","left");
+    ctx.font=`700 16px ${FONT}`; ctx.textAlign="left"; ctx.fillStyle="#cbd5e1"; let l2=`${t.shield>0?"🛡"+Math.ceil(t.shield)+" · ":""}👤${t.players} · 🎨${t.moving||0}${t.queue?"+"+t.queue:""}`;
+    while(l2.length>4&&ctx.measureText(l2).width>w-64-14) l2=l2.slice(0,-1); ctx.fillText(l2,x+64,y+63);
+    const g=teamGiftOf(i); if(g){ const im=giftPic(g), gx=x+w-32; if(im) ctx.drawImage(im,gx-18,y+5,36,36); else txt("🎁",gx,y+23,26,"#fff","center",400,false); txt("+"+g.balls,gx,y+44,16,"#fde68a","center",900); }
     ctx.fillStyle=t.color; ctx.fillRect(x+16,y+76,(w-40)*t.cells/tot,4); });
+  // как выбрать команду: подсказка прямо над полем
+  if(phase==="play"){ const parts=teams.map((t,i)=>`${i+1} — ${t.name}`).join(" · "); fit(`💬 Напиши в чат: ${parts}${CONFIG.lockTeam?" · 🔒 один раз":""}`,CX,FY0-25,20,PW-60,"#e9d5ff"); }
   drawFeed(1250);
   if(phase==="play") drawBanner(700);
   if(phase==="end"&&winner){ dim(); fit("🏆 БОЛЬШЕ ВСЕХ ПОЛЯ",CX,460,66,PW-60,"#fbbf24"); drawFlag(ctx,winner.code,CX-170,520,340,216,false); fit(winner.name.toUpperCase(),CX,810,90,PW-80,winner.color);
@@ -801,7 +854,7 @@ function gameHud(){
 }
 let botN=0;
 function runBots(dt){ eachBot(dt,(u,r)=>{ if(!members.has(u.id)||r<.15){ onComment(u,String(1+Math.floor(Math.random()*teams.length))); return; }
-  if(r<.6) onLike(u,20+Math.floor(Math.random()*30)); else if(r<.93) onGift(u,1,1+Math.floor(Math.random()*3),"Роза"); else if(r<.99) onGift(u,Math.random()<.5?10:30,1,"Пончик"); else onGift(u,199,1,"Ракета"); }); }
+  if(r<.6) onLike(u,20+Math.floor(Math.random()*30)); else if(r<.8){ const i=members.get(u.id)??0, g=teamGiftOf(i); onGift(u,1,1,g?(CONFIG.teamGifts[i]):"Роза"); } else if(r<.93) onGift(u,1,1+Math.floor(Math.random()*3),"Heart Me"); else if(r<.99) onGift(u,Math.random()<.5?10:30,1,"Пончик"); else onGift(u,199,1,"Ракета"); }); }
 function act(a){ const u={id:"t_tester",name:"Тестер"};
   if(a[0]==="t") onComment(u,a.slice(1)); else if(a==="like") onLike(u,200);
   else if(a==="bots10"){ for(let i=0;i<10;i++){ botN++; onComment({id:"xb"+botN,name:"Зритель"+botN},String(1+botN%teams.length)); } }
@@ -813,7 +866,8 @@ window.__game={get balls(){return balls},get teams(){return teams},get cells(){r
 </script>
 <script id="stage">
 "use strict";
-window.STAGE={cards:"big", bigY:[330,330], cut:1100, cta:"НАПИШИ НОМЕР КОМАНДЫ 1–4!|твой шарик с аватаркой красит поле · 🌹 шар · 💎 щит · 🚀 босс", ticker:["🔢 напиши 1, 2, 3 или 4 — твой шарик выйдет на поле","🎨 шарик красит чужие клетки и отскакивает","🌹 1 монета = 1 шар-маляр","💎 10+ = щит: краску команды не стереть","🚀 100+ = БОСС: огромный шар красит кругом","❤️ 40 лайков = шарик","🏆 у кого больше поля — победа"], colors:["#ef4444","#3b82f6","#22c55e","#facc15"]};
+window.STAGE=(function(){ let tg=""; try{ tg=teams.map((t,i)=>{ const g=teamGiftOf(i); return g?`${g.name} +${g.balls} → ${i+1}`:""; }).filter(Boolean).join(" · "); }catch(e){}
+  return {cards:"big", bigY:[330,330], cut:1100, cta:"НАПИШИ НОМЕР КОМАНДЫ 1–4 · ВЫБОР ОДИН РАЗ!|"+(tg||"твой шарик с аватаркой красит поле · 🌹 шар · 💎 щит · 🚀 босс"), ticker:["🔢 напиши в чат только цифру: 1, 2, 3 или 4 — твой шарик выйдет на поле","🔒 команду выбираешь один раз, потом не сменить","🎁 у каждой команды свой подарок: "+(tg||"смотри на карточках сверху"),"🏷 на каждом шарике ник того, кто его подарил","🔢 цифра на базе — сколько шаров команды сейчас на поле","💎 10+ = щит: краску команды не стереть","🚀 100+ = БОСС: огромный шар красит кругом","❤️ 40 лайков = шарик","🏆 у кого больше поля — победа"], colors:["#ef4444","#3b82f6","#22c55e","#facc15"]}; })();
 /* ===================== СЦЕНА StreamStorm: безопасные зоны TikTok, крупный призыв, бегущая строка, живая арена =====================
    Игровой холст не копируется: его масштабирует и обрезает CSS (дёшево, на видеокарте).
    Кусок игры [SRC0..cut] показывается в кадре [F0..Y0]: шапка ниже панели TikTok, поле целиком выше чата. */
@@ -977,7 +1031,7 @@ window.STAGE={cards:"big", bigY:[330,330], cut:1100, cta:"НАПИШИ НОМЕ�
 </script>
 <script id="giftfx">
 "use strict";
-window.GIFT_FX_TARGET=id=>{ const i=members.get(id); const t=i!=null&&teams[i]; return t?{x:t.bx,y:t.by,color:t.color}:null; };
+window.GIFT_FX_TARGET=id=>{ const g=giftTeam.get(id); let i=(g&&g.until>performance.now())?g.t:members.get(id); const t=i!=null&&teams[i]; return t?{x:t.bx,y:t.by,color:t.color}:null; };
 /* ===================== ЭФФЕКТ ПОДАРКА: видно, кто подарил, что и куда это пошло ===================== */
 (function(){
   const base=document.getElementById("game"); if(!base) return;
