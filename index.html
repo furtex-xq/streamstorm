@@ -2096,11 +2096,13 @@ if(PAY.url&&PAY.anon){
   function showOrder(o){var n=byId(o.net);
     $p("pay-addr").textContent=n.a;$p("pay-addr-l").textContent="Адрес · "+n.t+" · сеть "+n.c;
     $p("pay-manual").hidden=!!n.auto;$p("pay-tx").value=o.tx||"";
-    if(n.stable){var tag=Math.max(0,+o.amount-(+o.usd));$p("pay-amt").textContent=n.auto?o.amount:(+o.usd).toFixed(2);$p("pay-amt-l").textContent="Сумма "+n.t.split(" ")[0]+(n.auto&&tag>0?" · цена $"+o.usd+" + метка "+tag.toFixed(3):"");
-      $p("pay-warn").innerHTML=n.auto?"⚠️ Сумма должна прийти <b>точно до тысячных</b>. Последние цифры — метка твоего платежа, по ней ключ приходит автоматически (это не комиссия). Если платишь с биржи, учти её комиссию. Только USDT в сети TRON.":"⚠️ Отправляй только в сети <b>"+n.c+"</b>. Перевод в другой сети потеряется."}
-    else{$p("pay-amt").textContent="$"+o.usd+" в "+n.t;$p("pay-amt-l").textContent="Сумма";
-      $p("pay-warn").innerHTML="⚠️ Отправь эквивалент <b>$"+o.usd+"</b> в "+n.t+" (сеть "+n.c+"). Можно чуть больше, чтобы покрыть колебание курса.";
-      fetch("https://api.coingecko.com/api/v3/simple/price?ids="+n.cg+"&vs_currencies=usd").then(function(r){return r.json()}).then(function(j){var px=j[n.cg]&&j[n.cg].usd;if(px){var v=(+o.usd/px*1.01);$p("pay-amt").textContent="≈ "+(v<1?v.toPrecision(4):v.toFixed(v<100?3:1))+" "+n.t}}).catch(function(){})}
+    /* exact amount with a payment tag to 5 decimals: price + 0.00001..0.00999 (set by create_order) */
+    var amt=(+o.amount||+o.usd),tag=Math.max(0,Math.round((amt-(+o.usd))*1e5)/1e5);
+    if(n.stable){$p("pay-amt").textContent=amt.toFixed(5);$p("pay-amt-l").textContent="Сумма "+n.t.split(" ")[0]+(tag>0?" · цена $"+o.usd+" + метка "+tag.toFixed(5):"");
+      $p("pay-warn").innerHTML="⚠️ Отправь <b>ровно "+amt.toFixed(5)+"</b>, все 5 знаков после точки. Последние цифры — метка твоего платежа, по ней мы узнаём именно твой перевод (это не комиссия)."+(n.auto?" Ключ приходит автоматически, только за USDT в сети TRON.":" Отправляй только в сети <b>"+n.c+"</b>, перевод в другой сети потеряется.")+" Если платишь с биржи, учти её комиссию: до кошелька должна дойти точная сумма. Если биржа не даёт ввести 5 знаков, плати из своего кошелька (например, Trust Wallet)."}
+    else{$p("pay-amt").textContent="$"+amt.toFixed(5)+" в "+n.t;$p("pay-amt-l").textContent="Сумма"+(tag>0?" · цена $"+o.usd+" + метка "+tag.toFixed(5):"");
+      $p("pay-warn").innerHTML="⚠️ Отправь эквивалент <b>$"+amt.toFixed(5)+"</b> в "+n.t+" (сеть "+n.c+"). Можно чуть больше, чтобы покрыть колебание курса.";
+      fetch("https://api.coingecko.com/api/v3/simple/price?ids="+n.cg+"&vs_currencies=usd").then(function(r){return r.json()}).then(function(j){var px=j[n.cg]&&j[n.cg].usd;if(px){var v=(amt/px*1.01);$p("pay-amt").textContent="≈ "+(v<1?v.toFixed(Math.min(8,Math.max(5,6-Math.floor(Math.log10(v))))):v.toFixed(5))+" "+n.t}}).catch(function(){})}
     $p("pay-wait-t").textContent=n.auto?"Ждём перевод… Обычно 1–3 минуты после отправки. Окно можно закрыть: заказ сохранится в этом браузере.":(o.tx?"Хеш получен. Проверим перевод и выдадим ключ здесь, обычно в течение нескольких часов. Окно можно закрыть: заказ сохранится в этом браузере.":"После перевода вставь хеш транзакции выше.");
     step(2);watch(o.id)}
   $p("pay-txgo").onclick=function(){var o=lsGet(),tx=$p("pay-tx").value.trim();if(!o)return;
