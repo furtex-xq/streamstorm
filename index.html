@@ -777,6 +777,7 @@ img.ss-ic{width:1.2em;height:1.2em;vertical-align:-.25em;display:inline-block;ob
         <a class="btn mg-btn hot" href="#lava">▶ Попробовать «Лаву»</a>
         <a class="btn mg-btn ghost" href="launcher/">⚡ Открыть лаунчер</a>
       </div>
+      <p class="muted" data-win-dl style="margin:2px 0 0;font-size:14px">💻 <a href="download/StreamStorm-Setup.exe" download rel="nofollow" style="color:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px">Скачать лаунчер для Windows</a> · по желанию, в браузере всё тоже работает</p>
       <div class="stats">
         <div><b data-count="30">30</b><span>режимов в каталоге</span></div>
         <div><b>1080×1920</b><span>вертикальный оверлей</span></div>
@@ -1853,10 +1854,11 @@ img.ss-ic{width:1.2em;height:1.2em;vertical-align:-.25em;display:inline-block;ob
     <div class="step" data-only="studio" data-reveal><span class="n">3</span><div><h3>Вставь ссылку в LIVE Studio</h3><p>Добавь источник «Браузер» или «Ссылка», вставь ссылку и растяни на весь экран <code>1080 × 1920</code>. Пульт ведущего в эфире не виден.</p></div></div>
     <div class="step" data-only="obs" hidden data-reveal><span class="n">3</span><div><h3>Вставь ссылку в OBS</h3><p>«Источники» → «+» → «Браузер», ширина <code>1080</code>, высота <code>1920</code>. Фон у игры прозрачный, камеру можно оставить под ней.</p></div></div>
   </div>
+  <div class="steps" data-win-dl><div class="step" data-reveal><span class="n">💻</span><div><h3>Лаунчер для Windows (по желанию)</h3><p>Тот же лаунчер в отдельном окне со своим значком на рабочем столе: не потеряется среди вкладок, игры и новые режимы обновляются сами. <a href="download/StreamStorm-Setup.exe" download rel="nofollow"><b>Скачать StreamStorm-Setup.exe</b></a> (Windows 10/11, ~105 МБ). Если Windows покажет «Система Windows защитила ваш компьютер», нажмите «Подробнее» → «Выполнить в любом случае»: так бывает с новыми программами без платной подписи.</p></div></div></div>
   <details class="adv" data-reveal>
     <summary>Для продвинутых: ручные параметры и запуск без TikFinity</summary>
     <div>
-      <p>Ссылку можно собрать и без лаунчера: <code>games/&lt;игра&gt;/index.html?src=tikfinity&amp;user=ТВОЙ_НИК</code>. Полезные параметры: <code>teams=KZ,PL,DE,TR</code> страны, <code>round=120</code> длина раунда в секундах, <code>likes=0</code> только подарки, <code>map=5655:platform:3</code> свой подарок на действие, <code>obs=1</code> прозрачный фон.</p>
+      <p>Ссылку можно собрать и без лаунчера: <code>games/&lt;игра&gt;/index.html?src=tikfinity&amp;user=ТВОЙ_НИК&amp;key=ТВОЙ_КЛЮЧ</code>. Без активного ключа игра в эфире показывает замок. Полезные параметры: <code>teams=KZ,PL,DE,TR</code> страны, <code>round=120</code> длина раунда в секундах, <code>likes=0</code> только подарки, <code>map=5655:platform:3</code> свой подарок на действие, <code>obs=1</code> прозрачный фон.</p>
       <p>Без TikFinity можно использовать мост на Node.js из папки <code>games/lava-rising/bridge</code>: <code>cd bridge &amp;&amp; npm install &amp;&amp; node bridge.js ТВОЙ_НИК</code>. Не запускай его одновременно с TikFinity.</p>
     </div>
   </details>
@@ -2170,5 +2172,6 @@ if(document.fonts)document.fonts.ready.then(function(){navPill();tabPill()});
   var st=0;scan();new MutationObserver(function(){if(!st)st=setTimeout(function(){st=0;scan()},250)}).observe(document.body,{childList:true,subtree:true});
 })();
 </script>
+<script>/* в приложении для Windows кнопки «Скачать» не нужны */if(window.StreamStormApp)document.querySelectorAll("[data-win-dl]").forEach(function(e){e.remove()});</script>
 </body>
 </html>

@@ -1283,47 +1283,79 @@ var SSLicense={
 };
 window.SSLicense=SSLicense;
 })();
-/* StreamStorm: проверка ключа в игре (ss-mod-v1). Только при src=tikfinity; демо не трогаем. Повтор каждые 60 с.
-   Ключ не активен или админ включил DEMO -> маленькая метка «DEMO · StreamStorm» в углу, игра работает.
-   Бан или этот режим ограничен админом -> экран «Доступ ограничен» поверх всей игры, пока ограничение не снимут.
-   Проверка не настроена (нет URL Supabase) -> ничего не показываем. */
+/* StreamStorm: защита игры в эфире (ss-guard-v2). Демо (src=demo) и превью в лаунчере не трогаем.
+   В эфире (любой src, кроме demo) игра работает только если:
+     1) она открыта с официального сайта (streamstorm.fun) или из лаунчера StreamStorm, а не с чужой копии;
+     2) ключ активен (проверка на сервере каждые 60 с, офлайн до 48 ч по последней удачной проверке).
+   Нет ключа, ключ неверный/истёк, сервер ключей недоступен без кэша, чужой сайт -> экран-замок поверх игры,
+   события эфира не обрабатываются (SS_BLOCKED). Бан/ограничение админа -> экран «Доступ ограничен».
+   Админ включил DEMO для ключа -> маленькая метка «DEMO · StreamStorm», игра работает. */
 (function(){
   var GAME=document.currentScript&&document.currentScript.dataset.game||"";
   var q=new URLSearchParams(location.search);
-  if((q.get("src")||"demo").toLowerCase()!=="tikfinity"||!window.SSLicense) return;
-  var key=q.get("key")||SSLicense.saved(), mark=null, wall=null;
+  if((q.get("src")||"demo").toLowerCase()==="demo") return;
+  var OK_HOSTS=["streamstorm.fun","www.streamstorm.fun","furtex-xq.github.io","localhost","127.0.0.1"];
+  function hostOk(h){ return OK_HOSTS.indexOf(String(h||"").toLowerCase())>=0; }
+  function originOk(){
+    if(location.protocol!=="https:"&&location.protocol!=="http:") return false;
+    if(!hostOk(location.hostname)) return false;
+    try{ if(window.top!==window&&!hostOk(window.top.location.hostname)) return false; }
+    catch(e){ var ao=location.ancestorOrigins; if(!ao||!ao.length) return false;
+      for(var i=0;i<ao.length;i++){ try{ if(!hostOk(new URL(ao[i]).hostname)) return false; }catch(_){ return false; } } }
+    return true;
+  }
+  var key=q.get("key")||(window.SSLicense&&SSLicense.saved())||"", mark=null, wall=null, last=null, tm=0;
   function esc(s){ return String(s||"").replace(/[&<>"]/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]; }); }
   function place(){ var k=Math.min(innerWidth/1080,innerHeight/1920), r={left:(innerWidth-1080*k)/2, top:(innerHeight-1920*k)/2};
     if(mark){ mark.style.left=(r.left+24*k)+"px"; mark.style.top=(r.top+968*k)+"px"; mark.style.fontSize=Math.max(9,22*k)+"px"; }
     if(wall) wall.style.fontSize=Math.max(10,34*k)+"px"; }
-  function show(on){
+  addEventListener("resize",place);
+  function badge(on){
     if(on&&!mark){ mark=document.createElement("div"); mark.id="ss-demo"; mark.textContent="DEMO · StreamStorm";
       mark.style.cssText="position:fixed;z-index:9999;pointer-events:none;font:800 26px system-ui,sans-serif;letter-spacing:.06em;color:#F5C542;"+
         "background:rgba(10,20,40,.72);border:1px solid rgba(245,197,66,.55);border-radius:999px;padding:.3em .8em;opacity:.85;";
-      document.body.appendChild(mark); place(); addEventListener("resize",place); }
+      document.body.appendChild(mark); place(); }
     else if(!on&&mark){ mark.remove(); mark=null; }
   }
-  function block(r){
-    if(!r){ if(wall){ wall.remove(); wall=null; window.SS_BLOCKED=false; } return; }
+  /* kind: "ban" (красный знак) | "lock" (замок) ; null = открыть игру */
+  function lock(kind,title,text){
+    if(!kind){ if(wall){ wall.remove(); wall=null; } window.SS_BLOCKED=false; return; }
     window.SS_BLOCKED=true;
     if(!wall){ wall=document.createElement("div"); wall.id="ss-block";
       wall.style.cssText="position:fixed;inset:0;z-index:10000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.6em;padding:8%;text-align:center;"+
         "background:radial-gradient(60% 45% at 50% 40%,rgba(139,92,246,.35),transparent 70%),#0a0718;color:#f5f3ff;font:600 34px system-ui,sans-serif;line-height:1.35";
-      document.body.appendChild(wall); addEventListener("resize",place); }
-    var html='<div style="width:3.4em;height:3.4em;border-radius:50%;border:.32em solid #f43f5e;position:relative;box-shadow:0 0 1.2em rgba(244,63,94,.55)"><i style="position:absolute;left:50%;top:-6%;width:.32em;height:112%;background:#f43f5e;transform:translateX(-50%) rotate(45deg);border-radius:.2em"></i></div>'+
-      '<div style="font-weight:900;font-size:1.6em;letter-spacing:.02em">Доступ ограничен</div>'+
-      '<div style="max-width:22em;opacity:.9">'+esc(SSLicense.message(r))+'</div>'+
-      '<div style="opacity:.55;font-size:.7em;margin-top:.8em">StreamStorm · streamstorm.fun</div>';
+      document.body.appendChild(wall); }
+    var icon=kind==="ban"
+      ?'<div style="width:3.4em;height:3.4em;border-radius:50%;border:.32em solid #f43f5e;position:relative;box-shadow:0 0 1.2em rgba(244,63,94,.55)"><i style="position:absolute;left:50%;top:-6%;width:.32em;height:112%;background:#f43f5e;transform:translateX(-50%) rotate(45deg);border-radius:.2em"></i></div>'
+      :'<svg viewBox="0 0 64 64" style="width:3.4em;height:3.4em;filter:drop-shadow(0 0 .5em rgba(168,85,247,.6))"><defs><linearGradient id="ssg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22d3ee"/><stop offset=".5" stop-color="#a855f7"/><stop offset="1" stop-color="#f472b6"/></linearGradient></defs><path d="M20 28v-7a12 12 0 0 1 24 0v7" fill="none" stroke="url(#ssg)" stroke-width="6" stroke-linecap="round"/><rect x="12" y="28" width="40" height="30" rx="7" fill="url(#ssg)"/><circle cx="32" cy="41" r="4" fill="#0a0718"/><rect x="30" y="43" width="4" height="8" rx="2" fill="#0a0718"/></svg>';
+    var html=icon+'<div style="font-weight:900;font-size:1.6em;letter-spacing:.02em">'+esc(title)+'</div>'+
+      '<div style="max-width:22em;opacity:.9">'+esc(text)+'</div>'+
+      '<div style="opacity:.6;font-size:.7em;margin-top:.8em">Ключ: streamstorm.fun · вкладка «Цены»</div>';
     if(wall.innerHTML!==html) wall.innerHTML=html; place(); }
-  var tm=0;
-  function run(){ clearTimeout(tm); SSLicense.check(key||"SS-0000-0000-0000-0000",GAME).then(function(r){ window.SS_LICENSE=r;
-      var net=r.reason==="offline_no_cache"||r.reason==="rate_limited";
-      block(SSLicense.blocked(r)?r:null);
-      if(!net) show(r.reason!=="not_configured"&&(!r.ok||!!(r.limits&&r.limits.demo))&&!SSLicense.blocked(r));
-      tm=setTimeout(run,60*1000); })
-    .catch(function(){ tm=setTimeout(run,60*1000); }); }
+  function apply(r){
+    window.SS_LICENSE=r;
+    if(window.SSLicense&&SSLicense.blocked(r)){ badge(false); lock("ban","Доступ ограничен",SSLicense.message(r)); return; }
+    if(r.ok){ lock(null); badge(!!(r.limits&&r.limits.demo)); return; }
+    badge(false);
+    if(r.reason==="no_key") lock("lock","Нужен ключ StreamStorm","Игра в эфире работает только с ключом доступа. Введите ключ в лаунчере StreamStorm и скопируйте ссылку для OBS заново.");
+    else if(r.reason==="offline_no_cache") lock("lock","Нет связи с сервером ключей","Проверьте интернет. Пробую снова…");
+    else lock("lock","Ключ не подошёл",(window.SSLicense?SSLicense.message(r):"Ошибка проверки")+". Продлить или купить ключ можно на streamstorm.fun.");
+  }
+  function run(){
+    clearTimeout(tm);
+    if(!originOk()){ badge(false); lock("lock","Неофициальная копия","Эта игра работает в эфире только с сайта streamstorm.fun или из лаунчера StreamStorm."); return; }
+    if(!window.SSLicense){ lock("lock","Нужен ключ StreamStorm","Проверка ключа не загрузилась. Откройте игру из лаунчера StreamStorm."); return; }
+    if(!key){ apply({ok:false,reason:"no_key"}); return; }
+    var done=false, to=setTimeout(function(){ if(!done&&!last) apply({ok:false,reason:"offline_no_cache"}); },12000);
+    SSLicense.check(key,GAME).then(function(r){ done=true; clearTimeout(to);
+      if(r.reason==="rate_limited"){ if(!last) lock("lock","Проверяю ключ…","Сервер ключей занят, подождите минуту."); tm=setTimeout(run,30*1000); return; }
+      if(r.reason==="offline_no_cache"&&last&&last.ok){ tm=setTimeout(run,15*1000); return; }
+      last=r; apply(r); tm=setTimeout(run,(r.ok?60:15)*1000); })
+    .catch(function(){ done=true; clearTimeout(to); if(!last) apply({ok:false,reason:"offline_no_cache"}); tm=setTimeout(run,15*1000); });
+  }
+  window.SS_BLOCKED=true;
   document.addEventListener("visibilitychange",function(){ if(!document.hidden) run(); });
-  run();
+  if(document.body) run(); else document.addEventListener("DOMContentLoaded",run);
 })();
 </script>
 <script id="sstools" src="../_tools/streamtools.js"></script>

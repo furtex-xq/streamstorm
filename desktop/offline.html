@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><title>StreamStorm · нет связи</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:">
+<style>
+html,body{margin:0;height:100%;background:#0a0718;color:#f5f3ff;font:16px/1.5 "Segoe UI",system-ui,sans-serif}
+body{display:grid;place-items:center;background:radial-gradient(60% 50% at 50% 35%,rgba(139,92,246,.28),transparent 70%),#0a0718}
+.c{text-align:center;max-width:460px;padding:24px}
+h1{font-size:26px;margin:14px 0 6px}
+p{opacity:.8;margin:0 0 18px}
+button{border:0;border-radius:14px;padding:13px 26px;font:700 16px "Segoe UI",system-ui,sans-serif;color:#0a0718;cursor:pointer;background:linear-gradient(90deg,#22d3ee,#a855f7,#f472b6)}
+small{display:block;margin-top:14px;opacity:.5}
+</style></head><body><div class="c">
+<svg viewBox="0 0 24 24" width="64" height="64"><defs><linearGradient id="b" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22d3ee"/><stop offset=".5" stop-color="#a855f7"/><stop offset="1" stop-color="#f472b6"/></linearGradient></defs><path d="M13.5 2 5 13.2h5.6L9.4 22 19 9.8h-5.7z" fill="url(#b)"/></svg>
+<h1>Нет связи с StreamStorm</h1>
+<p>Проверьте интернет. Лаунчер откроется сам, как только связь вернётся.</p>
+<button id="r">Повторить</button>
+<small id="s">Пробую снова через 10 с</small>
+</div><script>
+var to=new URLSearchParams(location.search).get("to")||"https://streamstorm.fun/launcher/?app=win";
+if(!/^https:\/\/(www\.)?streamstorm\.fun\//.test(to)) to="https://streamstorm.fun/launcher/?app=win";
+function go(){ location.href=to; }
+document.getElementById("r").onclick=go;
+var n=10; setInterval(function(){ n--; if(n<=0){ if(navigator.onLine) go(); n=10; } document.getElementById("s").textContent="Пробую снова через "+n+" с"; },1000);
+addEventListener("online",go);
+</script></body></html>

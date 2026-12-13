@@ -1,0 +1,52 @@
+{
+  "name": "streamstorm-launcher",
+  "productName": "StreamStorm Launcher",
+  "version": "1.0.0",
+  "description": "StreamStorm Launcher для Windows: интерактивные игры для TikTok LIVE",
+  "author": "StreamStorm",
+  "homepage": "https://streamstorm.fun/",
+  "license": "UNLICENSED",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win dir --x64 && node tools/patch-exe.mjs \"dist/win-unpacked/StreamStorm Launcher.exe\" build/icon.ico 1.0.0 && makensis -V2 installer.nsi"
+  },
+  "devDependencies": {
+    "electron": "45.7.0",
+    "electron-builder": "26.18.0",
+    "resedit": "^3.1.1"
+  },
+  "build": {
+    "appId": "fun.streamstorm.launcher",
+    "productName": "StreamStorm Launcher",
+    "copyright": "© StreamStorm",
+    "files": [
+      "main.js",
+      "preload.js",
+      "offline.html",
+      "build/icon.png"
+    ],
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "dir",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico",
+      "signAndEditExecutable": false
+    },
+    "electronLanguages": [
+      "ru",
+      "uk",
+      "en-US"
+    ]
+  }
+}
