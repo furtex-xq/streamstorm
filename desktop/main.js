@@ -70,7 +70,7 @@ function checkUpdate() {
           dialog.showMessageBox(main, { type: "info", title: "StreamStorm", buttons: ["Скачать", "Позже"], defaultId: 0, cancelId: 1,
             message: "Вышла новая версия приложения StreamStorm " + tag,
             detail: "Игры обновляются сами, а новая версия приложения добавляет удобства. Установите её поверх текущей, ключи и настройки сохранятся." })
-            .then((r) => { if (r.response === 0) shell.openExternal(HOME + "download/StreamStorm-Setup.exe"); });
+            .then((r) => { if (r.response === 0) shell.openExternal(HOME + "download/StreamStorm-Windows.zip"); });
         }
       } catch (e) {}
     });
