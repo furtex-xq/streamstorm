@@ -1062,6 +1062,7 @@ img.ss-ic{width:1.2em;height:1.2em;vertical-align:-.25em;display:inline-block;ob
 <div class="wrap">
   <header class="top">
     <div class="brand"><div class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M13.5 2 5 13.2h5.6L9.4 22 19 9.8h-5.7z" fill="url(#bolt)"/><defs><linearGradient id="bolt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF6D6"/><stop offset=".55" stop-color="#F5C542"/><stop offset="1" stop-color="#B8860B"/></linearGradient></defs></svg></div><div><h1><span class="mg-molten">Stream</span><span class="storm">Storm</span> <span class="sub">Launcher</span></h1><small>интерактивные игры для TikTok LIVE · без установки</small></div></div>
+    <a class="win-dl" data-win-dl href="https://github.com/furtex-xq/streamstorm/releases/latest/download/StreamStorm-Setup.exe" rel="nofollow" title="Приложение StreamStorm для Windows 10/11 (по желанию)">💻 <span>Скачать для Windows</span></a>
     <div class="live-pill" id="pill"><span class="dot" id="pillDot"></span><span id="pillText">Не подключено</span></div>
   </header>
 
@@ -1718,7 +1719,7 @@ new ResizeObserver(fitPreview).observe(document.getElementById("phone"));
 // ---------- license keys ----------
 function licConfigured(){return !!(window.SSLicense)&&lres&&lres.reason!=="not_configured"}
 function licText(g){
-  if(!lkey) return `<span class="lic-dot"></span>Введите ключ, чтобы играть в эфире. Превью работает и без ключа. <a href="${PUBLIC_BASE}#pricing" target="_blank" rel="noopener">Где взять ключ</a>`;
+  if(!lkey) return `<span class="lic-dot"></span>Игра в эфире работает только с ключом: без него на экране будет замок. Превью здесь работает и без ключа. <a href="${PUBLIC_BASE}#pricing" target="_blank" rel="noopener">Где взять ключ</a>`;
   if(!lres) return `<span class="lic-dot wait"></span>Проверяю ключ…`;
   if(lres.reason==="not_configured") return `<span class="lic-dot"></span>Проверка ключей скоро. Ключ уже добавлен в ссылку для OBS.`;
   const cls=lres.ok?"ok":"bad";
@@ -1807,7 +1808,7 @@ function bindMain(g,c){
   if(window.SSLaunch) SSLaunch.bind(g,()=>{$("#url").textContent=overlayURL(g,c);loadPreview(g,c,700)});
   if(window.SSFXUI) SSFXUI.bind(()=>{$("#url").textContent=overlayURL(g,c);loadPreview(g,c,700)});
   if(window.SSMulti) SSMulti.bind();
-  $("#copy").onclick=()=>{const t=$("#url").textContent;
+  $("#copy").onclick=()=>{const t=$("#url").textContent;if(!(lres&&lres.ok))setTimeout(()=>toast(lkey?"⚠ Ключ ещё не подтверждён: в эфире игра покажет замок":"🔒 Без ключа игра в эфире покажет замок. Введите ключ выше"),1600);
     const ok=()=>{toast("Ссылка скопирована. Вставьте её в OBS");const b=$("#copy");b.classList.add("done");b.textContent="✓ Скопировано";const u=$("#url");u.classList.remove("flash");void u.offsetWidth;u.classList.add("flash");setTimeout(()=>{if(b.isConnected){b.classList.remove("done");b.textContent="Скопировать ссылку"}},1800)};
     const fb=()=>{const r=document.createRange();r.selectNodeContents($("#url"));const s=getSelection();s.removeAllRanges();s.addRange(r);toast("Выделил ссылку, нажмите Ctrl+C")};
     try{navigator.clipboard.writeText(t).then(ok,fb)}catch(e){fb()}};
@@ -1932,5 +1933,7 @@ if(HOSTED||location.protocol==="file:") openWS();
   var st=0;scan();new MutationObserver(function(){if(!st)st=setTimeout(function(){st=0;scan()},250)}).observe(document.body,{childList:true,subtree:true});
 })();
 </script>
+<style>.top .win-dl{margin-left:auto;margin-right:10px;display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:999px;font:700 13px/1 Manrope,system-ui,sans-serif;color:#f5f3ff;text-decoration:none;background:rgba(168,85,247,.14);border:1px solid rgba(168,85,247,.45);transition:background .2s,border-color .2s}.top .win-dl:hover{background:rgba(168,85,247,.28);border-color:#c084fc}@media(max-width:720px){.top .win-dl span{display:none}}</style>
+<script>if(window.StreamStormApp)document.querySelectorAll("[data-win-dl]").forEach(function(e){e.remove()});else if(!/Windows/.test(navigator.userAgent)){var w=document.querySelector(".top .win-dl");if(w)w.title="Приложение для Windows 10/11. На этом устройстве лаунчер работает в браузере"}</script>
 </body>
 </html>
