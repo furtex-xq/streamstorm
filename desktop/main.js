@@ -55,23 +55,22 @@ function createMain() {
   main.on("closed", () => { main = null; });
 }
 
-// Проверка новой версии самого приложения (раз при запуске, тихо, без автоскачивания)
+// Проверка новой версии самого приложения (раз при запуске, тихо): https://streamstorm.fun/download/version.json
 function checkUpdate() {
-  const req = net.request("https://api.github.com/repos/furtex-xq/streamstorm/releases/latest");
-  req.setHeader("User-Agent", "StreamStorm-Launcher");
+  const req = net.request(HOME + "download/version.json?t=" + Date.now());
   let body = "";
   req.on("response", (res) => {
     res.on("data", (c) => { body += c; });
     res.on("end", () => {
       try {
-        const tag = String(JSON.parse(body).tag_name || "").replace(/^[^0-9]*/, "");
+        const tag = String(JSON.parse(body).version || "");
         const newer = (a, b) => { const x = a.split(".").map(Number), y = b.split(".").map(Number);
           for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
-        if (tag && newer(tag, app.getVersion()) && main) {
+        if (/^\d+\.\d+\.\d+$/.test(tag) && newer(tag, app.getVersion()) && main) {
           dialog.showMessageBox(main, { type: "info", title: "StreamStorm", buttons: ["Скачать", "Позже"], defaultId: 0, cancelId: 1,
             message: "Вышла новая версия приложения StreamStorm " + tag,
             detail: "Игры обновляются сами, а новая версия приложения добавляет удобства. Установите её поверх текущей, ключи и настройки сохранятся." })
-            .then((r) => { if (r.response === 0) shell.openExternal(HOME + "#connect"); });
+            .then((r) => { if (r.response === 0) shell.openExternal(HOME + "download/StreamStorm-Setup.exe"); });
         }
       } catch (e) {}
     });

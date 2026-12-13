@@ -2,6 +2,7 @@
 Unicode true
 ManifestDPIAware true
 SetCompressor /SOLID lzma
+SetCompressorDictSize 64
 !include "MUI2.nsh"
 !include "FileFunc.nsh"
 
@@ -45,7 +46,8 @@ Section "Install"
   nsExec::Exec 'taskkill /IM "${EXE}" /F'
   Sleep 400
   SetOutPath "$INSTDIR"
-  File /r "dist\win-unpacked\*.*"
+  ; dxcompiler.dll нужен только для WebGPU, играм он не нужен (минус ~25 МБ)
+  File /r /x "dxcompiler.dll" "dist\win-unpacked\*.*"
   WriteUninstaller "$INSTDIR\Uninstall StreamStorm.exe"
   CreateShortCut "$DESKTOP\StreamStorm.lnk" "$INSTDIR\${EXE}"
   CreateShortCut "$SMPROGRAMS\StreamStorm.lnk" "$INSTDIR\${EXE}"
