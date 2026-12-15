@@ -1463,8 +1463,8 @@ window.addEventListener("message",e=>{const d=e.data;if(!d||d.type!=="ss-schema"
   if(changed&&g.id===cur){const box=document.getElementById("cxBox");if(box){const c=cfg(g);box.innerHTML=cxUI(g,c);bindCx(g,c,()=>{saveCfg(g,c);$("#url").textContent=overlayURL(g,c)})}}});
 function advSum(c){const el=document.getElementById("advN");if(!el)return;const n=advCount(c);el.textContent=n?n+" изм.":"по умолчанию";el.classList.toggle("on",!!n)}
 const BG_PRESETS=[["aurora","Северное сияние","#0a0718,#22d3ee55,#8b5cf6,#ec4899"],["sunset","Закат","#2a0a3d,#ec4899,#ff7a45"],["ocean","Океан","#03132e,#0e7490,#22d3ee"],["neon","Неон","#07010f,#a21caf,#22d3ee"],["forest","Лес","#03140c,#14532d,#4ade80"],["candy","Конфета","#3b0a45,#f472b6,#fde68a"],["gold","Золото","#120b02,#5b3a06,#f59e0b"],["space","Космос","#000208,#0b1030,#6366f1"]];
-const BG_MODES=[["off","Как в игре"],["preset","✨ Стиль"],["color","🎨 Цвет"],["grad","🌈 Градиент"],["image","🖼 Картинка"],["video","🎬 Видео"]];
-const bgOf=c=>Object.assign({mode:"off",preset:"aurora",a:"#0a0718",b:"#6d28d9",url:"",up:0,dim:25},c.bg||{});
+const BG_MODES=[["off","Как в игре"],["preset","✨ Стиль"],["color","🎨 Цвет"],["grad","🌈 Градиент"],["image","🖼 Картинка"],["video","🎬 Видео"],["youtube","▶ Окно YouTube"]];
+const bgOf=c=>Object.assign({mode:"off",preset:"aurora",a:"#0a0718",b:"#6d28d9",url:"",up:0,dim:25,snd:0,vert:0},c.bg||{});
 const bgImgKey=g=>"bgimg:"+g.path;
 function bgLocalImg(g){try{return localStorage.getItem("ml:"+bgImgKey(g))||""}catch(e){return ""}}
 function bgOk(){return !!(lres&&lres.ok&&!(lres.limits&&lres.limits.nobg))}
@@ -1478,12 +1478,15 @@ function bgUI(g,c){const b=bgOf(c),ok=bgOk(),m=b.mode;
     <label class="field"><span>…или ссылка на картинку <i class="opt">https://…jpg / png / webp</i></span><input type="text" inputmode="url" id="bg_url" placeholder="https://i.imgur.com/....jpg" value="${b.up?"":esc(b.url)}"></label>
     <p class="hint" id="bg_st">${b.up?"Картинка сохранена в облаке под вашим ключом: игра в OBS подтянет её сама.":"Лучше вертикальная 1080×1920. Картинка ляжет на весь кадр, игра остаётся сверху."}</p>`}
   if(m==="video") body=`<label class="field"><span>Ссылка на видео <i class="opt">MP4 или WebM, без звука, по кругу</i></span><input type="text" inputmode="url" id="bg_url" placeholder="https://…/background.mp4" value="${esc(b.url)}"></label><p class="hint">Видео тяжелее картинки: на слабом ПК выберите картинку. GIF в играх не двигается, сохраните его как MP4.</p>`;
-  const dim=m!=="off"?`<label class="field"><span>Затемнение фона: <b id="bg_dv">${b.dim}</b>% <i class="opt">чтобы игра читалась</i></span><input type="range" id="bg_dim" min="0" max="85" step="5" value="${b.dim}"></label>`:"";
+  if(m==="youtube") body=`<label class="field"><span>Ссылка на видео YouTube <i class="opt">обычное видео, Shorts или стрим</i></span><input type="text" inputmode="url" id="bg_url" placeholder="https://www.youtube.com/watch?v=…" value="${esc(b.url)}"></label>
+    <div class="chips" role="group" aria-label="Видео"><button type="button" class="chip" id="bg_vert" aria-pressed="${!!b.vert}">📱 Вертикальное видео</button><button type="button" class="chip" id="bg_snd" aria-pressed="${!!b.snd}">🔊 Со звуком</button></div>
+    <p class="hint">Окно с видео стоит внизу кадра, под лентой событий и рядом с карточкой подарков, игру не закрывает. Включите, например, прохождение Minecraft или паркур, и зрителям будет на что смотреть между подарками. Видео идёт по кругу, Shorts узнаются сами. Если видео не играет, значит автор запретил его встраивать, возьмите другое.</p>`;
+  const dim=m!=="off"&&m!=="youtube"?`<label class="field"><span>Затемнение фона: <b id="bg_dv">${b.dim}</b>% <i class="opt">чтобы игра читалась</i></span><input type="range" id="bg_dim" min="0" max="85" step="5" value="${b.dim}"></label>`:"";
   return `<div class="bgx" id="bgBox"><div class="bgx-h"><b>🖼 Свой фон</b><span class="pro">ПОСЛЕ ПОКУПКИ</span></div>
     ${ok?"":`<div class="lock"><span>🔒 Свой фон открывается после покупки ключа</span><span class="hint">Введите ключ в шаге 1 или <a href="${PUBLIC_BASE}#pricing" target="_blank" rel="noopener">купите ключ</a></span></div>`}
     <fieldset ${ok?"":"disabled"}><div class="chips" role="group" aria-label="Фон">${BG_MODES.map(([v,t])=>chip(v,t)).join("")}</div>${body}${dim}
     <p class="hint">Фон ложится под игру во всём кадре: в рамку, под поле и под трибуну. Персонажи, поле и интерфейс остаются сверху.</p></fieldset></div>`}
-function bgMsg(g,c){const b=bgOf(c);return {mode:b.mode,preset:b.preset,a:b.a,b:b.b,url:b.up?(bgLocalImg(g)||"cloud"):b.url,dim:b.dim}}
+function bgMsg(g,c){const b=bgOf(c);return {mode:b.mode,preset:b.preset,a:b.a,b:b.b,url:b.up?(bgLocalImg(g)||"cloud"):b.url,dim:b.dim,snd:!!b.snd,vert:!!b.vert}}
 function bgSend(g,c){try{$("#pv").contentWindow.postMessage({type:"ss-bg",bg:bgMsg(g,c)},"*")}catch(e){}}
 function bgRefresh(g){const box=document.getElementById("bgBox");if(!box)return;const c=cfg(g);box.outerHTML=bgUI(g,c);bindBg(g,c,()=>{saveCfg(g,c);$("#url").textContent=overlayURL(g,c)})}
 function bgCloud(g,data){const C=window.SSLicense&&SSLicense.cfg&&SSLicense.cfg();if(!C||!C.url||!lkey)return Promise.resolve({ok:false,reason:"no_key"});
@@ -1494,12 +1497,13 @@ function bgShrink(file){return new Promise((res,rej)=>{const u=URL.createObjectU
   let q=.84,d=c.toDataURL("image/jpeg",q);while(d.length>1100000&&q>.45){q-=.12;d=c.toDataURL("image/jpeg",q)}res(d)};im.onerror=()=>{URL.revokeObjectURL(u);rej()};im.src=u})}
 function bindBg(g,c,upd){const box=document.getElementById("bgBox");if(!box)return;const b=()=>(c.bg=bgOf(c));
   const apply=(re)=>{upd();bgSend(g,c);advSum(c);if(re)bgRefresh(g)};
-  box.querySelectorAll("[data-bgm]").forEach(x=>x.onclick=()=>{b().mode=x.dataset.bgm;if(x.dataset.bgm==="video"&&c.bg.up){c.bg.up=0;c.bg.url=""}apply(1)});
+  box.querySelectorAll("[data-bgm]").forEach(x=>x.onclick=()=>{const was=b().mode;b().mode=x.dataset.bgm;if((x.dataset.bgm==="video"||x.dataset.bgm==="youtube")&&c.bg.up){c.bg.up=0;c.bg.url=""}if(x.dataset.bgm==="youtube"&&was!=="youtube"&&!/youtu/.test(c.bg.url||""))c.bg.url="";apply(1)});
   box.querySelectorAll("[data-bgp]").forEach(x=>x.onclick=()=>{b().preset=x.dataset.bgp;apply(1)});
   const on=(id,ev,fn)=>{const el=box.querySelector("#"+id);if(el)el[ev]=fn};
   on("bg_a","onchange",e=>{b().a=e.target.value;apply(1)});on("bg_b","onchange",e=>{b().b=e.target.value;apply(1)});
   on("bg_dim","oninput",e=>{b().dim=+e.target.value;const v=box.querySelector("#bg_dv");if(v)v.textContent=e.target.value;clearTimeout(bindBg.t);bindBg.t=setTimeout(()=>apply(0),120)});
-  on("bg_url","onchange",e=>{const v=e.target.value.trim();if(v&&!/^https:\/\//i.test(v)){toast("Нужна ссылка, которая начинается с https://");return}b().url=v;c.bg.up=0;apply(0)});
+  on("bg_vert","onclick",()=>{b().vert=c.bg.vert?0:1;apply(1)});on("bg_snd","onclick",()=>{b().snd=c.bg.snd?0:1;apply(1)});
+  on("bg_url","onchange",e=>{const v=e.target.value.trim();if(c.bg&&c.bg.mode==="youtube"&&v&&!/(youtu\.be\/|youtube\.com\/)/i.test(v)&&!/^[\w-]{11}$/.test(v)){toast("Нужна ссылка на видео YouTube");return}if(v&&!/^https:\/\//i.test(v)&&!(c.bg&&c.bg.mode==="youtube")){toast("Нужна ссылка, которая начинается с https://");return}b().url=v;c.bg.up=0;apply(0)});
   on("bg_rm","onclick",()=>{b().up=0;c.bg.url="";try{localStorage.removeItem("ml:"+bgImgKey(g))}catch(e){}bgCloud(g,"");apply(1)});
   on("bg_file","onchange",async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;if(f.size>25e6){toast("Файл слишком большой (до 25 МБ)");return}
     let d;try{d=await bgShrink(f)}catch(_){toast("Не получилось открыть картинку");return}
@@ -1626,7 +1630,7 @@ function gameParams(g,c,src){
   if(+c.likerate) p.push(["likerate",c.likerate]);
   if(c.fx==="lite") p.push(["fx","lite"]);
   if(c.bg&&c.bg.mode&&c.bg.mode!=="off"){const b=bgOf(c);p.push(["bg",b.mode]);if(b.mode==="preset")p.push(["bgp",b.preset]);if(b.mode==="color"||b.mode==="grad")p.push(["bga",b.a]);if(b.mode==="grad")p.push(["bgb",b.b]);
-    if(b.mode==="image"||b.mode==="video")p.push(["bgu",b.up&&b.mode==="image"?"cloud":b.url]);p.push(["bgd",b.dim])}
+    if(b.mode==="image"||b.mode==="video"||b.mode==="youtube")p.push(["bgu",b.up&&b.mode==="image"?"cloud":b.url]);if(b.mode==="youtube"){if(b.snd)p.push(["bgs",1]);if(b.vert)p.push(["bgo","v"])}p.push(["bgd",b.dim])}
   if(window.SSLaunch){const st=SSLaunch.stParam();if(st)p.push(["st",st])}
   if(window.SSFXUI){const ax=SSFXUI.param();if(ax)p.push(["ax",ax])}
   p.push(["obs",1]);
