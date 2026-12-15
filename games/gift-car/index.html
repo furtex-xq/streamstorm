@@ -844,6 +844,12 @@ window.STAGE={cards:"big", bigY:[330,330], cut:1100, cta:"ПОДАРКИ — Э�
   st.style.cssText="position:absolute;left:50%;top:50%;display:block;z-index:2;transform-origin:0 0";
   base.parentNode.insertBefore(bgcv,base); base.parentNode.insertBefore(st,base.nextSibling); base.style.zIndex="1"; base.style.transformOrigin="0 0";
   const g0=st.getContext("2d"), gb=bgcv.getContext("2d"); gb.fillStyle="#0A1428"; gb.fillRect(0,0,W,Y0);
+  function ytFrame(){ const k=gb, gr=k.createLinearGradient(0,0,W*.4,Y0); gr.addColorStop(0,"#0a0718"); gr.addColorStop(.55,"#160a33"); gr.addColorStop(1,"#0b1030"); k.fillStyle=gr; k.fillRect(0,0,W,Y0);
+    k.globalCompositeOperation="lighter"; [[180,260,520,"#22d3ee"],[900,420,560,"#8b5cf6"],[520,1000,620,"#ec4899"]].forEach(([x,y,r,c])=>{ const rg=k.createRadialGradient(x,y,0,x,y,r); rg.addColorStop(0,c+"33"); rg.addColorStop(1,c+"00"); k.fillStyle=rg; k.fillRect(0,0,W,Y0); }); k.globalCompositeOperation="source-over";
+    k.fillStyle="rgba(255,255,255,.06)"; for(let y=24;y<Y0;y+=44) for(let x=24;x<W;x+=44) k.fillRect(x,y,2,2);
+    // светящаяся рамка вокруг игры: видео и игра выглядят как один экран
+    const x=DX-3, y=F0-3, w=W*K+6, h=Y0-F0+3; k.save(); k.shadowColor="#8b5cf6"; k.shadowBlur=26; const bd=k.createLinearGradient(x,0,x+w,0); bd.addColorStop(0,"#22d3ee"); bd.addColorStop(.5,"#8b5cf6"); bd.addColorStop(1,"#ec4899"); k.strokeStyle=bd; k.lineWidth=4; k.beginPath(); k.roundRect?k.roundRect(x,y,w,h+20,18):k.rect(x,y,w,h+20); k.stroke(); k.restore(); }
+  if(YTB) ytFrame();
   const g=g0;
   const GOLD="#F5C542", GOLD_HI="#FFD978", EM="#10B981";
   const mk=(w,h)=>{ const c=document.createElement("canvas"); c.width=Math.max(1,Math.ceil(w)); c.height=Math.max(1,Math.ceil(h)); return c; };
@@ -892,7 +898,7 @@ window.STAGE={cards:"big", bigY:[330,330], cut:1100, cta:"ПОДАРКИ — Э�
       a.fillStyle=`rgba(${col},${.10+hype*.04})`; a.beginPath(); a.moveTo(ox,AH); a.lineTo(ox+Math.cos(an-wd)*len,AH+Math.sin(an-wd)*len); a.lineTo(ox+Math.cos(an+wd)*len,AH+Math.sin(an+wd)*len); a.closePath(); a.fill(); }
     for(const e of embers){ e.y-=e.v*dt*(1+hype); if(e.y<0){ e.y=AH; e.x=Math.random()*W; } a.globalAlpha=.35+.35*Math.sin(T*3+e.ph); a.fillStyle=e.c; a.fillRect(e.x+Math.sin(T+e.ph)*8,e.y,e.r*2,e.r*2); }
     a.restore();
-    for(let row=0;row<3;row++) for(const f of fans){ if(f.row!==row) continue;
+    if(!YTB) for(let row=0;row<3;row++) for(const f of fans){ if(f.row!==row) continue;
       const bob=Math.abs(Math.sin(T*f.sp+f.ph))*(10+hype*26)*f.s, x=f.x, y=AH-[250,140,30][row]-bob;
       a.save(); a.translate(x,y); a.scale(f.s,f.s);
       if(f.arm){ const sw=Math.sin(T*f.sp*1.3+f.ph)*.5;
@@ -935,7 +941,7 @@ window.STAGE={cards:"big", bigY:[330,330], cut:1100, cta:"ПОДАРКИ — Э�
           gb.save(); gb.beginPath(); gb.rect(0,0,W,F0+4); if(DX>0.5){ gb.rect(0,F0,DX+2,Y0-F0); gb.rect(DX+W*K-2,F0,W-DX-W*K+2,Y0-F0); } gb.clip(); gb.drawImage(v,ox,oy,vw*s,vh*s); gb.restore(); }
         else gb.drawImage(src,0,0,W,Y0,0,0,W,Y0); } }
       else if(bgV!==-1&&B&&!B.on){ bgV=-1; fr=19; } }
-    if(fr===20&&!(window.SS_BG&&window.SS_BG.on)){ gb.drawImage(base,0,SRC0,W,2,0,0,W,F0+2);
+    if(fr===20&&YTB&&!(window.SS_BG&&window.SS_BG.on)) ytFrame(); else if(fr===20&&!(window.SS_BG&&window.SS_BG.on)){ gb.drawImage(base,0,SRC0,W,2,0,0,W,F0+2);
       if(DX>0.5){ const sg=gb.createLinearGradient(0,F0,0,Y0); sg.addColorStop(0,"#0A1428"); sg.addColorStop(1,"#050b18"); gb.fillStyle=sg; gb.fillRect(0,F0,DX+1,Y0-F0); gb.fillRect(DX+W*K-1,F0,W-DX-W*K+1,Y0-F0); } }
     // низ (арена, призыв, строка, лента) — 30 кадров/с, пиксели холста сохраняются между кадрами
     lowT+=dt; if(lowT>=1/62){ lowT=0; g.setTransform(1,0,0,1,0,-Y0);
