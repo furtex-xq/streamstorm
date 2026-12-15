@@ -195,17 +195,18 @@
   function ytSync(){ const p=want.mode==="youtube"&&licensed?ytParse(want.url):null; if(!p){ ytOff(); return; }
     const key=p.id+"|"+p.t+"|"+want.snd; if(key!==ytKey){ ytOff(); ytKey=key;
       if(!document.getElementById("ss-yt-css")){ const st=document.createElement("style"); st.id="ss-yt-css";
-        st.textContent="#ss-yt{position:fixed;z-index:4;pointer-events:none;border-radius:2.2%/4%;overflow:hidden;background:#000;box-shadow:0 0 0 3px rgba(167,139,250,.85),0 0 28px rgba(139,92,246,.55),0 10px 30px rgba(0,0,0,.6)}#ss-yt iframe{position:absolute;inset:-1px;width:calc(100% + 2px);height:calc(100% + 2px);border:0;pointer-events:none}#ss-yt b{position:absolute;left:10px;top:9px;z-index:2;font:800 12px/1 system-ui,sans-serif;letter-spacing:.06em;color:#fff;background:linear-gradient(90deg,#8b5cf6,#ec4899);padding:5px 9px;border-radius:99px;box-shadow:0 2px 8px rgba(0,0,0,.5)}";
+        st.textContent="#ss-yt{position:fixed;z-index:4;pointer-events:none;border-radius:7%/3.4%;overflow:hidden;background:#000;box-shadow:0 0 0 3px rgba(167,139,250,.85),0 0 28px rgba(139,92,246,.55),0 10px 30px rgba(0,0,0,.6)}#ss-yt iframe{position:absolute;border:0;pointer-events:none}#ss-yt b{position:absolute;left:10px;top:9px;z-index:2;font:800 12px/1 system-ui,sans-serif;letter-spacing:.06em;color:#fff;background:linear-gradient(90deg,#8b5cf6,#ec4899);padding:5px 9px;border-radius:99px;box-shadow:0 2px 8px rgba(0,0,0,.5)}";
         document.head.appendChild(st); }
       yt=document.createElement("div"); yt.id="ss-yt"; const f=document.createElement("iframe");
       f.src="https://www.youtube-nocookie.com/embed/"+p.id+"?autoplay=1&mute="+(want.snd?0:1)+"&controls=0&loop=1&playlist="+p.id+"&playsinline=1&rel=0&modestbranding=1&iv_load_policy=3&disablekb=1&fs=0&cc_load_policy=0"+(p.t?"&start="+p.t:"");
       f.allow="autoplay; encrypted-media"; f.referrerPolicy="strict-origin-when-cross-origin"; f.title="Видео"; f.tabIndex=-1;
-      const lb=document.createElement("b"); lb.textContent="▶ СМОТРИМ ВМЕСТЕ"; yt.append(f,lb); document.body.appendChild(yt); }
+      const lb=document.createElement("b"); lb.textContent="▶ ВИДЕО"; yt.append(f,lb); document.body.appendChild(yt); }
     ytPlace(p.v||want.vert); }
-  // место в кадре 1080×1920: под лентой событий, слева от карточки подарков
+  // место в кадре 1080×1920: правая колонка рядом с игрой (игра в этом режиме сдвинута влево), ниже шапки TikTok и выше чата
   function ytPlace(vert){ if(!yt) return; const el=document.getElementById("stagebg")||document.getElementById("game"); if(!el) return;
-    const r=el.getBoundingClientRect(); if(!r.width) return; const k=r.width/W, top=1426, hgt=392, wd=vert?Math.round(hgt*9/16):Math.round(hgt*16/9), left=vert?120:24;
+    const r=el.getBoundingClientRect(); if(!r.width) return; const k=r.width/W, left=830, top=300, wd=232, hgt=540;
     const s=yt.style; s.left=(r.left+left*k)+"px"; s.top=(r.top+top*k)+"px"; s.width=(wd*k)+"px"; s.height=(hgt*k)+"px";
+    const fw=vert?wd:hgt*16/9, fh=hgt, f=yt.firstChild.style; f.width=(fw*k+2)+"px"; f.height=(fh*k+2)+"px"; f.left=((wd-fw)/2*k-1)+"px"; f.top="-1px";
     const lb=yt.lastChild; lb.style.fontSize=Math.max(8,22*k)+"px"; lb.style.left=lb.style.top=Math.max(5,14*k)+"px"; lb.style.padding=Math.max(3,8*k)+"px "+Math.max(5,14*k)+"px"; }
   setInterval(ytSync,1000); addEventListener("resize",()=>ytSync());
 
@@ -829,7 +830,7 @@ window.STAGE={bigY:[580,720], cut:1060, cta:"НАПИШИ «1» ИЛИ «2»|�
   const SQ=new URLSearchParams(location.search);
   const S=Object.assign({cut:1100,cta:"НАПИШИ В ЧАТ, ЗА КОГО ТЫ",ticker:[],colors:["#F5C542","#10B981","#38BDF8","#F43F5E"],feed:true},window.STAGE||{});
   if(SQ.get("cta")) S.cta=SQ.get("cta").slice(0,160); if(SQ.get("ticker")) S.ticker=SQ.get("ticker").split("|").map(x=>x.trim().slice(0,120)).filter(Boolean).slice(0,12);
-  const W=1080, H=1920, CX=505, SRC0=100, F0=200, Y0=1020, AH=H-Y0;
+  const W=1080, H=1920, CX=505, SRC0=100, Y0=1020, AH=H-Y0; let F0=200; const YTL=/[?&]bg=youtube/.test(location.search);
   // ---- настоящие картинки подарков TikTok: URL приходит в живом событии (giftPictureUrl), запоминаем по названию.
   //      В файлы игр арт не кладём; без URL (демо, офлайн) остаются эмодзи.
   const GP=window.SSGifts=window.SSGifts||(function(){ const LS="ss_giftpics_v1"; let m={}; try{ m=JSON.parse(localStorage.getItem(LS)||"{}")||{}; }catch(e){}
@@ -859,7 +860,7 @@ window.STAGE={bigY:[580,720], cut:1060, cta:"НАПИШИ «1» ИЛИ «2»|�
       else { if(stroke){ k.lineWidth=Math.max(4,size/6); k.strokeStyle="rgba(0,0,0,.75)"; k.strokeText(p.t,cx,y); } k.fillStyle=c; k.fillText(p.t,cx,y); cx+=k.measureText(p.t).width; } } }
   // во время экрана победы показываем кадр игры целиком (до endCut), иначе — поле до cut
   const isEnd=S.isEnd||(()=>{ try{ return phase==="end"||phase==="matchEnd"; }catch(e){ return false; } }), END_CUT=S.endCut||1420;
-  let CUT=S.cut, K=1, DX=0, endMode=false; function geo(){ CUT=endMode?END_CUT:S.cut; K=(Y0-F0)/(CUT-SRC0); DX=(W-W*K)/2; } geo();
+  let CUT=S.cut, K=1, DX=0, endMode=false; function geo(){ CUT=endMode?END_CUT:S.cut; if(YTL){ K=Math.min(.75,(Y0-200)/(CUT-SRC0)); F0=Y0-K*(CUT-SRC0); DX=8; } else { K=(Y0-F0)/(CUT-SRC0); DX=(W-W*K)/2; } } geo();
   const map=(x,y)=>({x:DX+x*K, y:F0+(y-SRC0)*K});
   base.style.transition="transform .35s ease, clip-path .35s ease";
   window.STAGE_MAP=map; window.STAGE_Y0=Y0; window.STAGE_K=K;
@@ -959,11 +960,11 @@ window.STAGE={bigY:[580,720], cut:1060, cta:"НАПИШИ «1» ИЛИ «2»|�
     // свой фон стримера (ssbg): рамка вокруг игры берёт его же; видео — каждый кадр, картинка — при смене
     { const B=window.SS_BG; if(B&&B.on){ if((B.video&&fr%2===0)||B.ver!==bgV||fr===20){ bgV=B.ver; const src=B.video||B.frame;
         if(B.video){ const v=src, vw=v.videoWidth||W, vh=v.videoHeight||H, s=Math.max(W/vw,H/vh), ox=(W-vw*s)/2, oy=(H-vh*s)/2;
-          gb.save(); gb.beginPath(); gb.rect(0,0,W,F0+4); if(DX>0.5){ gb.rect(0,F0,DX+2,Y0-F0); gb.rect(W-DX-2,F0,DX+2,Y0-F0); } gb.clip(); gb.drawImage(v,ox,oy,vw*s,vh*s); gb.restore(); }
+          gb.save(); gb.beginPath(); gb.rect(0,0,W,F0+4); if(DX>0.5){ gb.rect(0,F0,DX+2,Y0-F0); gb.rect(DX+W*K-2,F0,W-DX-W*K+2,Y0-F0); } gb.clip(); gb.drawImage(v,ox,oy,vw*s,vh*s); gb.restore(); }
         else gb.drawImage(src,0,0,W,Y0,0,0,W,Y0); } }
       else if(bgV!==-1&&B&&!B.on){ bgV=-1; fr=19; } }
     if(fr===20&&!(window.SS_BG&&window.SS_BG.on)){ gb.drawImage(base,0,SRC0,W,2,0,0,W,F0+2);
-      if(DX>0.5){ const sg=gb.createLinearGradient(0,F0,0,Y0); sg.addColorStop(0,"#0A1428"); sg.addColorStop(1,"#050b18"); gb.fillStyle=sg; gb.fillRect(0,F0,DX+1,Y0-F0); gb.fillRect(W-DX-1,F0,DX+1,Y0-F0); } }
+      if(DX>0.5){ const sg=gb.createLinearGradient(0,F0,0,Y0); sg.addColorStop(0,"#0A1428"); sg.addColorStop(1,"#050b18"); gb.fillStyle=sg; gb.fillRect(0,F0,DX+1,Y0-F0); gb.fillRect(DX+W*K-1,F0,W-DX-W*K+1,Y0-F0); } }
     // низ (арена, призыв, строка, лента) — 30 кадров/с, пиксели холста сохраняются между кадрами
     lowT+=dt; if(lowT>=1/62){ lowT=0; g.setTransform(1,0,0,1,0,-Y0);
       const el=acc; drawArena(T,acc); acc=0; g.drawImage(arena,0,Y0,W,AH);
