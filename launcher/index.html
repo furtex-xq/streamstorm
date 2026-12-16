@@ -1065,7 +1065,7 @@ img.ss-ic{width:1.2em;height:1.2em;vertical-align:-.25em;display:inline-block;ob
 .pick-o:hover:not([disabled]){transform:translateY(-1px);border-color:#e879f9}.pick-o[aria-pressed="true"]{border-color:#e879f9;box-shadow:0 0 18px rgba(232,121,249,.45)}.pick-o[disabled]{opacity:.55;cursor:not-allowed}
 .pick-o b{display:block;font:800 17px Manrope,system-ui,sans-serif}.pick-o i{display:block;font-style:normal;color:#cbb7ff;font-size:13px;margin-top:2px}.pick-oi{font-size:26px;width:34px;text-align:center}
 .pick-yt{display:grid;gap:10px;margin-top:4px}.pick-yt input[type=url]{width:100%;padding:12px 14px;border-radius:14px;border:2px solid rgba(192,132,252,.45);background:#120830;color:#fff;font:600 15px Manrope,system-ui,sans-serif}
-.pick-v{display:flex;gap:8px;align-items:center;color:#e9d5ff;font-size:14px}.pick-go{justify-content:center;background:linear-gradient(90deg,#8b5cf6,#ec4899)!important;color:#fff!important;border:0!important;font-weight:800}
+.pick-v{display:flex;gap:8px;align-items:center;color:#e9d5ff;font-size:14px}.pick-tip{margin:0;padding:10px 12px;border-radius:12px;background:rgba(34,211,238,.1);border:1px solid rgba(34,211,238,.4);color:#cffafe;font-size:13px;line-height:1.4}.pick-yt input:disabled{opacity:.45}.pick-go{justify-content:center;background:linear-gradient(90deg,#8b5cf6,#ec4899)!important;color:#fff!important;border:0!important;font-weight:800}
 @keyframes pkIn{from{opacity:0}to{opacity:1}}@media (prefers-reduced-motion:reduce){.pick-dlg{animation:none}}</style>
 </head>
 <body>
@@ -1623,6 +1623,8 @@ function pickMode(id){const g=GAMES.find(x=>x.id===id);if(!g)return;const c=cfg(
     <button type="button" class="pick-o" data-pm="yt" aria-pressed="${yt}" ${ok?"":"disabled"}><span class="pick-oi">▶</span><span><b>С видео YouTube</b><i>${ok?"Сверху окно с видео, под ним игра":"🔒 Откроется после покупки ключа"}</i></span></button>
     <div class="pick-yt" ${yt&&ok?"":"hidden"}><input type="url" id="pick_url" placeholder="Ссылка на видео YouTube" value="${esc(yt?bg.url:"")}" aria-label="Ссылка на видео YouTube">
       <label class="pick-v"><input type="checkbox" id="pick_vert" ${bg.vert?"checked":""}> 📱 Вертикальное видео (Shorts), окно справа</label>
+      <label class="pick-v"><input type="checkbox" id="pick_obs" ${yt&&!bg.url?"checked":""}> 🎬 Видео добавлю сам в OBS (ссылка не нужна, игра оставит под него рамку)</label>
+      <p class="pick-tip" id="pick_tip" hidden></p>
       <button type="button" class="btn pick-go">Запустить с видео</button></div></div>`;
   document.body.appendChild(d);
   const close=()=>{d.remove();document.removeEventListener("keydown",esck)},esck=e=>{if(e.key==="Escape")close()};document.addEventListener("keydown",esck);
@@ -1631,7 +1633,8 @@ function pickMode(id){const g=GAMES.find(x=>x.id===id);if(!g)return;const c=cfg(
   d.querySelector('[data-pm="plain"]').onclick=()=>{const c2=cfg(g);if(c2.bg&&c2.bg.mode==="youtube"){c2.bg.mode="off";saveCfg(g,c2)}close();open()};
   const ytb=d.querySelector('[data-pm="yt"]'),box=d.querySelector(".pick-yt"),inp=d.querySelector("#pick_url");
   ytb.onclick=()=>{box.hidden=false;ytb.setAttribute("aria-pressed","true");d.querySelector('[data-pm="plain"]').setAttribute("aria-pressed","false");inp.focus()};
-  const go=()=>{const v=inp.value.trim();if(!v||(!/(youtu\.be\/|youtube\.com\/)/i.test(v)&&!/^[\w-]{11}$/.test(v))){toast("Вставь ссылку на видео YouTube");inp.focus();return}
+  const obsCb=d.querySelector("#pick_obs"),tip=d.querySelector("#pick_tip"),tipUpd=()=>{const vt=d.querySelector("#pick_vert").checked;tip.hidden=!obsCb.checked;inp.disabled=obsCb.checked;tip.innerHTML=vt?"В OBS поставь своё видео в кадре 1080×1920: <b>X 830, Y 300, ширина 232, высота 540</b>.":"В OBS поставь своё видео в кадре 1080×1920: <b>X 22, Y 116, ширина 1036, высота 432</b>, поверх игры."};obsCb.onchange=tipUpd;d.querySelector("#pick_vert").onchange=tipUpd;tipUpd();
+  const go=()=>{const own=obsCb.checked,v=own?"":inp.value.trim();if(!own&&(!v||(!/(youtu\.be\/|youtube\.com\/)/i.test(v)&&!/^[\w-]{11}$/.test(v)))){toast("Вставь ссылку на видео YouTube или отметь «Видео добавлю сам в OBS»");inp.focus();return}
     const c2=cfg(g);c2.bg=bgOf(c2);c2.bg.mode="youtube";c2.bg.url=v;c2.bg.up=0;c2.bg.vert=(d.querySelector("#pick_vert").checked||/shorts/i.test(v))?1:0;saveCfg(g,c2);close();open();
     setTimeout(()=>{const a=document.getElementById("adv");if(a)a.open=true;const bx=document.getElementById("bgBox");if(bx)bx.scrollIntoView({behavior:REDUCED?"auto":"smooth",block:"center"})},450)};
   d.querySelector(".pick-go").onclick=go;inp.onkeydown=e=>{if(e.key==="Enter")go()};
