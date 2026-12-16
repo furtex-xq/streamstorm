@@ -870,7 +870,7 @@ window.STAGE={cards:"big", bigY:[330,330], cut:1100, cta:"НАПИШИ В ЧАТ
     k.fillStyle="rgba(255,255,255,.06)"; for(let y=24;y<Y0;y+=44) for(let x=24;x<W;x+=44) k.fillRect(x,y,2,2);
     // светящаяся рамка вокруг игры: видео и игра выглядят как один экран
     const x=DX-3, y=F0-3, w=W*K+6, h=Y0-F0+3; k.save(); k.shadowColor="#8b5cf6"; k.shadowBlur=26; const bd=k.createLinearGradient(x,0,x+w,0); bd.addColorStop(0,"#22d3ee"); bd.addColorStop(.5,"#8b5cf6"); bd.addColorStop(1,"#ec4899"); k.strokeStyle=bd; k.lineWidth=4; k.beginPath(); k.roundRect?k.roundRect(x,y,w,h+20,18):k.rect(x,y,w,h+20); k.stroke(); k.restore(); }
-  if(YTB) ytFrame();
+  ytFrame(); try{ base.style.filter="saturate(1.3) contrast(1.05)"; }catch(e){}
   const g=g0;
   const GOLD="#F5C542", GOLD_HI="#FFD978", EM="#10B981";
   const mk=(w,h)=>{ const c=document.createElement("canvas"); c.width=Math.max(1,Math.ceil(w)); c.height=Math.max(1,Math.ceil(h)); return c; };
@@ -888,7 +888,7 @@ window.STAGE={cards:"big", bigY:[330,330], cut:1100, cta:"НАПИШИ В ЧАТ
   // ---- лента событий
   const feed=[];
   function pushFeed(t,c,life){ const s=String(t), cv=mk(900,64), k=cv.getContext("2d"); const fs=fitFont(k,s,36,820,700); const tw=Math.min(880,k.measureText(s).width+56);
-    k.fillStyle="rgba(14,26,52,.78)"; rr(k,450-tw/2,4,tw,56,28); k.fill(); k.strokeStyle="rgba(255,255,255,.14)"; k.lineWidth=2; k.stroke(); text(k,s,450,33,fs,c||"#fff","center",700);
+    k.fillStyle="rgba(46,18,100,.86)"; rr(k,450-tw/2,4,tw,56,28); k.fill(); k.strokeStyle="rgba(255,255,255,.14)"; k.lineWidth=2; k.stroke(); text(k,s,450,33,fs,c||"#fff","center",700);
     feed.unshift({cv,life,tw,born:performance.now()}); if(feed.length>3) feed.pop(); }
   if(S.feed&&typeof window.addFeed==="function"){ const of=window.addFeed; window.addFeed=function(t,c){ try{ pushFeed(t,c,6); }catch(e){} return of.apply(this,arguments); }; }
   window.STAGE_FEED=(t,c)=>{ if(S.feed) try{ pushFeed(t,c,5); }catch(e){} };
@@ -898,9 +898,9 @@ window.STAGE={cards:"big", bigY:[330,330], cut:1100, cta:"НАПИШИ В ЧАТ
   // ---- арена (половинное разрешение)
   const AS=.5, arena=mk(W*AS,AH*AS), a=arena.getContext("2d");
   const bgC=mk(W*AS,AH*AS); { const k=bgC.getContext("2d"); k.scale(AS,AS);
-    const ag=k.createLinearGradient(0,0,0,AH); ag.addColorStop(0,"#0c1a34"); ag.addColorStop(1,"#050b18"); k.fillStyle=ag; k.fillRect(0,0,W,AH);
-    const gl=k.createRadialGradient(CX,AH,40,CX,AH,700); gl.addColorStop(0,"rgba(245,197,66,.16)"); gl.addColorStop(1,"rgba(245,197,66,0)"); k.fillStyle=gl; k.fillRect(0,0,W,AH);
-    k.globalAlpha=.14; k.strokeStyle=GOLD; k.lineWidth=2; const hz=420; for(let i=-8;i<=8;i++){ k.beginPath(); k.moveTo(CX+i*30,hz); k.lineTo(CX+i*260,AH); k.stroke(); } }
+    const ag=k.createLinearGradient(0,0,0,AH); ag.addColorStop(0,"#1a0b3d"); ag.addColorStop(1,"#07031a"); k.fillStyle=ag; k.fillRect(0,0,W,AH);
+    const gl=k.createRadialGradient(CX,AH,40,CX,AH,700); gl.addColorStop(0,"rgba(236,72,153,.30)"); gl.addColorStop(1,"rgba(139,92,246,0)"); k.fillStyle=gl; k.fillRect(0,0,W,AH);
+    k.globalAlpha=.22; k.strokeStyle="#a855f7"; k.lineWidth=2; const hz=420; for(let i=-8;i<=8;i++){ k.beginPath(); k.moveTo(CX+i*30,hz); k.lineTo(CX+i*260,AH); k.stroke(); } }
   let seed=7; const rnd=()=>{ seed=(seed*9301+49297)%233280; return seed/233280; };
   const spr={}; for(const c of S.colors){ const cv=mk(110,150), k=cv.getContext("2d"); k.translate(55,120);
     const gr=k.createLinearGradient(0,-120,0,30); gr.addColorStop(0,"#16284A"); gr.addColorStop(1,"#070f20"); k.fillStyle=gr;
@@ -915,11 +915,11 @@ window.STAGE={cards:"big", bigY:[330,330], cut:1100, cta:"НАПИШИ В ЧАТ
         a.fillStyle="rgba(5,6,18,.35)"; a.fillRect(0,0,W*AS,AH*AS); } else a.drawImage(bgC,0,0); }
     a.setTransform(AS,0,0,AS,0,0);
     a.save(); a.globalCompositeOperation="lighter";
-    for(let i=0;i<3;i++){ const ox=[120,CX,W-120][i], an=Math.sin(T*.6+i*2.1)*.45-Math.PI/2, len=820, wd=.16; const col=i===1?"245,197,66":"16,185,129";
+    for(let i=0;i<3;i++){ const ox=[120,CX,W-120][i], an=Math.sin(T*.6+i*2.1)*.45-Math.PI/2, len=820, wd=.16; const col=i===1?"236,72,153":"139,92,246";
       a.fillStyle=`rgba(${col},${.10+hype*.04})`; a.beginPath(); a.moveTo(ox,AH); a.lineTo(ox+Math.cos(an-wd)*len,AH+Math.sin(an-wd)*len); a.lineTo(ox+Math.cos(an+wd)*len,AH+Math.sin(an+wd)*len); a.closePath(); a.fill(); }
     for(const e of embers){ e.y-=e.v*dt*(1+hype); if(e.y<0){ e.y=AH; e.x=Math.random()*W; } a.globalAlpha=.35+.35*Math.sin(T*3+e.ph); a.fillStyle=e.c; a.fillRect(e.x+Math.sin(T+e.ph)*8,e.y,e.r*2,e.r*2); }
     a.restore();
-    if(!YTB) for(let row=0;row<3;row++) for(const f of fans){ if(f.row!==row) continue;
+    if(false) for(let row=0;row<3;row++) for(const f of fans){ if(f.row!==row) continue;
       const bob=Math.abs(Math.sin(T*f.sp+f.ph))*(10+hype*26)*f.s, x=f.x, y=AH-[250,140,30][row]-bob;
       a.save(); a.translate(x,y); a.scale(f.s,f.s);
       if(f.arm){ const sw=Math.sin(T*f.sp*1.3+f.ph)*.5;
@@ -933,12 +933,12 @@ window.STAGE={cards:"big", bigY:[330,330], cut:1100, cta:"НАПИШИ В ЧАТ
   const cta=String(typeof S.cta==="function"?S.cta():S.cta).split("|"), BW=930, BH=124, ctaC=mk(BW+60,BH+60);
   function buildCta(){ const k=ctaC.getContext("2d"); k.setTransform(1,0,0,1,0,0); k.clearRect(0,0,ctaC.width,ctaC.height); k.translate(30+BW/2,30+BH/2);
     // стекло: глубокий navy, мягкая тень, светлый блик сверху, тонкая золотая кромка
-    k.shadowColor="rgba(0,0,0,.55)"; k.shadowBlur=26; k.shadowOffsetY=10;
-    const bg=k.createLinearGradient(0,-BH/2,0,BH/2); bg.addColorStop(0,"rgba(30,46,82,.92)"); bg.addColorStop(1,"rgba(10,20,40,.94)"); k.fillStyle=bg; rr(k,-BW/2,-BH/2,BW,BH,34); k.fill(); k.shadowBlur=0; k.shadowOffsetY=0;
+    k.shadowColor="rgba(168,85,247,.8)"; k.shadowBlur=30; k.shadowOffsetY=0;
+    const bg=k.createLinearGradient(0,-BH/2,0,BH/2); bg.addColorStop(0,"rgba(58,22,120,.95)"); bg.addColorStop(1,"rgba(18,8,46,.97)"); k.fillStyle=bg; rr(k,-BW/2,-BH/2,BW,BH,34); k.fill(); k.shadowBlur=0; k.shadowOffsetY=0;
     k.save(); rr(k,-BW/2,-BH/2,BW,BH,34); k.clip(); const hi=k.createLinearGradient(0,-BH/2,0,0); hi.addColorStop(0,"rgba(255,255,255,.16)"); hi.addColorStop(1,"rgba(255,255,255,0)"); k.fillStyle=hi; k.fillRect(-BW/2,-BH/2,BW,BH/2);
-    const gl=k.createRadialGradient(0,BH/2,10,0,BH/2,BW*.55); gl.addColorStop(0,"rgba(245,197,66,.20)"); gl.addColorStop(1,"rgba(245,197,66,0)"); k.fillStyle=gl; k.fillRect(-BW/2,-BH/2,BW,BH); k.restore();
+    const gl=k.createRadialGradient(0,BH/2,10,0,BH/2,BW*.55); gl.addColorStop(0,"rgba(236,72,153,.28)"); gl.addColorStop(1,"rgba(236,72,153,0)"); k.fillStyle=gl; k.fillRect(-BW/2,-BH/2,BW,BH); k.restore();
     k.lineWidth=2; k.strokeStyle="rgba(255,255,255,.22)"; rr(k,-BW/2+2,-BH/2+2,BW-4,BH-4,32); k.stroke();
-    const bd=k.createLinearGradient(-BW/2,0,BW/2,0); bd.addColorStop(0,"rgba(245,197,66,.25)"); bd.addColorStop(.5,"rgba(255,226,140,.95)"); bd.addColorStop(1,"rgba(245,197,66,.25)"); k.strokeStyle=bd; k.lineWidth=3; rr(k,-BW/2,-BH/2,BW,BH,34); k.stroke();
+    const bd=k.createLinearGradient(-BW/2,0,BW/2,0); bd.addColorStop(0,"#22d3ee"); bd.addColorStop(.5,"#a855f7"); bd.addColorStop(1,"#ec4899"); k.strokeStyle=bd; k.lineWidth=5; rr(k,-BW/2,-BH/2,BW,BH,34); k.stroke();
     const f1=fitFont(k,"💬 "+cta[0],54,BW-60,800); text(k,"💬 "+cta[0],0,cta[1]?-22:2,f1,"#fff","center",800);
     if(cta[1]){ const parts=richParts(cta[1]); let f2=34; k.font=`700 ${f2}px ${F}`; while(f2>14&&richW(k,parts,f2)>BW-50){ f2--; k.font=`700 ${f2}px ${F}`; } richDraw(k,parts,0,36,f2,GOLD_HI,700); } }
   buildCta();
@@ -962,19 +962,19 @@ window.STAGE={cards:"big", bigY:[330,330], cut:1100, cta:"НАПИШИ В ЧАТ
           gb.save(); gb.beginPath(); gb.rect(0,0,W,F0+4); if(DX>0.5){ gb.rect(0,F0,DX+2,Y0-F0); gb.rect(DX+W*K-2,F0,W-DX-W*K+2,Y0-F0); } gb.clip(); gb.drawImage(v,ox,oy,vw*s,vh*s); gb.restore(); }
         else gb.drawImage(src,0,0,W,Y0,0,0,W,Y0); } }
       else if(bgV!==-1&&B&&!B.on){ bgV=-1; fr=19; } }
-    if(fr===20&&YTB&&!(window.SS_BG&&window.SS_BG.on)) ytFrame(); else if(fr===20&&!(window.SS_BG&&window.SS_BG.on)){ gb.drawImage(base,0,SRC0,W,2,0,0,W,F0+2);
+    if(fr===20&&!(window.SS_BG&&window.SS_BG.on)) ytFrame(); else if(false){ gb.drawImage(base,0,SRC0,W,2,0,0,W,F0+2);
       if(DX>0.5){ const sg=gb.createLinearGradient(0,F0,0,Y0); sg.addColorStop(0,"#0A1428"); sg.addColorStop(1,"#050b18"); gb.fillStyle=sg; gb.fillRect(0,F0,DX+1,Y0-F0); gb.fillRect(DX+W*K-1,F0,W-DX-W*K+1,Y0-F0); } }
     // низ (арена, призыв, строка, лента) — 30 кадров/с, пиксели холста сохраняются между кадрами
     lowT+=dt; if(lowT>=1/62){ lowT=0; g.setTransform(1,0,0,1,0,-Y0);
       const el=acc; drawArena(T,acc); acc=0; g.drawImage(arena,0,Y0,W,AH);
       const fade=g.createLinearGradient(0,Y0,0,Y0+30); fade.addColorStop(0,"rgba(5,11,24,.9)"); fade.addColorStop(1,"rgba(5,11,24,0)"); g.fillStyle=fade; g.fillRect(0,Y0,W,30);
       const pul=1+Math.sin(T*2.2)*.01; g.save(); g.translate(CX,CTA_Y); g.scale(pul,pul); g.drawImage(ctaC,-(BW/2+30),-(BH/2+30)); g.restore();
-      const ty=YTH?-999:Y0+190; if(!YTH){ g.fillStyle="rgba(14,26,52,.80)"; g.fillRect(0,ty-30,W,60); g.fillStyle="rgba(255,255,255,.10)"; g.fillRect(0,ty-30,W,1); g.fillStyle="rgba(245,197,66,.45)"; g.fillRect(0,ty+29,W,1);
+      const ty=-999; if(false){ g.fillStyle="rgba(14,26,52,.80)"; g.fillRect(0,ty-30,W,60); g.fillStyle="rgba(255,255,255,.10)"; g.fillRect(0,ty-30,W,1); g.fillStyle="rgba(245,197,66,.45)"; g.fillRect(0,ty+29,W,1);
       if(tick){ const off=(T*110)%tick.w; for(let x=-off;x<W;x+=tick.w) g.drawImage(tick.c,x,ty-28); } }
       for(const f of feed) f.life-=el; while(feed.length&&feed[feed.length-1].life<=0) feed.pop();
       // окно подарков справа: ленту сдвигаем и при нужде сужаем, чтобы она не уходила под окно
       const GR=window.SS_GWR, GX=GR&&GR.y<Y0+420&&GR.y+GR.h>Y0+230?GR.x-16:W-16;
-      if(YTH){ const cx0=20, cy0=Y0+142, cw=(GR?GR.x:W-20)-cx0-14, ch=(GR?GR.y+GR.h:Y0+640)-cy0; g.save(); g.fillStyle="rgba(16,9,40,.84)"; g.beginPath(); g.roundRect?g.roundRect(cx0,cy0,cw,ch,26):g.rect(cx0,cy0,cw,ch); g.fill();
+      if(true){ const cx0=20, cy0=Y0+142, cw=(GR?GR.x:W-20)-cx0-14, ch=(GR?GR.y+GR.h:Y0+640)-cy0; g.save(); g.fillStyle="rgba(16,9,40,.84)"; g.beginPath(); g.roundRect?g.roundRect(cx0,cy0,cw,ch,26):g.rect(cx0,cy0,cw,ch); g.fill();
         const bd=g.createLinearGradient(cx0,0,cx0+cw,0); bd.addColorStop(0,"#22d3ee"); bd.addColorStop(.5,"#8b5cf6"); bd.addColorStop(1,"#ec4899"); g.strokeStyle=bd; g.lineWidth=3; g.shadowColor="#8b5cf6"; g.shadowBlur=18; g.stroke(); g.restore();
         text(g,"⚡ СЕЙЧАС В ЭФИРЕ",cx0+cw/2,cy0+40,30,"#fff","center",900); }
       feed.forEach((f,i)=>{ const k=Math.min(1,(now-f.born)/250), z=Math.min(1,(GX-16)/f.tw), sc=(1-i*.08)*z; g.globalAlpha=Math.min(1,f.life)*k; const w=900*sc, h=60*sc, cx=Math.max(16+f.tw*sc/2,Math.min(CX,GX-f.tw*sc/2)); g.drawImage(f.cv,cx-w/2+(1-k)*-60,Y0+262+i*52-h/2,w,h); });
@@ -1142,7 +1142,7 @@ window.GIFT_FX_TARGET=id=>{ const b=pl.get(id); return b&&b.alive?{x:b.x,y:b.y,c
   function drawChrome(){ chromeDirty=false; wg.setTransform(1,0,0,1,0,0); wg.clearRect(0,0,win.width,win.height); if(!R){ win.style.display="none"; return; } win.style.display="";
     const k=wg; k.setTransform(.75,0,0,.75,0,0); k.translate(R.x,R.y); k.scale(R.s,R.s); const W=GW_W, H=GW_H, a=R.a;
     k.shadowColor="rgba(0,0,0,.5)"; k.shadowBlur=26; k.shadowOffsetY=8;
-    const bg=k.createLinearGradient(0,0,0,H); bg.addColorStop(0,`rgba(28,40,76,${a})`); bg.addColorStop(1,`rgba(8,14,32,${Math.min(1,a+.04)})`); k.fillStyle=bg; rrk(k,0,0,W,H,28); k.fill(); k.shadowBlur=0; k.shadowOffsetY=0;
+    const bg=k.createLinearGradient(0,0,0,H); bg.addColorStop(0,`rgba(58,22,120,${a})`); bg.addColorStop(1,`rgba(18,8,46,${Math.min(1,a+.04)})`); k.fillStyle=bg; rrk(k,0,0,W,H,28); k.fill(); k.shadowBlur=0; k.shadowOffsetY=0;
     k.save(); rrk(k,0,0,W,H,28); k.clip();
     const gl=k.createRadialGradient(W/2,HERO.y,10,W/2,HERO.y,170); gl.addColorStop(0,"rgba(245,197,66,.16)"); gl.addColorStop(1,"rgba(245,197,66,0)"); k.fillStyle=gl; k.fillRect(0,0,W,H);
     const hi=k.createLinearGradient(0,0,0,60); hi.addColorStop(0,"rgba(255,255,255,.14)"); hi.addColorStop(1,"rgba(255,255,255,0)"); k.fillStyle=hi; k.fillRect(0,0,W,60);
@@ -1150,10 +1150,10 @@ window.GIFT_FX_TARGET=id=>{ const b=pl.get(id); return b&&b.alive?{x:b.x,y:b.y,c
     k.strokeStyle="rgba(255,217,120,.18)"; k.lineWidth=3; k.setLineDash([4,12]); k.beginPath(); k.moveTo(W/2,LAUNCH.y); k.lineTo(W/2,HERO.y+80); k.stroke(); k.setLineDash([]);
     k.restore();
     k.lineWidth=2; k.strokeStyle="rgba(255,255,255,.2)"; rrk(k,2,2,W-4,H-4,26); k.stroke();
-    const bd=k.createLinearGradient(0,0,0,H); bd.addColorStop(0,"rgba(255,226,140,.95)"); bd.addColorStop(.5,"rgba(245,197,66,.35)"); bd.addColorStop(1,"rgba(255,226,140,.8)"); k.strokeStyle=bd; k.lineWidth=3; rrk(k,0,0,W,H,28); k.stroke();
+    const bd=k.createLinearGradient(0,0,0,H); bd.addColorStop(0,"#ec4899"); bd.addColorStop(.5,"#a855f7"); bd.addColorStop(1,"#22d3ee"); k.strokeStyle=bd; k.lineWidth=4; k.shadowColor="rgba(168,85,247,.8)"; k.shadowBlur=18; rrk(k,0,0,W,H,28); k.stroke(); k.shadowBlur=0;
     // заголовок
     k.fillStyle="#F43F5E"; k.beginPath(); k.arc(26,30,6,0,Math.PI*2); k.fill(); k.fillStyle="rgba(244,63,94,.3)"; k.beginPath(); k.arc(26,30,11,0,Math.PI*2); k.fill();
-    tk(k,"ПОДАРКИ",W/2+10,31,fitK(k,"ПОДАРКИ",26,W-70),"#FFD978","center",900);
+    tk(k,"ПОДАРКИ",W/2+10,31,fitK(k,"ПОДАРКИ",26,W-70),"#fff","center",900);
     k.fillStyle="rgba(255,255,255,.12)"; k.fillRect(16,56,W-32,2);
     // подсказка, пока ничего не летит
     if(!hero&&!heroQ.length){ const G=window.SSGifts; let x=W/2-64;
