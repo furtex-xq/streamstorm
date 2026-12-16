@@ -1065,6 +1065,7 @@ img.ss-ic{width:1.2em;height:1.2em;vertical-align:-.25em;display:inline-block;ob
 .pick-o:hover:not([disabled]){transform:translateY(-1px);border-color:#e879f9}.pick-o[aria-pressed="true"]{border-color:#e879f9;box-shadow:0 0 18px rgba(232,121,249,.45)}.pick-o[disabled]{opacity:.55;cursor:not-allowed}
 .pick-o b{display:block;font:800 17px Manrope,system-ui,sans-serif}.pick-o i{display:block;font-style:normal;color:#cbb7ff;font-size:13px;margin-top:2px}.pick-oi{font-size:26px;width:34px;text-align:center}
 .pick-yt{display:grid;gap:10px;margin-top:4px}.pick-yt input[type=url]{width:100%;padding:12px 14px;border-radius:14px;border:2px solid rgba(192,132,252,.45);background:#120830;color:#fff;font:600 15px Manrope,system-ui,sans-serif}
+.vmode{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0 4px}.vmode-l{font:700 13px Manrope,system-ui,sans-serif;color:#cbb7ff;margin-right:2px}.vmode button{padding:10px 16px;border-radius:999px;border:2px solid rgba(192,132,252,.4);background:rgba(46,18,100,.5);color:#fff;font:800 15px Manrope,system-ui,sans-serif;cursor:pointer;transition:border-color .15s,box-shadow .15s}.vmode button:hover{border-color:#e879f9}.vmode button[aria-checked="true"]{background:linear-gradient(90deg,#8b5cf6,#ec4899);border-color:transparent;box-shadow:0 0 18px rgba(236,72,153,.45)}.vmode .vmode-e{padding:10px 12px}
 .pick-v{display:flex;gap:8px;align-items:center;color:#e9d5ff;font-size:14px}.pick-tip{margin:0;padding:10px 12px;border-radius:12px;background:rgba(34,211,238,.1);border:1px solid rgba(34,211,238,.4);color:#cffafe;font-size:13px;line-height:1.4}.pick-yt input:disabled{opacity:.45}.pick-go{justify-content:center;background:linear-gradient(90deg,#8b5cf6,#ec4899)!important;color:#fff!important;border:0!important;font-weight:800}
 @keyframes pkIn{from{opacity:0}to{opacity:1}}@media (prefers-reduced-motion:reduce){.pick-dlg{animation:none}}</style>
 </head>
@@ -1615,7 +1616,7 @@ function renderLib(){
   const act=$("#lib").querySelector('.game[aria-current="true"]');if(act&&matchMedia("(max-width:760px)").matches){const l=$("#lib");l.scrollTo({left:act.offsetLeft-l.offsetLeft-8,behavior:REDUCED?"auto":"smooth"})}
 }
 // ---------- выбор при клике на игру: обычный эфир или с окном видео YouTube ----------
-function pickMode(id){const g=GAMES.find(x=>x.id===id);if(!g)return;const c=cfg(g),bg=bgOf(c),yt=bg.mode==="youtube",ok=bgOk();
+function pickMode(id,preYt){const g=GAMES.find(x=>x.id===id);if(!g)return;const c=cfg(g),bg=bgOf(c),yt=bg.mode==="youtube",ok=bgOk();
   let d=document.getElementById("pickDlg");if(d)d.remove();d=document.createElement("div");d.id="pickDlg";d.className="pick-dlg";d.setAttribute("role","dialog");d.setAttribute("aria-modal","true");d.setAttribute("aria-label","Как запустить игру");
   d.innerHTML=`<div class="pick-card"><button type="button" class="pick-x" aria-label="Закрыть">✕</button>
     <div class="pick-h"><span class="pick-ico">${g.icon}</span><b>${esc(g.name)}</b></div><p class="pick-q">Как запускаем?</p>
@@ -1638,7 +1639,9 @@ function pickMode(id){const g=GAMES.find(x=>x.id===id);if(!g)return;const c=cfg(
     const c2=cfg(g);c2.bg=bgOf(c2);c2.bg.mode="youtube";c2.bg.url=v;c2.bg.up=0;c2.bg.vert=(d.querySelector("#pick_vert").checked||/shorts/i.test(v))?1:0;saveCfg(g,c2);close();open();
     setTimeout(()=>{const a=document.getElementById("adv");if(a)a.open=true;const bx=document.getElementById("bgBox");if(bx)bx.scrollIntoView({behavior:REDUCED?"auto":"smooth",block:"center"})},450)};
   d.querySelector(".pick-go").onclick=go;inp.onkeydown=e=>{if(e.key==="Enter")go()};
-  (yt&&ok?inp:d.querySelector('[data-pm="plain"]')).focus()}
+  (yt&&ok?inp:d.querySelector('[data-pm="plain"]')).focus();if(preYt&&ok)ytb.click()}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-vmode]");if(!b)return;const g=GAMES.find(x=>x.id===cur);if(!g)return;
+  if(b.dataset.vmode==="plain"){const c=cfg(g);if(c.bg&&c.bg.mode==="youtube"){c.bg.mode="off";saveCfg(g,c);renderAll();toast("Обычный эфир: видео выключено")}}else pickMode(cur,true)});
 function gameParams(g,c,src){
   const p=[["src",src]]; if(user) p.push(["user",user.replace(/^@/,"")]);
   const md=modeOf(g,c); if(md) p.push(["mode",md]);
@@ -1695,7 +1698,7 @@ function renderMain(){
   if(md==="colors"&&!g.sides) teamsUI=`<p class="hint">🔴 Красные · 🔵 Синие · 🟢 Зелёные · 🟡 Жёлтые. Зритель пишет в чат цвет или номер команды. Без стран, подходит любому стриму.</p>`;
   if(g.sides) teamsUI=`<div class="row"><label class="field"><span>Левая команда</span><input type="text" id="left" value="${esc(c.left)}"></label><label class="field"><span>Правая команда</span><input type="text" id="right" value="${esc(c.right)}"></label></div>`;
   $("#main").innerHTML=`
-  <div class="hero"><span class="label">${esc(g.group)} · 9:16 · 1080×1920</span><h2>${g.icon} ${esc(g.name)}</h2><p>${esc(g.blurb)}</p>${presetBar(g)}</div>
+  <div class="hero"><span class="label">${esc(g.group)} · 9:16 · 1080×1920</span><h2>${g.icon} ${esc(g.name)}</h2><p>${esc(g.blurb)}</p>${(()=>{const vb=bgOf(c),y=vb.mode==="youtube";return `<div class="vmode" role="radiogroup" aria-label="Вид эфира"><span class="vmode-l">Вид эфира:</span><button type="button" role="radio" data-vmode="plain" aria-checked="${!y}">🎮 Обычный</button><button type="button" role="radio" data-vmode="yt" aria-checked="${y}">▶ С видео YouTube${y?(vb.url?"":" · видео в OBS"):""}</button>${y?`<button type="button" class="vmode-e" data-vmode="yt" aria-label="Изменить видео">✏️</button>`:""}</div>`})()}${presetBar(g)}</div>
 
   <section class="step" aria-labelledby="s1"><div class="step-h"><span class="n">1</span><h3 id="s1">Подключение к эфиру</h3></div>
     <div class="row">
