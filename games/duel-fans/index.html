@@ -893,7 +893,7 @@ window.STAGE={bigY:[580,720], cut:1055, cta:"НАПИШИ «1» ИЛИ «2»|�
       a.drawImage(spr[f.c],-55,-120); a.restore(); }
   }
   // ---- крупный призыв (выше линии чата): команда + цены подарков
-  const cta=String(typeof S.cta==="function"?S.cta():S.cta).split("|"), BW=930, BH=124, ctaC=mk(BW+60,BH+60);
+  const cta=String(typeof S.cta==="function"?S.cta():S.cta).split("|"), BW=856, BH=124, ctaC=mk(BW+60,BH+60);
   function buildCta(){ const k=ctaC.getContext("2d"); k.setTransform(1,0,0,1,0,0); k.clearRect(0,0,ctaC.width,ctaC.height); k.translate(30+BW/2,30+BH/2);
     // стекло: глубокий navy, мягкая тень, светлый блик сверху, тонкая золотая кромка
     k.shadowColor="rgba(168,85,247,.8)"; k.shadowBlur=30; k.shadowOffsetY=0;
@@ -905,7 +905,7 @@ window.STAGE={bigY:[580,720], cut:1055, cta:"НАПИШИ «1» ИЛИ «2»|�
     const f1=fitFont(k,"💬 "+cta[0],54,BW-60,800); text(k,"💬 "+cta[0],0,cta[1]?-22:2,f1,"#fff","center",800);
     if(cta[1]){ const parts=richParts(cta[1]); let f2=34; k.font=`700 ${f2}px ${F}`; while(f2>14&&richW(k,parts,f2)>BW-50){ f2--; k.font=`700 ${f2}px ${F}`; } richDraw(k,parts,0,36,f2,GOLD_HI,700); } }
   buildCta();
-  const CTA_Y=Y0+66;
+  const CTA_Y=Y0+(YTL?66:110);
   let tick=null; function buildTick(){ const items=(typeof S.ticker==="function"?S.ticker():S.ticker); const s=items.join("     ✦     ")+"     ✦     ";
     const parts=richParts(s), k0=mk(10,10).getContext("2d"); k0.font=`700 34px ${F}`; const w=Math.ceil(richW(k0,parts,34)*1.04)+40, c=mk(w,56), k=c.getContext("2d");
     richDraw(k,parts,2,29,34,"#F8FAFC",700,"left"); tick={c,w}; }
@@ -932,16 +932,16 @@ window.STAGE={bigY:[580,720], cut:1055, cta:"НАПИШИ «1» ИЛИ «2»|�
     lowT+=dt; if(lowT>=1/62){ lowT=0; g.setTransform(1,0,0,1,0,-Y0); if(TPL){ tplBottom(T); acc=0; } else {
       const el=acc; drawArena(T,acc); acc=0; g.drawImage(arena,0,Y0,W,AH);
       const fade=g.createLinearGradient(0,Y0,0,Y0+30); fade.addColorStop(0,"rgba(5,11,24,.9)"); fade.addColorStop(1,"rgba(5,11,24,0)"); g.fillStyle=fade; g.fillRect(0,Y0,W,30);
-      const pul=1+Math.sin(T*2.2)*.01; g.save(); g.translate(CX,CTA_Y); g.scale(pul,pul); g.drawImage(ctaC,-(BW/2+30),-(BH/2+30)); g.restore();
+      const pul=1+Math.sin(T*2.2)*.01; g.save(); g.translate(W/2,CTA_Y); g.scale(pul,pul); g.drawImage(ctaC,-(BW/2+30),-(BH/2+30)); g.restore();
       const ty=-999; if(false){ g.fillStyle="rgba(14,26,52,.80)"; g.fillRect(0,ty-30,W,60); g.fillStyle="rgba(255,255,255,.10)"; g.fillRect(0,ty-30,W,1); g.fillStyle="rgba(245,197,66,.45)"; g.fillRect(0,ty+29,W,1);
       if(tick){ const off=(T*110)%tick.w; for(let x=-off;x<W;x+=tick.w) g.drawImage(tick.c,x,ty-28); } }
       for(const f of feed) f.life-=el; while(feed.length&&feed[feed.length-1].life<=0) feed.pop();
       // окно подарков справа: ленту сдвигаем и при нужде сужаем, чтобы она не уходила под окно
-      const GR=window.SS_GWR, GX=GR&&GR.y<Y0+420&&GR.y+GR.h>Y0+230?GR.x-16:W-16;
-      if(true){ const cx0=20, cy0=Y0+142, cw=(GR?GR.x:W-20)-cx0-14, ch=(GR?GR.y+GR.h:Y0+640)-cy0; g.save(); g.fillStyle="rgba(16,9,40,.84)"; g.beginPath(); g.roundRect?g.roundRect(cx0,cy0,cw,ch,26):g.rect(cx0,cy0,cw,ch); g.fill();
+      const GR=window.SS_GWR, GX=GR&&GR.y<Y0+420&&GR.y+GR.h>Y0+230?GR.x-16:W-16, FX0=GR?Math.max(20,W-(GR.x+GR.w)):112, FY0=GR?Math.min(GR.y,Y0+232):Y0+232, FCX=FX0+((GR?GR.x:W-FX0)-FX0-14)/2;
+      if(true){ const cx0=FX0, cy0=FY0, cw=(GR?GR.x:W-FX0)-cx0-14, ch=(GR?GR.y+GR.h:Y0+640)-cy0; g.save(); g.fillStyle="rgba(16,9,40,.84)"; g.beginPath(); g.roundRect?g.roundRect(cx0,cy0,cw,ch,26):g.rect(cx0,cy0,cw,ch); g.fill();
         const bd=g.createLinearGradient(cx0,0,cx0+cw,0); bd.addColorStop(0,"#22d3ee"); bd.addColorStop(.5,"#8b5cf6"); bd.addColorStop(1,"#ec4899"); g.strokeStyle=bd; g.lineWidth=3; g.shadowColor="#8b5cf6"; g.shadowBlur=18; g.stroke(); g.restore();
         text(g,"⚡ СЕЙЧАС В ЭФИРЕ",cx0+cw/2,cy0+40,30,"#fff","center",900); }
-      feed.forEach((f,i)=>{ const k=Math.min(1,(now-f.born)/250), z=Math.min(1,(GX-16)/f.tw), sc=(1-i*.08)*z; g.globalAlpha=Math.min(1,f.life)*k; const w=900*sc, h=60*sc, cx=Math.max(16+f.tw*sc/2,Math.min(CX,GX-f.tw*sc/2)); g.drawImage(f.cv,cx-w/2+(1-k)*-60,Y0+262+i*52-h/2,w,h); });
+      feed.forEach((f,i)=>{ const k=Math.min(1,(now-f.born)/250), z=Math.min(1,(GX-FX0-8)/f.tw), sc=(1-i*.08)*z; g.globalAlpha=Math.min(1,f.life)*k; const w=900*sc, h=60*sc, cx=Math.max(FX0+f.tw*sc/2,Math.min(FCX,GX-f.tw*sc/2)); g.drawImage(f.cv,cx-w/2+(1-k)*-60,FY0+100+i*52-h/2,w,h); });
       g.globalAlpha=1;
     } }
     requestAnimationFrame(step);
