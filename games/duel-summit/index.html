@@ -195,7 +195,7 @@
   function ytSync(){ const p=want.mode==="youtube"&&licensed?ytParse(want.url):null; if(!p){ ytOff(); return; }
     const key=p.id+"|"+p.t+"|"+want.snd; if(key!==ytKey){ ytOff(); ytKey=key;
       if(!document.getElementById("ss-yt-css")){ const st=document.createElement("style"); st.id="ss-yt-css";
-        st.textContent="#ss-yt{position:fixed;z-index:4;pointer-events:none;border-radius:22px;overflow:hidden;background:#000;box-shadow:0 0 0 3px rgba(167,139,250,.85),0 0 28px rgba(139,92,246,.55),0 10px 30px rgba(0,0,0,.6)}#ss-yt iframe{position:absolute;border:0;pointer-events:none}#ss-yt b{position:absolute;left:10px;top:9px;z-index:2;font:800 12px/1 system-ui,sans-serif;letter-spacing:.06em;color:#fff;background:linear-gradient(90deg,#8b5cf6,#ec4899);padding:5px 9px;border-radius:99px;box-shadow:0 2px 8px rgba(0,0,0,.5)}";
+        st.textContent="#ss-yt{position:fixed;z-index:2147479500;pointer-events:none;border-radius:22px;overflow:hidden;background:#000;box-shadow:0 0 0 3px rgba(167,139,250,.85),0 0 28px rgba(139,92,246,.55),0 10px 30px rgba(0,0,0,.6)}#ss-yt iframe{position:absolute;border:0;pointer-events:none}#ss-yt b{position:absolute;left:10px;top:9px;z-index:2;font:800 12px/1 system-ui,sans-serif;letter-spacing:.06em;color:#fff;background:linear-gradient(90deg,#8b5cf6,#ec4899);padding:5px 9px;border-radius:99px;box-shadow:0 2px 8px rgba(0,0,0,.5)}";
         document.head.appendChild(st); }
       yt=document.createElement("div"); yt.id="ss-yt"; const f=document.createElement("iframe");
       f.src="https://www.youtube-nocookie.com/embed/"+p.id+"?autoplay=1&mute="+(want.snd?0:1)+"&controls=0&loop=1&playlist="+p.id+"&playsinline=1&rel=0&modestbranding=1&iv_load_policy=3&disablekb=1&fs=0&cc_load_policy=0"+(p.t?"&start="+p.t:"");
