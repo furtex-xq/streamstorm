@@ -1056,6 +1056,17 @@ img.ss-ic{width:1.2em;height:1.2em;vertical-align:-.25em;display:inline-block;ob
 }
 </style>
 <script src="../games/_avatars/emoji.js"></script>
+<style id="pick-css">.pick-dlg{position:fixed;inset:0;z-index:2000;display:grid;place-items:center;background:rgba(6,3,18,.72);padding:16px;animation:pkIn .18s ease}
+.pick-card{position:relative;width:min(440px,100%);background:linear-gradient(180deg,#1d0d44,#0d0626);border-radius:24px;padding:22px 20px 20px;box-shadow:0 0 0 2px #a855f7,0 0 40px rgba(168,85,247,.55),0 20px 60px rgba(0,0,0,.6);color:#fff}
+.pick-x{position:absolute;right:12px;top:10px;background:none;border:0;color:#cbb7ff;font-size:20px;cursor:pointer}
+.pick-h{display:flex;align-items:center;gap:10px;font:800 20px/1.2 Unbounded,Manrope,system-ui,sans-serif}.pick-ico{font-size:28px}
+.pick-q{margin:8px 0 14px;color:#d8ccff;font:600 15px Manrope,system-ui,sans-serif}
+.pick-o{display:flex;align-items:center;gap:14px;width:100%;text-align:left;margin:0 0 10px;padding:14px 16px;border-radius:18px;border:2px solid rgba(192,132,252,.35);background:rgba(46,18,100,.55);color:#fff;cursor:pointer;font:inherit;transition:transform .15s,border-color .15s,box-shadow .15s}
+.pick-o:hover:not([disabled]){transform:translateY(-1px);border-color:#e879f9}.pick-o[aria-pressed="true"]{border-color:#e879f9;box-shadow:0 0 18px rgba(232,121,249,.45)}.pick-o[disabled]{opacity:.55;cursor:not-allowed}
+.pick-o b{display:block;font:800 17px Manrope,system-ui,sans-serif}.pick-o i{display:block;font-style:normal;color:#cbb7ff;font-size:13px;margin-top:2px}.pick-oi{font-size:26px;width:34px;text-align:center}
+.pick-yt{display:grid;gap:10px;margin-top:4px}.pick-yt input[type=url]{width:100%;padding:12px 14px;border-radius:14px;border:2px solid rgba(192,132,252,.45);background:#120830;color:#fff;font:600 15px Manrope,system-ui,sans-serif}
+.pick-v{display:flex;gap:8px;align-items:center;color:#e9d5ff;font-size:14px}.pick-go{justify-content:center;background:linear-gradient(90deg,#8b5cf6,#ec4899)!important;color:#fff!important;border:0!important;font-weight:800}
+@keyframes pkIn{from{opacity:0}to{opacity:1}}@media (prefers-reduced-motion:reduce){.pick-dlg{animation:none}}</style>
 </head>
 <body>
 <canvas id="bg" class="mg-embers" aria-hidden="true"></canvas><div class="aura" aria-hidden="true"></div><div id="storm" aria-hidden="true" style="position:fixed;inset:0;pointer-events:none;z-index:0"></div>
@@ -1604,9 +1615,31 @@ function renderLib(){
   $("#lib").innerHTML=GAMES.map(g=>{const head=g.group!==last?`<div class="label lib-group">${esc(g.group)}</div>`:"";last=g.group;
     return head+`<button class="game" data-id="${g.id}" aria-current="${g.id===cur}"><span class="ico">${g.icon}</span><span><b>${esc(g.name)}</b>${g.isNew?`<span class="tag beta">новая</span>`:""}</span></button>`}).join("");
   $("#lib").querySelectorAll(".game,.lib-group").forEach((b,i)=>b.style.setProperty("--i",i));
-  $("#lib").querySelectorAll(".game").forEach(b=>b.onclick=()=>switchGame(b.dataset.id));libFilter();
+  $("#lib").querySelectorAll(".game").forEach(b=>b.onclick=()=>pickMode(b.dataset.id));libFilter();
   const act=$("#lib").querySelector('.game[aria-current="true"]');if(act&&matchMedia("(max-width:760px)").matches){const l=$("#lib");l.scrollTo({left:act.offsetLeft-l.offsetLeft-8,behavior:REDUCED?"auto":"smooth"})}
 }
+// ---------- выбор при клике на игру: обычный эфир или с окном видео YouTube ----------
+function pickMode(id){const g=GAMES.find(x=>x.id===id);if(!g)return;const c=cfg(g),bg=bgOf(c),yt=bg.mode==="youtube",ok=bgOk();
+  let d=document.getElementById("pickDlg");if(d)d.remove();d=document.createElement("div");d.id="pickDlg";d.className="pick-dlg";d.setAttribute("role","dialog");d.setAttribute("aria-modal","true");d.setAttribute("aria-label","Как запустить игру");
+  d.innerHTML=`<div class="pick-card"><button type="button" class="pick-x" aria-label="Закрыть">✕</button>
+    <div class="pick-h"><span class="pick-ico">${g.icon}</span><b>${esc(g.name)}</b></div><p class="pick-q">Как запускаем?</p>
+    <button type="button" class="pick-o" data-pm="plain" aria-pressed="${!yt}"><span class="pick-oi">🎮</span><span><b>Обычный эфир</b><i>Игра на весь экран в неоновых рамках</i></span></button>
+    <button type="button" class="pick-o" data-pm="yt" aria-pressed="${yt}" ${ok?"":"disabled"}><span class="pick-oi">▶</span><span><b>С видео YouTube</b><i>${ok?"Сверху окно с видео, под ним игра":"🔒 Откроется после покупки ключа"}</i></span></button>
+    <div class="pick-yt" ${yt&&ok?"":"hidden"}><input type="url" id="pick_url" placeholder="Ссылка на видео YouTube" value="${esc(yt?bg.url:"")}" aria-label="Ссылка на видео YouTube">
+      <label class="pick-v"><input type="checkbox" id="pick_vert" ${bg.vert?"checked":""}> 📱 Вертикальное видео (Shorts), окно справа</label>
+      <button type="button" class="btn pick-go">Запустить с видео</button></div></div>`;
+  document.body.appendChild(d);
+  const close=()=>{d.remove();document.removeEventListener("keydown",esck)},esck=e=>{if(e.key==="Escape")close()};document.addEventListener("keydown",esck);
+  d.onclick=e=>{if(e.target===d)close()};d.querySelector(".pick-x").onclick=close;
+  const open=()=>{if(id===cur)renderAll();else switchGame(id)};
+  d.querySelector('[data-pm="plain"]').onclick=()=>{const c2=cfg(g);if(c2.bg&&c2.bg.mode==="youtube"){c2.bg.mode="off";saveCfg(g,c2)}close();open()};
+  const ytb=d.querySelector('[data-pm="yt"]'),box=d.querySelector(".pick-yt"),inp=d.querySelector("#pick_url");
+  ytb.onclick=()=>{box.hidden=false;ytb.setAttribute("aria-pressed","true");d.querySelector('[data-pm="plain"]').setAttribute("aria-pressed","false");inp.focus()};
+  const go=()=>{const v=inp.value.trim();if(!v||(!/(youtu\.be\/|youtube\.com\/)/i.test(v)&&!/^[\w-]{11}$/.test(v))){toast("Вставь ссылку на видео YouTube");inp.focus();return}
+    const c2=cfg(g);c2.bg=bgOf(c2);c2.bg.mode="youtube";c2.bg.url=v;c2.bg.up=0;c2.bg.vert=(d.querySelector("#pick_vert").checked||/shorts/i.test(v))?1:0;saveCfg(g,c2);close();open();
+    setTimeout(()=>{const a=document.getElementById("adv");if(a)a.open=true;const bx=document.getElementById("bgBox");if(bx)bx.scrollIntoView({behavior:REDUCED?"auto":"smooth",block:"center"})},450)};
+  d.querySelector(".pick-go").onclick=go;inp.onkeydown=e=>{if(e.key==="Enter")go()};
+  (yt&&ok?inp:d.querySelector('[data-pm="plain"]')).focus()}
 function gameParams(g,c,src){
   const p=[["src",src]]; if(user) p.push(["user",user.replace(/^@/,"")]);
   const md=modeOf(g,c); if(md) p.push(["mode",md]);
