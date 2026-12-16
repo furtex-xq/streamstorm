@@ -783,7 +783,7 @@ window.__game={get teams(){return teams},get phase(){return phase},handleRaw,act
 </script>
 <script id="stage">
 "use strict";
-window.STAGE={cut:1135, cta:"НАПИШИ СТРАНУ ИЛИ НОМЕР|🎁 3 монеты = этаж · 💎 10+ якорь · 🚀 100+ кран", ticker:["🎁 3 монеты = этаж","💎 10+ = якорь от бури","🚀 100+ = кран","🌪 буря сносит 15% этажей","🏆 самая высокая башня — победа"], colors:["#F5C542","#38BDF8","#F43F5E","#10B981"], tpl:{icon:"🗼",title:"Башня до неба",sub:"Строй свою башню выше всех",src:[372,1138],endSrc:[470,1380],info:()=>phase==="play"?["Раунд: "+roundN,"⏱ "+fmt(phaseT),"🌪 Буря через "+Math.ceil(stormT)+" с"]:["Раунд: "+roundN,"🏆 Победа!","Новая через "+Math.ceil(phaseT)],teams:()=>teams.map(t=>({c:t.color,n:t.name,v:t.floors})),who:u=>{ const t=teams[members.get(u.id)]; return t?{t:t.name,c:t.color}:null; },who_t:"Сейчас строят",task:["Напиши страну или номер","🌹 3 монеты = этаж","💎 10+ якорь","🚀 100+ кран"]}};
+window.STAGE={cut:1135, cta:"НАПИШИ СТРАНУ ИЛИ НОМЕР|🎁 3 монеты = этаж · 💎 10+ якорь · 🚀 100+ кран", ticker:["🎁 3 монеты = этаж","💎 10+ = якорь от бури","🚀 100+ = кран","🌪 буря сносит 15% этажей","🏆 самая высокая башня — победа"], colors:["#F5C542","#38BDF8","#F43F5E","#10B981"], tpl:{icon:"🗼",title:"Башня до неба",sub:"Строй свою башню выше всех",src:[372,1138],endSrc:[470,1380],info:()=>phase==="play"?["Раунд: "+roundN,"⏱ "+fmt(phaseT),"🌪 Буря через "+Math.ceil(stormT)+" с"]:["Раунд: "+roundN,"🏆 Победа!","Новая через "+Math.ceil(phaseT)],teams:()=>teams.map(t=>({c:t.color,n:t.name,v:t.floors})),who:u=>{ const t=teams[members.get(u.id)]; return t?{t:t.name,c:t.color}:null; },who_t:"Сейчас строят",who_i:"🧱",task:["Напиши страну или номер","🌹 3 монеты = этаж","💎 10+ якорь","🚀 100+ кран"]}};
 /* ===================== СЦЕНА StreamStorm: безопасные зоны TikTok, крупный призыв, бегущая строка, живая арена =====================
    Игровой холст не копируется: его масштабирует и обрезает CSS (дёшево, на видеокарте).
    Кусок игры [SRC0..cut] показывается в кадре [F0..Y0]: шапка ниже панели TikTok, поле целиком выше чата. */
@@ -958,7 +958,19 @@ window.STAGE={cut:1135, cta:"НАПИШИ СТРАНУ ИЛИ НОМЕР|🎁 3 
   }
   /* ===== РАЗМЕТКА «ВИДЕО + ИГРА» по шаблону Davyd: видео сверху, название, раунд/таймер/событие, проценты команд,
      вырезанное поле игры, задание с ценами подарков, «Сейчас играют» и «Последние подарки» ===== */
-  const TP=S.tpl||{}, tpRec=[], tpGifts=[], tpAv={};
+  const TP=Object.assign({},S.tpl||{}), tpRec=[], tpGifts=[], tpAv={};
+  // общие значения для любой игры: берём из глобальных переменных игры, если они есть
+  const tpG=n=>{ try{ return (0,eval)(n); }catch(e){ return undefined; } };
+  const tpFmt=s=>{ s=Math.max(0,Math.ceil(s)); return Math.floor(s/60)+":"+String(s%60).padStart(2,"0"); };
+  const tpNum=t=>{ for(const f of ["floors","score","pts","points","power","dist","progress","coins","total","size","len","hp","v"]){ const v=t[f]; if(typeof v==="number"&&isFinite(v)) return v; if(Array.isArray(v)) return v.length; } return 1; };
+  const tpTick=()=>{ const it=(typeof S.ticker==="function"?S.ticker():S.ticker)||[]; return it.length?it[Math.floor(performance.now()/4000)%it.length]:""; };
+  if(!TP.title) TP.title=String(document.title||"").split(" — ")[0];
+  if(!TP.info) TP.info=()=>{ const out=[], r=[tpG("roundN"),tpG("round"),tpG("gameN"),tpG("matchN")].find(v=>typeof v==="number"&&v>0), pt=tpG("phaseT"), b=tpG("banner");
+    if(r) out.push("Раунд: "+r); if(typeof pt==="number"&&pt>0&&pt<3600) out.push("⏱ "+tpFmt(pt)); const ev=b&&b.title?String(b.title):""; if(ev&&ev.length<=26) out.push(/^\p{Extended_Pictographic}/u.test(ev)?ev:"⚡ "+ev); if(!out.length) out.push("🔴 Прямой эфир"); return out; };
+  if(!TP.teams) TP.teams=()=>{ const ts=[tpG("teams"),tpG("sides")].find(x=>Array.isArray(x)&&x.length>=2); if(!Array.isArray(ts)||ts.length<2||ts.length>6||!ts[0]||typeof ts[0]!=="object") return [];
+    return ts.map(t=>({c:t.color||t.c||"#FFD84D", n:String(t.name||t.n||"").slice(0,14), v:Math.max(0,tpNum(t))})); };
+  if(!TP.who) TP.who=u=>{ const m=tpG("members"), ts=[tpG("teams"),tpG("sides")].find(x=>Array.isArray(x)&&x.length>=2); if(m&&m.get&&Array.isArray(ts)){ const i=m.get(u.id), t=typeof i==="number"?ts[i]:(i&&typeof i==="object"?i:null); if(t&&t.name) return {t:String(t.name),c:t.color||"#FFD84D"}; } return {t:"",c:"#FFD84D"}; };
+  if(!TP.task){ const c=String(typeof S.cta==="function"?S.cta():S.cta||"").split("|"); TP.task=[c[0]||"Пиши в чат"].concat(String(c[1]||"").split("·").map(x=>x.trim()).filter(Boolean).slice(0,3)); }
   if(TPL){ window.SS_TPL=true; window.SS_YTR={x:22,y:116,w:1036,h:432};
     const wrap=(n,f)=>{ if(typeof window[n]!=="function") return; const o=window[n]; window[n]=function(){ const r=o.apply(this,arguments); try{ f.apply(null,arguments); }catch(e){} return r; }; };
     const seen=(u)=>{ if(!u||!u.name) return; const w=TP.who&&TP.who(u); if(!w) return; const i=tpRec.findIndex(x=>x.id===u.id); if(i>=0) tpRec.splice(i,1);
@@ -1009,6 +1021,7 @@ window.STAGE={cut:1135, cta:"НАПИШИ СТРАНУ ИЛИ НОМЕР|🎁 3 
         const fs=fsAll; k.font=`900 ${fs}px ${F}`; const tw=k.measureText(lab).width, px=cx-(tw+58)/2;
         k.save(); k.shadowColor=t.c; k.shadowBlur=12; k.fillStyle=t.c; tpRR(k,px,762,46,28,14); k.fill(); k.restore(); k.fillStyle="rgba(255,255,255,.35)"; tpRR(k,px+6,765,34,7,4); k.fill(); tpT(k,String(i+1),px+23,777,25,"#120626","center",900);
         tpT(k,lab,px+58,777,fs,t.c,"left",900); if(i){ k.fillStyle="rgba(216,180,254,.35)"; k.fillRect(x0-1,758,2,36); } }); }
+    else { const tk=String(tpVal(TP.bar,tpTick())||""); if(tk) tpT(k,tk,W/2,777,30,"#FFD84D","center",800,GBW-50); }
     // поле: игра узкая, бока коробки продолжают края её кадра (небо/земля тянутся), сверху чуть темнее
     const ix=GBX+6, iy=F0, ih=Y0-F0, gw=W*K; k.save(); tpRR(k,GBX+4,GBY+4,GBW-8,gbH()-8,22); k.clip();
     try{ const sw=GBW, shh=sw*(CUT-SRC0)/W, oy=iy+ih/2-shh/2; k.filter="blur(16px) saturate(1.4) brightness(.62)"; k.drawImage(base,0,SRC0,W,CUT-SRC0,GBX-20,oy,sw+40,shh); k.filter="none"; }catch(e){}
@@ -1026,7 +1039,7 @@ window.STAGE={cut:1135, cta:"НАПИШИ СТРАНУ ИЛИ НОМЕР|🎁 3 
     const pr=tk.slice(1,4); if(pr.length){ const sw=(GBW-20)/pr.length; pr.forEach((s,i)=>{ const x=GBX+10+sw*i+sw/2, parts=richParts(s); let f2=30; k.font=`800 ${f2}px ${F}`; while(f2>14&&richW(k,parts,f2)>sw-24){ f2--; k.font=`800 ${f2}px ${F}`; }
       k.save(); k.setTransform(1,0,0,1,0,-Y0); richDraw(k,parts,x,TY+92,f2,["#FFD84D","#7dd3fc","#fbbf24"][i%3],800,"center",false); k.restore(); if(i){ k.fillStyle="rgba(216,180,254,.4)"; k.fillRect(GBX+10+sw*i-1,TY+76,2,32); } }); }
     // карточки
-    const CY=TY+148, CH=H-170-CY; [[GBX,"🧱 "+String(tpVal(TP.who_t,"СЕЙЧАС ИГРАЮТ")).toUpperCase()],[W/2+8,"🎁 ПОСЛЕДНИЕ ПОДАРКИ"]].forEach(([x,t])=>{ const w=GBW/2-8;
+    const CY=TY+148, CH=H-170-CY; [[GBX,tpVal(TP.who_i,"👥")+" "+String(tpVal(TP.who_t,"СЕЙЧАС ИГРАЮТ")).toUpperCase()],[W/2+8,"🎁 ПОСЛЕДНИЕ ПОДАРКИ"]].forEach(([x,t])=>{ const w=GBW/2-8;
       tpNeon(k,x,CY,w,CH,28,4,"rgba(16,6,40,.9)",22); tpT(k,t+":",x+w/2,CY+42,30,"#fff","center",900,w-40); });
     tpBdirty=false; }
   function tplBottom(T){ if(tpBdirty) tpBottomStatic(); const k=g; k.drawImage(tpB,0,Y0); const now=performance.now();
@@ -1035,7 +1048,7 @@ window.STAGE={cut:1135, cta:"НАПИШИ СТРАНУ ИЛИ НОМЕР|🎁 3 
       k.strokeStyle=fresh>0?`rgba(232,121,249,${.4+fresh*.6})`:"rgba(192,132,252,.35)"; k.lineWidth=2; k.stroke(); k.restore(); return y+rowH/2; };
     if(!tpRec.length) tpT(k,String(tpVal(TP.empty,"Напиши в чат — и ты здесь")),GBX+w/2,r0+120,28,"rgba(233,213,255,.7)","center",700,w-50);
     tpRec.forEach((o,i)=>{ const cy=row(GBX,i,o); tpAvatar(k,o,GBX+56,cy,26); const nm=o.n; let fs=tpFit(k,nm,30,190,800); tpT(k,nm,GBX+94,cy,fs,"#fff","left",800);
-      k.font=`800 ${fs}px ${F}`; const nx=GBX+94+k.measureText(nm).width+10; tpT(k,"→ "+o.t,nx,cy,28,o.c||"#FFD84D","left",900,GBX+w-30-nx); });
+      k.font=`800 ${fs}px ${F}`; const nx=GBX+94+k.measureText(nm).width+10; if(o.t) tpT(k,"→ "+o.t,nx,cy,28,o.c||"#FFD84D","left",900,GBX+w-30-nx); });
     const X2=W/2+8; if(!tpGifts.length) tpT(k,"Подари — и ты здесь",X2+w/2,r0+120,28,"rgba(233,213,255,.7)","center",700,w-50);
     tpGifts.forEach((o,i)=>{ const cy=row(X2,i,o); const u=GP.get(o.g), im=u&&GP.img(u);
       if(GP.ok(im)) k.drawImage(im,X2+30,cy-26,52,52); else tpT(k,o.u>=100?"🚀":o.u>=10?"💎":"🌹",X2+56,cy+2,42,"#fff","center",400);
