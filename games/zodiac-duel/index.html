@@ -708,8 +708,8 @@ window.STAGE={cut:1060, cta:"НАПИШИ СВОЙ ЗНАК: ЛЕВ, ОВЕН…
   const S=Object.assign({cut:1100,cta:"НАПИШИ В ЧАТ, ЗА КОГО ТЫ",ticker:[],colors:["#F5C542","#10B981","#38BDF8","#F43F5E"],feed:true},window.STAGE||{});
   if(SQ.get("cta")) S.cta=SQ.get("cta").slice(0,160); if(SQ.get("ticker")) S.ticker=SQ.get("ticker").split("|").map(x=>x.trim().slice(0,120)).filter(Boolean).slice(0,12);
   const YQ=location.search, YTB=/[?&]bg=youtube/.test(YQ), YTL=YTB&&(/[?&]bgo=v/.test(YQ)||/shorts/i.test(decodeURIComponent(YQ))), YTH=YTB&&!YTL; // окно YouTube: YTL вертикальное справа, YTH горизонтальное сверху
-  const TPL=YTH&&!!S.tpl&&!/[?&]lay=old/.test(YQ); // разметка по шаблону: видео сверху, поле игры вырезано
-  const W=1080, H=1920, CX=505, Y0=TPL?1236:YTH?1112:1020, AH=H-Y0; let F0=200, SRC0=100;
+  const TPL=YTH&&!!S.tpl&&!/[?&]lay=old/.test(YQ), FRM=!YTB&&!/[?&]frame=old/.test(YQ); if(FRM) window.SS_FRM={gw:{x:691,y:1234,w:364,h:494}}; // рамки Davyd в обычном режиме // разметка по шаблону: видео сверху, поле игры вырезано
+  const W=1080, H=1920, CX=505, Y0=TPL?1236:YTH?1112:FRM?1014:1020, AH=H-Y0; let F0=FRM?178:200, SRC0=100;
   // ---- настоящие картинки подарков TikTok: URL приходит в живом событии (giftPictureUrl), запоминаем по названию.
   //      В файлы игр арт не кладём; без URL (демо, офлайн) остаются эмодзи.
   const GP=window.SSGifts=window.SSGifts||(function(){ const LS="ss_giftpics_v1"; let m={}; try{ m=JSON.parse(localStorage.getItem(LS)||"{}")||{}; }catch(e){}
@@ -739,7 +739,7 @@ window.STAGE={cut:1060, cta:"НАПИШИ СВОЙ ЗНАК: ЛЕВ, ОВЕН…
       else { if(stroke){ k.lineWidth=Math.max(4,size/6); k.strokeStyle="rgba(0,0,0,.75)"; k.strokeText(p.t,cx,y); } k.fillStyle=c; k.fillText(p.t,cx,y); cx+=k.measureText(p.t).width; } } }
   // во время экрана победы показываем кадр игры целиком (до endCut), иначе — поле до cut
   const isEnd=S.isEnd||(()=>{ try{ return phase==="end"||phase==="matchEnd"; }catch(e){ return false; } }), END_CUT=S.endCut||1420;
-  let CUT=S.cut, K=1, DX=0, endMode=false; function geo(){ CUT=endMode?END_CUT:S.cut; if(TPL){ const sr=endMode?(S.tpl.endSrc||[(S.tpl.src||[380])[0],END_CUT]):(S.tpl.src||[380,S.cut]); SRC0=sr[0]; CUT=sr[1]; F0=828; K=(Y0-F0)/(CUT-SRC0); DX=(W-W*K)/2; } else if(YTL){ K=Math.min(.75,(Y0-200)/(CUT-SRC0)); F0=Y0-K*(CUT-SRC0); DX=8; } else if(YTH){ K=Math.min(.62,(Y0-548)/(CUT-SRC0)); F0=Y0-K*(CUT-SRC0); DX=(W-W*K)/2; } else { K=(Y0-F0)/(CUT-SRC0); DX=(W-W*K)/2; } } geo();
+  let CUT=S.cut, K=1, DX=0, endMode=false; function geo(){ CUT=endMode?END_CUT:S.cut; if(TPL){ const sr=endMode?(S.tpl.endSrc||[(S.tpl.src||[380])[0],END_CUT]):(S.tpl.src||[380,S.cut]); SRC0=sr[0]; CUT=sr[1]; F0=828; K=(Y0-F0)/(CUT-SRC0); DX=(W-W*K)/2; } else if(YTL){ K=Math.min(.75,(Y0-200)/(CUT-SRC0)); F0=Y0-K*(CUT-SRC0); DX=8; } else if(YTH){ K=Math.min(.62,(Y0-548)/(CUT-SRC0)); F0=Y0-K*(CUT-SRC0); DX=(W-W*K)/2; } else { K=Math.min(FRM?.95:9,(Y0-F0)/(CUT-SRC0)); DX=(W-W*K)/2; } } geo();
   const map=(x,y)=>({x:DX+x*K, y:F0+(y-SRC0)*K});
   base.style.transition="transform .35s ease, clip-path .35s ease";
   window.STAGE_MAP=map; window.STAGE_Y0=Y0; window.STAGE_K=K;
@@ -752,8 +752,8 @@ window.STAGE={cut:1060, cta:"НАПИШИ СВОЙ ЗНАК: ЛЕВ, ОВЕН…
   base.parentNode.insertBefore(bgcv,base); base.parentNode.insertBefore(st,base.nextSibling); base.style.zIndex="1"; base.style.transformOrigin="0 0";
   const g0=st.getContext("2d"), gb=bgcv.getContext("2d"); gb.fillStyle="#0A1428"; gb.fillRect(0,0,W,Y0);
   const NBG=new Image(); NBG.decoding="async"; NBG.onload=()=>{ try{ if(TPL){ tpSdirty=tpBdirty=true; return; } if(!(window.SS_BG&&window.SS_BG.on)) ytFrame(); const k=bgC.getContext("2d"); k.setTransform(1,0,0,1,0,0); k.drawImage(NBG,0,NBG.naturalHeight*Y0/H,NBG.naturalWidth,NBG.naturalHeight*AH/H,0,0,bgC.width,bgC.height); }catch(e){} };
-  try{ NBG.src=new URL("../_tools/ss-bg-neon.jpg",document.currentScript&&document.currentScript.src||location.href).href; }catch(e){ NBG.src="../_tools/ss-bg-neon.jpg"; }
-  function ytFrame(){ if(TPL) return; const k=gb, gr=k.createLinearGradient(0,0,W*.4,Y0); gr.addColorStop(0,"#0a0718"); gr.addColorStop(.55,"#160a33"); gr.addColorStop(1,"#0b1030"); k.fillStyle=gr; k.fillRect(0,0,W,Y0);
+  try{ NBG.src=new URL(FRM?"../_tools/ss-frame-normal.jpg":"../_tools/ss-bg-neon.jpg",document.currentScript&&document.currentScript.src||location.href).href; }catch(e){ NBG.src="../_tools/ss-bg-neon.jpg"; }
+  function ytFrame(){ if(TPL) return; if(FRM){ frmTop(); return; } const k=gb, gr=k.createLinearGradient(0,0,W*.4,Y0); gr.addColorStop(0,"#0a0718"); gr.addColorStop(.55,"#160a33"); gr.addColorStop(1,"#0b1030"); k.fillStyle=gr; k.fillRect(0,0,W,Y0);
     if(NBG.naturalWidth){ k.drawImage(NBG,0,0,NBG.naturalWidth,NBG.naturalHeight*Y0/H,0,0,W,Y0); } else { k.globalCompositeOperation="lighter"; [[180,260,520,"#22d3ee"],[900,420,560,"#8b5cf6"],[520,1000,620,"#ec4899"]].forEach(([x,y,r,c])=>{ const rg=k.createRadialGradient(x,y,0,x,y,r); rg.addColorStop(0,c+"33"); rg.addColorStop(1,c+"00"); k.fillStyle=rg; k.fillRect(0,0,W,Y0); }); k.globalCompositeOperation="source-over";
     k.fillStyle="rgba(255,255,255,.06)"; for(let y=24;y<Y0;y+=44) for(let x=24;x<W;x+=44) k.fillRect(x,y,2,2); }
     // светящаяся рамка вокруг игры: видео и игра выглядят как один экран
@@ -766,12 +766,17 @@ window.STAGE={cut:1060, cta:"НАПИШИ СВОЙ ЗНАК: ЛЕВ, ОВЕН…
   function fitFont(k,s,size,maxW,w=900){ k.font=`${w} ${size}px ${F}`; while(size>14&&k.measureText(s).width>maxW){ size--; k.font=`${w} ${size}px ${F}`; } return size; }
   function text(k,s,x,y,size,c,al="center",w=900){ k.font=`${w} ${size}px ${F}`; k.textAlign=al; k.textBaseline="middle"; k.lineJoin="round"; k.lineWidth=Math.max(3,size/9); k.strokeStyle="rgba(6,12,28,.6)"; k.strokeText(s,x,y); k.fillStyle=c; k.fillText(s,x,y); }
 
+  // ---- рамки Davyd: верх фона + размытое продолжение игры по бокам внутри верхней рамки
+  function frmTop(){ const k=gb; k.fillStyle="#0a0718"; k.fillRect(0,0,W,Y0); if(NBG.naturalWidth) k.drawImage(NBG,0,0,NBG.naturalWidth,NBG.naturalHeight*Y0/H,0,0,W,Y0);
+    if(DX>8){ k.save(); k.beginPath(); k.roundRect?k.roundRect(23,174,1027,Y0-174,24):k.rect(23,174,1027,Y0-174); k.clip();
+      try{ const sh=1030*(CUT-SRC0)/W, oy=F0+(Y0-F0)/2-sh/2; k.filter="blur(16px) saturate(1.4) brightness(.6)"; k.drawImage(base,0,SRC0,W,CUT-SRC0,4,oy,1072,sh); k.filter="none"; }catch(e){}
+      k.restore(); } }
   // ---- положение игрового холста: масштаб K, сдвиг, обрезка по SRC0..CUT
   let lastW="";
   function place(){ const s=parseFloat(base.style.width)/W; if(!s) return; lastW=base.style.width;
     bgcv.style.transform=`translate(${-W*s/2}px,${-H*s/2}px) scale(${s})`; st.style.transform=`translate(${-W*s/2}px,${-H*s/2+Y0*s}px) scale(${s})`;
     base.style.transform=`translate(-50%,-50%) translate(${DX*s}px,${(F0-K*SRC0)*s}px) scale(${K})`;
-    base.style.clipPath=`inset(${SRC0*s}px 0px ${(H-CUT)*s}px 0px)`; }
+    base.style.clipPath=`inset(${SRC0*s}px 0px ${(H-CUT)*s}px 0px${FRM?` round ${22*s/K}px`:""})`; }
 
   // ---- лента событий
   const feed=[];
@@ -802,11 +807,11 @@ window.STAGE={cut:1060, cta:"НАПИШИ СВОЙ ЗНАК: ЛЕВ, ОВЕН…
       if(src){ if(B.video){ const v=B.video, vw=v.videoWidth||W, vh=v.videoHeight||H, s=Math.max(W/vw,H/vh); a.drawImage(v,0,0,vw,vh,(W-vw*s)/2*AS,((H-vh*s)/2-Y0)*AS,vw*s*AS,vh*s*AS); } else a.drawImage(src,0,Y0,W,AH,0,0,W*AS,AH*AS);
         a.fillStyle="rgba(5,6,18,.35)"; a.fillRect(0,0,W*AS,AH*AS); } else a.drawImage(bgC,0,0); }
     a.setTransform(AS,0,0,AS,0,0);
-    a.save(); a.globalCompositeOperation="lighter";
+    if(!FRM){ a.save(); a.globalCompositeOperation="lighter";
     for(let i=0;i<3;i++){ const ox=[120,CX,W-120][i], an=Math.sin(T*.6+i*2.1)*.45-Math.PI/2, len=820, wd=.16; const col=i===1?"236,72,153":"139,92,246";
       a.fillStyle=`rgba(${col},${.10+hype*.04})`; a.beginPath(); a.moveTo(ox,AH); a.lineTo(ox+Math.cos(an-wd)*len,AH+Math.sin(an-wd)*len); a.lineTo(ox+Math.cos(an+wd)*len,AH+Math.sin(an+wd)*len); a.closePath(); a.fill(); }
     for(const e of embers){ e.y-=e.v*dt*(1+hype); if(e.y<0){ e.y=AH; e.x=Math.random()*W; } a.globalAlpha=.35+.35*Math.sin(T*3+e.ph); a.fillStyle=e.c; a.fillRect(e.x+Math.sin(T+e.ph)*8,e.y,e.r*2,e.r*2); }
-    a.restore();
+    a.restore(); }
     if(false) for(let row=0;row<3;row++) for(const f of fans){ if(f.row!==row) continue;
       const bob=Math.abs(Math.sin(T*f.sp+f.ph))*(10+hype*26)*f.s, x=f.x, y=AH-[250,140,30][row]-bob;
       a.save(); a.translate(x,y); a.scale(f.s,f.s);
@@ -818,8 +823,8 @@ window.STAGE={cut:1060, cta:"НАПИШИ СВОЙ ЗНАК: ЛЕВ, ОВЕН…
       a.drawImage(spr[f.c],-55,-120); a.restore(); }
   }
   // ---- крупный призыв (выше линии чата): команда + цены подарков
-  const cta=String(typeof S.cta==="function"?S.cta():S.cta).split("|"), BW=930, BH=124, ctaC=mk(BW+60,BH+60);
-  function buildCta(){ const k=ctaC.getContext("2d"); k.setTransform(1,0,0,1,0,0); k.clearRect(0,0,ctaC.width,ctaC.height); k.translate(30+BW/2,30+BH/2);
+  const cta=String(typeof S.cta==="function"?S.cta():S.cta).split("|"), BW=FRM?1000:856, BH=FRM?140:124, ctaC=mk(BW+60,BH+60);
+  function buildCta(){ const k=ctaC.getContext("2d"); k.setTransform(1,0,0,1,0,0); k.clearRect(0,0,ctaC.width,ctaC.height); k.translate(30+BW/2,30+BH/2); if(!FRM){
     // стекло: глубокий navy, мягкая тень, светлый блик сверху, тонкая золотая кромка
     k.shadowColor="rgba(168,85,247,.8)"; k.shadowBlur=30; k.shadowOffsetY=0;
     const bg=k.createLinearGradient(0,-BH/2,0,BH/2); bg.addColorStop(0,"rgba(58,22,120,.95)"); bg.addColorStop(1,"rgba(18,8,46,.97)"); k.fillStyle=bg; rr(k,-BW/2,-BH/2,BW,BH,34); k.fill(); k.shadowBlur=0; k.shadowOffsetY=0;
@@ -827,10 +832,11 @@ window.STAGE={cut:1060, cta:"НАПИШИ СВОЙ ЗНАК: ЛЕВ, ОВЕН…
     const gl=k.createRadialGradient(0,BH/2,10,0,BH/2,BW*.55); gl.addColorStop(0,"rgba(236,72,153,.28)"); gl.addColorStop(1,"rgba(236,72,153,0)"); k.fillStyle=gl; k.fillRect(-BW/2,-BH/2,BW,BH); k.restore();
     k.lineWidth=2; k.strokeStyle="rgba(255,255,255,.22)"; rr(k,-BW/2+2,-BH/2+2,BW-4,BH-4,32); k.stroke();
     const bd=k.createLinearGradient(-BW/2,0,BW/2,0); bd.addColorStop(0,"#22d3ee"); bd.addColorStop(.5,"#a855f7"); bd.addColorStop(1,"#ec4899"); k.strokeStyle=bd; k.lineWidth=5; rr(k,-BW/2,-BH/2,BW,BH,34); k.stroke();
-    const f1=fitFont(k,"💬 "+cta[0],54,BW-60,800); text(k,"💬 "+cta[0],0,cta[1]?-22:2,f1,"#fff","center",800);
+    }
+    const f1=fitFont(k,"💬 "+cta[0],FRM?60:54,BW-60,800); text(k,"💬 "+cta[0],0,cta[1]?-22:2,f1,"#fff","center",800);
     if(cta[1]){ const parts=richParts(cta[1]); let f2=34; k.font=`700 ${f2}px ${F}`; while(f2>14&&richW(k,parts,f2)>BW-50){ f2--; k.font=`700 ${f2}px ${F}`; } richDraw(k,parts,0,36,f2,GOLD_HI,700); } }
   buildCta();
-  const CTA_Y=Y0+66;
+  const CTA_Y=FRM?1128:Y0+(YTL?66:110);
   let tick=null; function buildTick(){ const items=(typeof S.ticker==="function"?S.ticker():S.ticker); const s=items.join("     ✦     ")+"     ✦     ";
     const parts=richParts(s), k0=mk(10,10).getContext("2d"); k0.font=`700 34px ${F}`; const w=Math.ceil(richW(k0,parts,34)*1.04)+40, c=mk(w,56), k=c.getContext("2d");
     richDraw(k,parts,2,29,34,"#F8FAFC",700,"left"); tick={c,w}; }
@@ -850,23 +856,24 @@ window.STAGE={cut:1060, cta:"НАПИШИ СВОЙ ЗНАК: ЛЕВ, ОВЕН…
           gb.save(); gb.beginPath(); gb.rect(0,0,W,F0+4); if(DX>0.5){ gb.rect(0,F0,DX+2,Y0-F0); gb.rect(DX+W*K-2,F0,W-DX-W*K+2,Y0-F0); } gb.clip(); gb.drawImage(v,ox,oy,vw*s,vh*s); gb.restore(); }
         else gb.drawImage(src,0,0,W,Y0,0,0,W,Y0); } }
       else if(bgV!==-1&&B&&!B.on){ bgV=-1; fr=19; } }
+    if(FRM&&fr%12===0&&!(window.SS_BG&&window.SS_BG.on)) frmTop();
     if(TPL){ tpTopT+=dt; if(tpTopT>.2||fr<3){ tpTopT=0; tplTop(); } }
     if(fr===20&&!(window.SS_BG&&window.SS_BG.on)) ytFrame(); else if(false){ gb.drawImage(base,0,SRC0,W,2,0,0,W,F0+2);
       if(DX>0.5){ const sg=gb.createLinearGradient(0,F0,0,Y0); sg.addColorStop(0,"#0A1428"); sg.addColorStop(1,"#050b18"); gb.fillStyle=sg; gb.fillRect(0,F0,DX+1,Y0-F0); gb.fillRect(DX+W*K-1,F0,W-DX-W*K+1,Y0-F0); } }
     // низ (арена, призыв, строка, лента) — 30 кадров/с, пиксели холста сохраняются между кадрами
     lowT+=dt; if(lowT>=1/62){ lowT=0; g.setTransform(1,0,0,1,0,-Y0); if(TPL){ tplBottom(T); acc=0; } else {
-      const el=acc; drawArena(T,acc); acc=0; g.drawImage(arena,0,Y0,W,AH);
-      const fade=g.createLinearGradient(0,Y0,0,Y0+30); fade.addColorStop(0,"rgba(5,11,24,.9)"); fade.addColorStop(1,"rgba(5,11,24,0)"); g.fillStyle=fade; g.fillRect(0,Y0,W,30);
-      const pul=1+Math.sin(T*2.2)*.01; g.save(); g.translate(CX,CTA_Y); g.scale(pul,pul); g.drawImage(ctaC,-(BW/2+30),-(BH/2+30)); g.restore();
+      const el=acc; if(FRM&&NBG.naturalWidth){ acc=0; g.drawImage(NBG,0,NBG.naturalHeight*Y0/H,NBG.naturalWidth,NBG.naturalHeight*AH/H,0,Y0,W,AH); } else { drawArena(T,acc); acc=0; g.drawImage(arena,0,Y0,W,AH); }
+      if(!FRM){ const fade=g.createLinearGradient(0,Y0,0,Y0+30); fade.addColorStop(0,"rgba(5,11,24,.9)"); fade.addColorStop(1,"rgba(5,11,24,0)"); g.fillStyle=fade; g.fillRect(0,Y0,W,30); }
+      const pul=1+Math.sin(T*2.2)*.01; g.save(); g.translate(W/2,CTA_Y); g.scale(pul,pul); g.drawImage(ctaC,-(BW/2+30),-(BH/2+30)); g.restore();
       const ty=-999; if(false){ g.fillStyle="rgba(14,26,52,.80)"; g.fillRect(0,ty-30,W,60); g.fillStyle="rgba(255,255,255,.10)"; g.fillRect(0,ty-30,W,1); g.fillStyle="rgba(245,197,66,.45)"; g.fillRect(0,ty+29,W,1);
       if(tick){ const off=(T*110)%tick.w; for(let x=-off;x<W;x+=tick.w) g.drawImage(tick.c,x,ty-28); } }
       for(const f of feed) f.life-=el; while(feed.length&&feed[feed.length-1].life<=0) feed.pop();
       // окно подарков справа: ленту сдвигаем и при нужде сужаем, чтобы она не уходила под окно
-      const GR=window.SS_GWR, GX=GR&&GR.y<Y0+420&&GR.y+GR.h>Y0+230?GR.x-16:W-16;
-      if(true){ const cx0=20, cy0=Y0+142, cw=(GR?GR.x:W-20)-cx0-14, ch=(GR?GR.y+GR.h:Y0+640)-cy0; g.save(); g.fillStyle="rgba(16,9,40,.84)"; g.beginPath(); g.roundRect?g.roundRect(cx0,cy0,cw,ch,26):g.rect(cx0,cy0,cw,ch); g.fill();
-        const bd=g.createLinearGradient(cx0,0,cx0+cw,0); bd.addColorStop(0,"#22d3ee"); bd.addColorStop(.5,"#8b5cf6"); bd.addColorStop(1,"#ec4899"); g.strokeStyle=bd; g.lineWidth=3; g.shadowColor="#8b5cf6"; g.shadowBlur=18; g.stroke(); g.restore();
+      const GR=window.SS_GWR, GX=FRM?655:GR&&GR.y<Y0+420&&GR.y+GR.h>Y0+230?GR.x-16:W-16, FX0=FRM?19:GR?Math.max(20,W-(GR.x+GR.w)):112, FY0=FRM?1234:GR?Math.min(GR.y,Y0+232):Y0+232, FCX=FX0+((GR?GR.x:W-FX0)-FX0-14)/2;
+      if(true){ const cx0=FX0, cy0=FY0, cw=FRM?646:(GR?GR.x:W-FX0)-cx0-14, ch=(GR?GR.y+GR.h:Y0+640)-cy0; if(!FRM){ g.save(); g.fillStyle="rgba(16,9,40,.84)"; g.beginPath(); g.roundRect?g.roundRect(cx0,cy0,cw,ch,26):g.rect(cx0,cy0,cw,ch); g.fill();
+        const bd=g.createLinearGradient(cx0,0,cx0+cw,0); bd.addColorStop(0,"#22d3ee"); bd.addColorStop(.5,"#8b5cf6"); bd.addColorStop(1,"#ec4899"); g.strokeStyle=bd; g.lineWidth=3; g.shadowColor="#8b5cf6"; g.shadowBlur=18; g.stroke(); g.restore(); }
         text(g,"⚡ СЕЙЧАС В ЭФИРЕ",cx0+cw/2,cy0+40,30,"#fff","center",900); }
-      feed.forEach((f,i)=>{ const k=Math.min(1,(now-f.born)/250), z=Math.min(1,(GX-16)/f.tw), sc=(1-i*.08)*z; g.globalAlpha=Math.min(1,f.life)*k; const w=900*sc, h=60*sc, cx=Math.max(16+f.tw*sc/2,Math.min(CX,GX-f.tw*sc/2)); g.drawImage(f.cv,cx-w/2+(1-k)*-60,Y0+262+i*52-h/2,w,h); });
+      feed.forEach((f,i)=>{ const k=Math.min(1,(now-f.born)/250), z=Math.min(1,(GX-FX0-8)/f.tw), sc=(1-i*.08)*z; g.globalAlpha=Math.min(1,f.life)*k; const w=900*sc, h=60*sc, cx=Math.max(FX0+f.tw*sc/2,Math.min(FCX,GX-f.tw*sc/2)); g.drawImage(f.cv,cx-w/2+(1-k)*-60,FY0+100+i*52-h/2,w,h); });
       g.globalAlpha=1;
     } }
     requestAnimationFrame(step);
@@ -1094,14 +1101,14 @@ window.GIFT_FX_TARGET=id=>{ const k=members.get(id); if(!k) return null; const s
   const GWD={mode:(QS.get("gw")||"right").toLowerCase(),size:qn("gws",100),x:qn("gwx",0),y:qn("gwy",0),opacity:qn("gwo",88)};
   function gwCfg(){ const c=(window.SS_CFG&&window.SS_CFG.giftWindow)||GWD; let m=String(c.mode||"right").toLowerCase();
     if(/^(off|none|0|false|нет|выкл)/.test(m)) m="off"; else if(/^(over|game|cards|поверх)/.test(m)) m="over"; else m="right"; if(m==="right"&&window.SS_TPL) m="over"; return {m,c}; }
-  const GW_W=224, GW_H=500;               // размер окна при 100 % (в пикселях кадра 1080×1920)
+  const FRW=window.SS_FRM&&window.SS_FRM.gw, GW_H=500, GW_W=FRW?Math.round(FRW.w*500/FRW.h):224;               // размер окна при 100 % (в пикселях кадра 1080×1920)
   const GW_RIGHT=968, GW_BOTTOM=1752;     // правый край (1080 − ~100 обрезки − отступ) и низ (над нижней панелью TikTok)
   let gwSig="", gwM="right", R=null;
   function gwSync(){ const {m,c}=gwCfg(); const sig=m+"|"+c.size+"|"+c.x+"|"+c.y+"|"+c.opacity; if(sig===gwSig) return; gwSig=sig; gwM=m;
     if(m!=="right"){ R=null; window.SS_GWR=null; chromeDirty=true; return; }
     const s=Math.max(.6,Math.min(1.6,(+c.size||100)/100)), w=Math.round(GW_W*s), h=Math.round(GW_H*s);
     let x=GW_RIGHT-w+(+c.x||0), y=GW_BOTTOM-h+(+c.y||0); x=Math.max(0,Math.min(1080-w,x)); y=Math.max(0,Math.min(1920-h,y));
-    R={x,y,w,h,s,a:Math.max(.2,Math.min(1,(isFinite(+c.opacity)?+c.opacity:88)/100))}; window.SS_GWR=R; chromeDirty=true; }
+    R=FRW?{x:FRW.x,y:FRW.y,w:FRW.w,h:FRW.h,s:FRW.h/500,a:1}:{x,y,w,h,s,a:Math.max(.2,Math.min(1,(isFinite(+c.opacity)?+c.opacity:88)/100))}; window.SS_GWR=R; chromeDirty=true; }
   const L2G=(lx,ly)=>({x:R.x+lx*R.s, y:R.y+ly*R.s});   // точка окна → точка кадра
   const HERO={x:GW_W/2,y:158}, LAUNCH={x:GW_W/2,y:GW_H-26};
   // отдельный холст для самого окна: рисуется только при изменениях, эффекты летают поверх в холсте giftfx
