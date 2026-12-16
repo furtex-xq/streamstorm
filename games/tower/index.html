@@ -708,23 +708,52 @@ function gameDraw(){
   const w=Math.min(150,(PW-80)/teams.length-30);
   for(const t of teams){ const x=tx(t.i), sway=storm>0?Math.sin(time*12+t.i)*6:0, hgt=t.vf*sc, ty=BASE_Y-hgt, L=x-w/2+sway;
     if(hgt>1){
-      // боковая грань
-      ctx.fillStyle=shade(shade(t.color)); ctx.beginPath(); ctx.moveTo(L+w,ty); ctx.lineTo(L+w+16,ty-10); ctx.lineTo(L+w+16,BASE_Y-10); ctx.lineTo(L+w,BASE_Y); ctx.fill();
-      // фасад
-      const fg=ctx.createLinearGradient(L,0,L+w,0); fg.addColorStop(0,t.color); fg.addColorStop(.35,t.color); fg.addColorStop(1,shade(t.color)); ctx.fillStyle=fg; ctx.fillRect(L,ty,w,hgt); if(window.TEX) TEX.over(ctx,"concrete",L,ty,w,hgt,.9);
-      // окна: горят и мерцают
-      const rowH=Math.max(sc,16), cols=3, ww=Math.max(6,w/7);
-      for(let y=BASE_Y-rowH,r=0;y>ty+4;y-=rowH,r++){ for(let k=0;k<cols;k++){ const lit=((r*7+k*13+t.i*5)%9)<6, tw=((r*3+k+Math.floor(time*.5))%23)===0;
-        const wx=L+w*(.18+k*.28), wy=y+rowH*.25, wh=Math.max(3,rowH*.45);
-        ctx.fillStyle="rgba(0,0,0,.35)"; ctx.fillRect(wx-1.5,wy-1.5,ww+3,wh+3); // рама
-        ctx.fillStyle=lit?(tw?"#fff":"rgba(255,226,150,.95)"):"#3d5f86"; ctx.fillRect(wx,wy,ww,wh);
-        if(!lit&&wh>5){ ctx.fillStyle="rgba(190,225,255,.45)"; ctx.fillRect(wx,wy,ww*.45,wh); } // отражение неба в стекле
-        if(wh>8){ ctx.fillStyle="rgba(0,0,0,.25)"; ctx.fillRect(wx+ww/2-.5,wy,1,wh); } } }
-      ctx.fillStyle="rgba(0,0,0,.18)"; for(let y=BASE_Y-rowH;y>ty;y-=rowH) ctx.fillRect(L,y,w,2);
-      // дверь и крыша
-      if(hgt>40){ ctx.fillStyle="#1b2233"; rr(x-14+sway,BASE_Y-34,28,34,6); ctx.fill(); }
-      ctx.fillStyle=shade(t.color); ctx.fillRect(L-6,ty-8,w+12,10);
-      ctx.fillStyle="#cfd6e4"; ctx.fillRect(x-2+sway-20,ty-38,4,30); if(Math.sin(time*4+t.i)>0){ ctx.fillStyle="#ff3b3b"; ctx.shadowColor="#ff3b3b"; ctx.shadowBlur=14; ctx.beginPath(); ctx.arc(x+sway-20,ty-40,5,0,Math.PI*2); ctx.fill(); ctx.shadowBlur=0; }
+      const D=18, c1=t.color, c2=shade(c1), c3=shade(c2), lite=c=>"#"+c.slice(1).match(/../g).map(h=>Math.min(255,Math.round(parseInt(h,16)*1.18+18)).toString(16).padStart(2,"0")).join("");
+      // тень на земле
+      ctx.fillStyle="rgba(0,0,0,.28)"; ctx.beginPath(); ctx.moveTo(L+w,BASE_Y); ctx.lineTo(L+w+D+46,BASE_Y-4); ctx.lineTo(L+w+D+46,BASE_Y+8); ctx.lineTo(L-6,BASE_Y+8); ctx.fill();
+      // боковая грань с тёмными окнами
+      const sg=ctx.createLinearGradient(L+w,0,L+w+D,0); sg.addColorStop(0,c2); sg.addColorStop(1,c3); ctx.fillStyle=sg;
+      ctx.beginPath(); ctx.moveTo(L+w,ty); ctx.lineTo(L+w+D,ty-10); ctx.lineTo(L+w+D,BASE_Y-10); ctx.lineTo(L+w,BASE_Y); ctx.fill();
+      // фасад: объёмный градиент, бетон, вертикальные пилоны
+      const fg=ctx.createLinearGradient(L,0,L+w,0); fg.addColorStop(0,lite(c1)); fg.addColorStop(.25,c1); fg.addColorStop(.8,c1); fg.addColorStop(1,c2); ctx.fillStyle=fg; ctx.fillRect(L,ty,w,hgt); if(window.TEX) TEX.over(ctx,"concrete",L,ty,w,hgt,.9);
+      const rowH=Math.max(sc,16), cols=w>110?4:3, gap=w/(cols+.5), ww=gap*.62, pil=gap-ww;
+      ctx.fillStyle="rgba(0,0,0,.16)"; for(let k=0;k<=cols;k++) ctx.fillRect(L+pil*.25+k*gap-2,ty,4,hgt);
+      // окна: рамы, подоконники, отражение неба, свет, шторы; каждые 10 этажей техэтаж с полосой цвета команды
+      const flr=Math.max(1,rowH/sc);
+      for(let y=BASE_Y-rowH*2,r=1;y>ty+4;y-=rowH,r++){
+        const fl=Math.round(r*flr);
+        if(rowH>=16&&Math.floor(fl/10)!==Math.floor((fl-flr)/10)&&fl>=10){ ctx.fillStyle=c3; ctx.fillRect(L-3,y+rowH-6,w+6,6); ctx.fillStyle=lite(c1); ctx.fillRect(L-3,y+rowH-6,w+6,1.5); }
+        for(let k=0;k<cols;k++){ const h0=(r*7+k*13+t.i*5)%11, lit=h0<6, tw=((r*3+k+Math.floor(time*.5))%29)===0;
+          const wx=L+pil*.75+k*gap, wy=y+rowH*.2, wh=Math.max(4,rowH*.56);
+          ctx.fillStyle="rgba(10,14,28,.55)"; ctx.fillRect(wx-2,wy-2,ww+4,wh+4);
+          if(lit){ const lg=ctx.createLinearGradient(0,wy,0,wy+wh); lg.addColorStop(0,tw?"#fff":"#ffe7a3"); lg.addColorStop(1,tw?"#fff6d6":"#f5b94e"); ctx.fillStyle=lg; }
+          else { const lg=ctx.createLinearGradient(wx,wy,wx+ww,wy+wh); lg.addColorStop(0,"#9cc9ef"); lg.addColorStop(.5,"#3f6f9e"); lg.addColorStop(1,"#22446b"); ctx.fillStyle=lg; }
+          ctx.fillRect(wx,wy,ww,wh);
+          if(lit&&h0===2){ ctx.fillStyle="rgba(190,60,90,.55)"; ctx.fillRect(wx,wy,ww*.3,wh); ctx.fillRect(wx+ww*.7,wy,ww*.3,wh); }
+          if(!lit){ ctx.fillStyle="rgba(255,255,255,.35)"; ctx.beginPath(); ctx.moveTo(wx,wy+wh*.7); ctx.lineTo(wx+ww*.5,wy); ctx.lineTo(wx+ww*.75,wy); ctx.lineTo(wx,wy+wh); ctx.fill(); }
+          if(wh>9){ ctx.fillStyle="rgba(0,0,0,.35)"; ctx.fillRect(wx+ww/2-1,wy,2,wh); }
+          ctx.fillStyle="rgba(255,255,255,.55)"; ctx.fillRect(wx-3,wy+wh+1,ww+6,2.5);
+          if(rowH>=20&&(r+k+t.i)%5===0){ ctx.fillStyle=c3; ctx.fillRect(wx-5,wy+wh+2,ww+10,5); ctx.strokeStyle="rgba(255,255,255,.6)"; ctx.lineWidth=1.5; ctx.beginPath(); ctx.moveTo(wx-5,wy+wh-5); ctx.lineTo(wx+ww+5,wy+wh-5); ctx.stroke(); for(let q=0;q<4;q++) ctx.fillRect(wx-4+q*(ww+8)/3,wy+wh-5,1.5,7); }
+        } }
+      // боковые окна (тёмные, в перспективе)
+      ctx.fillStyle="rgba(255,226,150,.35)"; for(let y=BASE_Y-rowH*2;y>ty+12;y-=rowH) ctx.fillRect(L+w+5,y-3,D-10,Math.max(3,rowH*.4));
+      // блик стекла по фасаду
+      ctx.save(); ctx.globalAlpha=.12; ctx.fillStyle="#fff"; const gx=L+w*(.15+.1*Math.sin(time*.3+t.i)); ctx.beginPath(); ctx.moveTo(gx,ty); ctx.lineTo(gx+w*.18,ty); ctx.lineTo(gx+w*.05,BASE_Y); ctx.lineTo(gx-w*.13,BASE_Y); ctx.fill(); ctx.restore();
+      // угловые рёбра
+      ctx.fillStyle="rgba(255,255,255,.35)"; ctx.fillRect(L,ty,2,hgt); ctx.fillStyle="rgba(0,0,0,.3)"; ctx.fillRect(L+w-2,ty,2,hgt);
+      // первый этаж: витрина, козырёк цвета команды, вход
+      const gh=Math.min(hgt,Math.max(rowH*2,34)); if(hgt>30){ ctx.fillStyle="#1d2a3d"; ctx.fillRect(L,BASE_Y-gh,w,gh);
+        const vg=ctx.createLinearGradient(0,BASE_Y-gh,0,BASE_Y); vg.addColorStop(0,"#ffe9b0"); vg.addColorStop(1,"#f0a94a"); ctx.fillStyle=vg; ctx.fillRect(L+6,BASE_Y-gh+12,w-12,gh-14);
+        ctx.fillStyle="rgba(40,30,20,.45)"; for(let q=1;q<5;q++) ctx.fillRect(L+6+(w-12)*q/5-1,BASE_Y-gh+12,2,gh-14);
+        ctx.fillStyle="#1b2233"; rr(x-13+sway*0,BASE_Y-gh+16,26,gh-16,5); ctx.fill(); ctx.fillStyle="rgba(150,200,255,.5)"; ctx.fillRect(x-9,BASE_Y-gh+20,18,gh-24);
+        ctx.fillStyle=c1; ctx.beginPath(); ctx.moveTo(L-8,BASE_Y-gh+12); ctx.lineTo(L+w+8,BASE_Y-gh+12); ctx.lineTo(L+w+2,BASE_Y-gh); ctx.lineTo(L-2,BASE_Y-gh); ctx.fill();
+        ctx.fillStyle="rgba(255,255,255,.7)"; for(let q=0;q<w+12;q+=14) ctx.fillRect(L-6+q,BASE_Y-gh+10,7,3); }
+      // крыша: карниз с огнями, надстройка, бак, антенна с мигающим огнём
+      ctx.fillStyle=c3; ctx.fillRect(L-6,ty-8,w+12,10); ctx.fillStyle=lite(c1); ctx.fillRect(L-6,ty-8,w+12,2);
+      for(let q=0;q<5;q++){ ctx.fillStyle=(Math.floor(time*3)+q)%2?"#fff6c2":"#ffd23f"; ctx.fillRect(L-2+q*(w+4)/4-2,ty-6,4,4); }
+      if(hgt>60){ ctx.fillStyle=c2; ctx.fillRect(L+w*.55,ty-26,w*.32,18); ctx.fillStyle=c3; ctx.fillRect(L+w*.55,ty-26,w*.32,3);
+        ctx.fillStyle="#8a93a3"; ctx.fillRect(L+w*.12,ty-22,w*.2,14); ctx.fillStyle="#c9d0da"; ctx.fillRect(L+w*.12,ty-22,w*.2,3); ctx.fillStyle="#5b6372"; ctx.fillRect(L+w*.14,ty-8,3,3); ctx.fillRect(L+w*.28,ty-8,3,3); }
+      ctx.fillStyle="#cfd6e4"; ctx.fillRect(L+w*.72-2,ty-52,3,28); if(Math.sin(time*4+t.i)>0){ ctx.fillStyle="#ff3b3b"; ctx.shadowColor="#ff3b3b"; ctx.shadowBlur=14; ctx.beginPath(); ctx.arc(L+w*.72-.5,ty-54,5,0,Math.PI*2); ctx.fill(); ctx.shadowBlur=0; }
     }
     if(t.anchored){ ctx.strokeStyle="#7fe0ff"; ctx.lineWidth=5; ctx.strokeRect(L-4,ty-4,w+8,hgt+4); txt("⚓",x,BASE_Y-30,40,"#fff","center",400,false); }
     ctx.fillStyle="#555"; ctx.fillRect(x-3+sway,ty-78,6,70); const wv=Math.sin(time*5+t.i)*3; drawFlag(ctx,t.code,x+3+sway,ty-78+wv*.3,64,40,false);
