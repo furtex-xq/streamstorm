@@ -975,9 +975,10 @@ window.STAGE={cut:1135, cta:"НАПИШИ СТРАНУ ИЛИ НОМЕР|🎁 3 
     const info=tpVal(TP.info,[]).slice(0,3); if(info.length){ const sw=800/info.length; info.forEach((s,i)=>{ const x=140+sw*i+sw/2; tpT(k,String(s),x,706,30,"#fff","center",800,sw-30); if(i) { k.fillStyle="rgba(216,180,254,.45)"; k.fillRect(140+sw*i-1,690,2,32); } }); }
     // проценты команд
     const tm=tpVal(TP.teams,[]).slice(0,6); if(tm.length){ const sum=tm.reduce((a,t)=>a+Math.max(0,+t.v||0),0)||1, sw=GBW/tm.length;
+      const fsAll=Math.min(...tm.map(t=>tpFit(k,(t.n?t.n+" ":"")+"100%",32,sw-82,900)));
       tm.forEach((t,i)=>{ const x0=GBX+sw*i, cx=x0+sw/2, p=Math.round(Math.max(0,+t.v||0)*100/sum), lab=(t.n?t.n+" ":"")+p+"%";
-        k.font=`900 32px ${F}`; let fs=tpFit(k,lab,32,sw-82,900); const tw=k.measureText(lab).width, px=cx-(tw+58)/2;
-        k.save(); k.shadowColor=t.c; k.shadowBlur=12; k.fillStyle=t.c; tpRR(k,px,762,46,28,14); k.fill(); k.restore(); k.fillStyle="rgba(255,255,255,.45)"; tpRR(k,px+6,765,34,8,4); k.fill();
+        const fs=fsAll; k.font=`900 ${fs}px ${F}`; const tw=k.measureText(lab).width, px=cx-(tw+58)/2;
+        k.save(); k.shadowColor=t.c; k.shadowBlur=12; k.fillStyle=t.c; tpRR(k,px,762,46,28,14); k.fill(); k.restore(); k.fillStyle="rgba(255,255,255,.35)"; tpRR(k,px+6,765,34,7,4); k.fill(); tpT(k,String(i+1),px+23,777,25,"#120626","center",900);
         tpT(k,lab,px+58,777,fs,t.c,"left",900); if(i){ k.fillStyle="rgba(216,180,254,.35)"; k.fillRect(x0-1,758,2,36); } }); }
     // поле: игра узкая, бока коробки продолжают края её кадра (небо/земля тянутся), сверху чуть темнее
     const ix=GBX+6, iy=F0, ih=Y0-F0, gw=W*K; k.save(); tpRR(k,GBX+4,GBY+4,GBW-8,gbH()-8,22); k.clip();
