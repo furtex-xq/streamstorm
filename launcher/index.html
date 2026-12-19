@@ -1256,7 +1256,7 @@ window.MagmaFX=MagmaFX; window.StormFX=MagmaFX;
 })();
 
 </script>
-<!--ss-tools-v1--><script src="../games/_tools/streamtools.js"></script><script src="../games/_tools/phrases.js"></script><script src="../games/_tools/voicepack.js"></script><script src="tools.js"></script><script src="../games/_tools/fxpack.js"></script><script src="fx.js"></script><script src="multi.js"></script>
+<!--ss-tools-v1--><script src="../games/_tools/streamtools.js"></script><script src="../games/_tools/phrases.js"></script><script src="../games/_tools/voicepack.js"></script><script src="tools.js"></script><!--ss-remote-v1--><script src="../games/_tools/tasks.js"></script><script src="qrcode.min.js"></script><script src="plus.js"></script><script src="../games/_tools/fxpack.js"></script><script src="fx.js"></script><script src="multi.js"></script>
 <script>
 // ---------- data ----------
 const GIFTS=[
@@ -1727,7 +1727,7 @@ function renderMain(){
 
   ${window.SSFXUI?SSFXUI.ui():""}
 
-  <section class="step" aria-labelledby="s3"><div class="step-h"><span class="n">${window.SSLaunch?5:4}</span><h3 id="s3">Запуск в OBS или LIVE Studio</h3></div>
+  <section class="step" aria-labelledby="s3"><div class="step-h"><span class="n">${window.SSLaunch?(window.SSPlus?6:5):4}</span><h3 id="s3">Запуск в OBS или LIVE Studio</h3></div>
     <div class="url"><output id="url">${esc(overlayURL(g,c))}</output><button class="mg-btn hot" id="copy">Скопировать ссылку</button></div>
     <div class="tabs-obs seg" role="group" aria-label="Программа для эфира">
       <button data-app="obs" aria-pressed="${obsApp==="obs"}">OBS Studio</button>

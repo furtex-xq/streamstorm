@@ -52,7 +52,7 @@ const G=P.g.filter(x=>x&&/^[a-z0-9-]+$/.test(x.p)), T=Math.max(45,Math.min(1800,
 const ui=document.getElementById("ui"), vote=document.getElementById("vote"), next=document.getElementById("next"), pill=document.getElementById("pill");
 const fit=()=>{ const sc=Math.min(innerWidth/1080,innerHeight/1920); ui.style.transform=`translate(${(innerWidth-1080*sc)/2}px,${(innerHeight-1920*sc)/2}px) scale(${sc})`; }; addEventListener("resize",fit); fit();
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const src=g=>`../${g.p}/?${g.q||"src=tikfinity&obs=1"}${KEY&&!/(^|&)key=/.test(g.q||"")?"&key="+encodeURIComponent(KEY):""}&plist=1`;
+const src=g=>`../${g.p}/?${g.q||"src=tikfinity&obs=1"}${KEY&&!/(^|&)key=/.test(g.q||"")?"&key="+encodeURIComponent(KEY):""}&plist=1${location.hash||""}`;
 let idx=P.s?Math.floor(Math.random()*G.length):0, frame=null, started=Date.now(), forced=null, votes=null, switching=false;
 function show(i){
   const f=document.createElement("iframe"); f.className="off"; f.allow="autoplay"; f.src=src(G[i]); document.body.insertBefore(f,ui);
@@ -94,7 +94,7 @@ function connect(){ if(!VOTE) return; try{ ws=new WebSocket("ws://localhost:2121
   ws.onclose=()=>setTimeout(connect,4000); ws.onerror=()=>{ try{ ws.close(); }catch(_){} }; }
 connect();
 // launcher preview / test buttons
-addEventListener("message",e=>{ const d=e.data; if(d&&d.source==="magma-launcher"&&d.event){ if(d.event.type==="comment") castVote(String(d.event.user&&d.event.user.id||""),d.event.text); try{ frame&&frame.contentWindow.postMessage(d,"*"); }catch(_){} } });
+addEventListener("message",e=>{ const d=e.data; if(d&&d.type==="ss-next"&&frame&&e.source===frame.contentWindow){ goNext(); return; } if(d&&d.type==="ss-cmd"){ try{ frame&&frame.contentWindow.postMessage(d,"*"); }catch(_){} return; } if(d&&d.source==="magma-launcher"&&d.event){ if(d.event.type==="comment") castVote(String(d.event.user&&d.event.user.id||""),d.event.text); try{ frame&&frame.contentWindow.postMessage(d,"*"); }catch(_){} } });
 // ---------- clock ----------
 setInterval(()=>{
   if(switching||G.length<2) return; const el=(Date.now()-started)/1000, ph=phase(), left=Math.max(0,Math.round(T-el));
