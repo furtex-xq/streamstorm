@@ -29,7 +29,7 @@ function load(){
 }
 let C=load();
 function aliasList(){ return String(C.a||"").split(/\n|;/).map(l=>l.split("=").map(x=>x.trim())).filter(x=>x[0]&&x[1]).slice(0,30); }
-function engineCfg(){ return {f:C.f,a:aliasList(),m:C.m,h:Object.assign({},C.h,{goal:C.goalOn?C.goal:null,battle:C.bt&&C.bt.on&&C.bt.room?{room:C.bt.room,side:C.bt.side,me:C.bt.me,min:C.bt.min}:null})}; }
+function engineCfg(){ return {f:C.f,a:aliasList(),m:C.m,h:Object.assign({},C.h,{goal:C.goalOn?C.goal:null,battle:C.bt&&C.bt.on&&C.bt.room?{room:C.bt.room,side:C.bt.side,me:C.bt.me,min:C.bt.min}:null},window.SSPlus?SSPlus.h():{})}; }
 function save(){ W("tools1",C); T.setConfig(engineCfg()); }
 T.setConfig(engineCfg());
 function stParam(){ return T.encode(engineCfg()); }
@@ -571,5 +571,5 @@ document.addEventListener("keydown",e=>{ if(!e.altKey||e.ctrlKey||e.metaKey) ret
   else if(k==="m"){ e.preventDefault(); muted=!muted; if(muted) V.clear(); say(muted?"Тишина: голос и алерты выключены":"Звук снова включён"); } });
 setInterval(()=>{ try{ if((C.voice.on||C.alerts.on)&&wsState==="bad"&&!document.hidden&&/^https?:/.test(location.protocol)) openWS(); }catch(e){} },15000);
 
-window.SSLaunch={ui,bind,onEvent,stParam,get cfg(){return C;},voice:V};
+window.SSLaunch={ui,bind,onEvent,stParam,get cfg(){return C;},get stats(){return ST;},voice:V,refresh(){ save(); if(onChange) onChange(); }};
 })();
