@@ -440,9 +440,9 @@ function hudDraw(){
     const av=r=>`<span class="av" style="${r.a?`background-image:url('${escH(r.a)}')`:""}">${r.a?"":escH([...r.n||"?"][0].toUpperCase())}</span>`;
     let html;
     if(tm===2){ const k=leader(), r=k&&st.top[k];
-      html=r?`<span class="ch"><span class="md">👑</span>${av(r)}<span class="nn">${escH(r.n)}</span>${badgeOf(k)}<span class="cc">${fmt(r.c)}</span></span><span class="bt">перебей: ${fmt(r.c+1)}</span>`:`<span class="em">👑 Трон эфира свободен: подари и займи</span>`;
+      html=r?`<span class="ch"><span class="md">👑</span>${av(r)}<span class="nn">${escH(r.n)}</span>${badgeOf(k)}<span class="cc">${fmt(r.c)}</span></span><span class="bt">перебей: ${fmt(r.c+1)}</span>`:`<span class="em">👑 Трон эфира свободен</span>`;
     } else { const list=Object.entries(st.top).sort((a,b)=>b[1].c-a[1].c).slice(0,both?2:3);
-      html=list.length?list.map(([id,r],i)=>`<span class="ch"><span class="md">${["🥇","🥈","🥉"][i]}</span>${av(r)}<span class="nn">${escH(r.n)}</span>${badgeOf(id)}<span class="cc">${fmt(r.c)}</span></span>`).join(""):`<span class="em">🏆 Топ дарителей эфира: будь первым</span>`; }
+      html=list.length?list.map(([id,r],i)=>`<span class="ch"><span class="md">${["🥇","🥈","🥉"][i]}</span>${av(r)}<span class="nn">${escH(r.n)}</span>${badgeOf(id)}<span class="cc">${fmt(r.c)}</span></span>`).join(""):`<span class="em">🏆 Топ эфира</span>`; }
     if(top.__h!==html){ top.__h=html; top.innerHTML=html; }
   } else top.hidden=true;
 }
@@ -554,7 +554,7 @@ function seasonCard(force){
   const sp=top(HUD.st.pts,5), wk=top(SEA.s.v,5);
   if(!force&&!sp.length&&!wk.length) return;
   const row=([id,r],i,season)=>`<tr><td>${["🥇","🥈","🥉","4","5"][i]} ${escH(r.n)}</td>${season?`<td class="r">${roleOf(r.p)}</td>`:""}<td class="p">${fmt(r.p)}</td></tr>`;
-  el.innerHTML=`<div class="lb">🏆 ТУРНИР ЭФИРА</div>${sp.length?`<table>${sp.map((x,i)=>row(x,i,false)).join("")}</table>`:`<div class="rw"><span>Пока без очков</span><b>дари, лайкай, отвечай</b></div>`}
+  el.innerHTML=`<div class="lb">🏆 ТУРНИР ЭФИРА</div>${sp.length?`<table>${sp.map((x,i)=>row(x,i,false)).join("")}</table>`:`<div class="rw"><span>Пока без очков</span><b>лайкай и отвечай</b></div>`}
     <div class="sub">📅 СЕЗОН НЕДЕЛИ</div>${wk.length?`<table>${wk.map((x,i)=>row(x,i,true)).join("")}</table>`:`<div class="rw"><span>Сезон только начался</span><b>стань первым</b></div>`}
     <div class="rw" style="font-size:15px;margin-top:14px"><span>🪙 1 монета = 1 · ➕ подписка = 10 · ❤ 100 лайков = 1 · 🧠 ответ = 5</span></div>`;
   el.hidden=false; void el.offsetWidth; el.classList.add("on");
@@ -563,7 +563,7 @@ function seasonCard(force){
 
 // ---------- streamer vs chat: gifts hit the streamer, likes and follows heal; streamer wins if HP lasts until the timer ----------
 // goal {type:"svc", n:HP, min:minutes, title:task for the streamer if the chat wins}
-function svcStart(){ const st=HUD.st, g=C.h.goal; st.v=0; st.svc="play"; st.svcEnd=Date.now()+Math.max(1,+g.min||5)*60e3; hudSave(); hudDraw(); toast(`🎙 Стример против чата: дарите, чтобы победить. ${Math.max(1,+g.min||5)} мин`); }
+function svcStart(){ const st=HUD.st, g=C.h.goal; st.v=0; st.svc="play"; st.svcEnd=Date.now()+Math.max(1,+g.min||5)*60e3; hudSave(); hudDraw(); toast(`🎙 Стример против чата. ${Math.max(1,+g.min||5)} мин`); }
 function svcInit(){ const st=HUD.st; if(!st.svcEnd||(st.svc==="over"&&Date.now()-st.svcEnd>40e3)) svcStart();
   setInterval(()=>{ if(!HUD.st) return; if(HUD.st.svc==="play"&&Date.now()>=HUD.st.svcEnd) svcEnd(false); hudDraw(); },1000); }
 function svcEnd(chat,u){

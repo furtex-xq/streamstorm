@@ -220,6 +220,11 @@ table.map{width:100%;border-collapse:collapse;min-width:520px}
 ol.obs{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;color:var(--smoke);font-size:13.5px}
 ol.obs b{color:var(--bone)}
 .tabs-obs{display:flex;gap:6px;flex-wrap:wrap}
+.q-seg{margin-top:2px}
+.safe-live{border:1px solid var(--line);border-radius:14px;padding:10px 14px;background:rgba(34,211,238,.05)}
+.safe-live summary{cursor:pointer;font-weight:800;color:var(--bone)}
+.safe-live[open] summary{margin-bottom:10px}
+.safe-live .hint{margin-top:10px}
 
 .preview-col{display:flex;flex-direction:column;gap:12px;position:sticky;top:16px}
 @media (max-width:1100px){.preview-col{position:static;display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);align-items:start}}
@@ -1412,6 +1417,7 @@ let lkey=(window.SSLicense&&SSLicense.saved())||store.get("lkey","");let lres=nu
 let source="tikfinity"; // ссылка для OBS всегда для живого эфира; демо только в превью
 let user=store.get("user","");
 let obsApp="obs";
+let q4k=store.get("q4k",false); // ss-crisp-v1: 4K-рендер игры (&q=4k), источник 2160×3840
 let ws=null, wsState="idle";
 function cfg(g){const d={map:{...g.defaults},round:g.round,joinCmd:"!join",likes:true,teams:g.teams?g.teams.def:"",a:(g.pair||["KZ","UZ"])[0],b:(g.pair||["KZ","UZ"])[1],left:g.sides?g.sides.left:"",right:g.sides?g.sides.right:"",lives:g.lives||3,diff:"normal",title:"",cta:"",ticker:"",accent:"",power:1,likerate:0,fx:"all",cx:{},extra:[]};const c=Object.assign(d,store.get("cfg2:"+g.id,{}));for(const k in c.map)if(!g.actions.some(a=>a.id===c.map[k][0]))c.map[k]=g.defaults[k]||["none",0];return c}
 function saveCfg(g,c){store.set("cfg2:"+g.id,c)}
@@ -1488,6 +1494,7 @@ function bgUI(g,c){const b=bgOf(c),ok=bgOk(),m=b.mode;
   if(m==="video") body=`<label class="field"><span>Ссылка на видео <i class="opt">MP4 или WebM, без звука, по кругу</i></span><input type="text" inputmode="url" id="bg_url" placeholder="https://…/background.mp4" value="${esc(b.url)}"></label><p class="hint">Видео тяжелее картинки: на слабом ПК выберите картинку. GIF в играх не двигается, сохраните его как MP4.</p>`;
   if(m==="youtube") body=`<label class="field"><span>Ссылка на видео YouTube <i class="opt">обычное видео, Shorts или стрим</i></span><input type="text" inputmode="url" id="bg_url" placeholder="https://www.youtube.com/watch?v=…" value="${esc(b.url)}"></label>
     <div class="chips" role="group" aria-label="Видео"><button type="button" class="chip" id="bg_vert" aria-pressed="${!!b.vert}">📱 Вертикальное окно (Shorts)</button><button type="button" class="chip" id="bg_snd" aria-pressed="${!!b.snd}">🔊 Со звуком</button></div>
+    <p class="hint" style="color:#fbbf24">🛡️ Чужие ролики в эфире TikTok часто считает «неоригинальным контентом» и режет охват. Безопаснее ваше собственное видео или своя камера в этой рамке.</p>
     <p class="hint">Обычное (горизонтальное) видео встаёт в окно 16:9 сверху, игра под ним меньше. Вертикальное видео и Shorts встают в узкое окно справа, игра почти не уменьшается. Оба окна ниже шапки TikTok и выше чата, ничего не закрыто. Включите, например, прохождение Minecraft или паркур, и зрителям будет на что смотреть между подарками. Видео идёт по кругу, Shorts узнаются сами. Если видео не играет, значит автор запретил его встраивать, возьмите другое.</p>`;
   const dim=m!=="off"&&m!=="youtube"?`<label class="field"><span>Затемнение фона: <b id="bg_dv">${b.dim}</b>% <i class="opt">чтобы игра читалась</i></span><input type="range" id="bg_dim" min="0" max="85" step="5" value="${b.dim}"></label>`:"";
   return `<div class="bgx" id="bgBox"><div class="bgx-h"><b>🖼 Свой фон</b><span class="pro">ПОСЛЕ ПОКУПКИ</span></div>
@@ -1671,7 +1678,7 @@ function gameParams(g,c,src){
   p.push(["obs",1]);
   return p.map(([k,v])=>k+"="+encodeURIComponent(v).replace(/%2C/g,",").replace(/%3A/g,":").replace(/%21/g,"!")).join("&");
 }
-function overlayURL(g,c){return GAME_HOST+g.path+"/?"+gameParams(g,c,source)+(lkey?"&key="+encodeURIComponent(lkey):"")}
+function overlayURL(g,c){return GAME_HOST+g.path+"/?"+gameParams(g,c,source)+(q4k?"&q=4k":"")+(lkey?"&key="+encodeURIComponent(lkey):"")}
 function previewURL(g,c){return PREVIEW_BASE+g.path+"/index.html?"+gameParams(g,c,"demo")}
 const CC_OPTS=sel=>COUNTRIES.map(cc=>`<option value="${cc}" ${cc===sel?"selected":""}>${FLAG(cc)} ${cc}</option>`).join("");
 function renderMain(){
@@ -1733,15 +1740,36 @@ function renderMain(){
       <button data-app="obs" aria-pressed="${obsApp==="obs"}">OBS Studio</button>
       <button data-app="studio" aria-pressed="${obsApp==="studio"}">TikTok LIVE Studio</button>
     </div>
-    ${obsApp==="obs"?`<ol class="obs">
+    <div class="tabs-obs seg q-seg" role="group" aria-label="Чёткость игры">
+      <button data-q4k="0" aria-pressed="${!q4k}">Full HD 1080×1920</button>
+      <button data-q4k="1" aria-pressed="${q4k}">✨ 4K 2160×3840</button>
+    </div>
+    ${(()=>{const SW=q4k?2160:1080,SH=q4k?3840:1920;return obsApp==="obs"?`<ol class="obs">
       <li>В сцене нажмите <b>+</b> и выберите <b>Браузер</b> (Browser Source).</li>
-      <li>Вставьте ссылку, ширина <b>1080</b>, высота <b>1920</b>.</li>
+      <li>Вставьте ссылку, ширина <b>${SW}</b>, высота <b>${SH}</b>.</li>
       <li>Включите <b>«Обновлять браузер, когда сцена становится активной»</b>.</li>
-      <li>Растяните источник на весь вертикальный экран. Готово.</li></ol>`
+      <li>Растяните источник на весь вертикальный экран (правой кнопкой → Преобразовать → <b>Растянуть на весь экран</b>). Готово.</li>
+      <li>Настройки → Видео: базовое разрешение <b>1080×1920</b>, выходное <b>1080×1920</b>, фильтр <b>Ланцош</b>, <b>60 FPS</b>. Вывод: кодер <b>NVENC / AMD</b> (аппаратный), битрейт <b>6000–8000 кбит/с</b>, интервал ключевых кадров <b>2 с</b>.</li></ol>`
     :`<ol class="obs">
       <li>Нажмите <b>Добавить источник</b> и выберите <b>Ссылка</b> (Link source).</li>
-      <li>Вставьте ссылку и растяните источник на весь экран.</li>
-      <li>Если игра не реагирует на подарки, проверьте, что TikFinity запущен.</li></ol>`}
+      <li>Вставьте ссылку, включите <b>«Своё разрешение»</b> (Custom resolution) и впишите <b>${SW} × ${SH}</b>. Без этого LIVE Studio рисует игру маленькой и растягивает, отсюда мыло.</li>
+      <li>Растяните источник на весь экран.</li>
+      <li>Настройки LIVE Studio → Видео: разрешение <b>1080p</b>, <b>60 FPS</b> (слабый ПК: 30), самый высокий битрейт, который тянет интернет (<b>6000+ кбит/с</b>), кодер аппаратный.</li>
+      <li>Если игра не реагирует на подарки, проверьте, что TikFinity запущен.</li></ol>`})()}
+    <p class="hint">⚠️ Не берите игру через <b>«Захват окна»</b> или запись экрана: картинка мылится, а TikTok чаще считает такой эфир «неоригинальным» и режет охват. Только ссылка в «Браузер» или «Ссылка». ${q4k?"4K: игра рисуется в 2160×3840, OBS сжимает её в 1080×1920, края и текст заметно чётче. TikTok сам показывает зрителям максимум 1080p, а 4K нагружает видеокарту сильнее: если FPS падает, вернитесь на Full HD.":"Режим 4K рисует игру в 2160×3840: текст и края чётче даже после сжатия TikTok. Включайте, если видеокарта не слабая."}</p>
+    <details class="safe-live"><summary>🛡️ Чтобы TikTok не резал охват (теневой бан)</summary>
+      <ol class="obs">
+        <li><b>Вы в кадре или в голосе.</b> Камера и микрофон включены, вы здороваетесь, объясняете игру, реагируете. Эфир, где крутится только игра, TikTok режет первым.</li>
+        <li><b>Не оставляйте игру одну.</b> Отошли надолго, поставьте эфир на паузу или завершите. Круглосуточные эфиры без ведущего попадают под ограничения.</li>
+        <li><b>Не просите подарки и ничего не обещайте за них</b> (песни, подписки, призы, розыгрыши). Говорите, что делает подарок в игре, и благодарите по нику: это можно.</li>
+        <li><b>Без чужого видео.</b> Режим «С видео YouTube» показывает чужой ролик: это частая причина «неоригинального контента» и жалоб на авторские права. В рамку под видео лучше поставить свою камеру (вариант «Видео добавлю сам в OBS»).</li>
+        <li><b>Только ссылка, не захват окна.</b> Чистый источник 1080×1920 и выше, без записи экрана телефоном.</li>
+        <li><b>Фильтр ников и чата включён</b> (карточка «Инструменты»): мат и 18+ в никах на экране тоже считаются нарушением.</li>
+        <li><b>Аккаунт публичный, вам 18+,</b> на аккаунте нет свежих страйков. Проверить: профиль → ☰ → Настройки → <b>Статус аккаунта</b>.</li>
+        <li>Если ограничение уже есть, там же подайте апелляцию: «веду эфир сам, это интерактивная игра». Потом проведите несколько чистых эфиров подряд.</li>
+      </ol>
+      <p class="hint">Игры StreamStorm уже не пишут на экране «дари» и «подари»: только что делает подарок в игре. Гарантий не даёт никто, решение всегда за TikTok, но эти шаги убирают частые причины.</p>
+    </details>
     <p class="hint">Ссылка хранит все ваши настройки. Поменяли подарки, скопируйте ссылку заново.</p>
   </section>
 
@@ -1816,6 +1844,7 @@ function bindMain(g,c){
   const slide=(b,fn)=>{const seg=b.parentElement;seg.style.setProperty("--si",[...seg.children].indexOf(b));seg.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));setTimeout(fn,REDUCED?0:300)};
   $("#main").querySelectorAll("[data-src]").forEach(b=>b.onclick=()=>slide(b,()=>{source=b.dataset.src;store.set("source",source);if(source==="demo"){closeWS()}renderMain();renderPill()}));
   $("#main").querySelectorAll("[data-app]").forEach(b=>b.onclick=()=>slide(b,()=>{obsApp=b.dataset.app;renderMain()}));
+  $("#main").querySelectorAll("[data-q4k]").forEach(b=>b.onclick=()=>slide(b,()=>{q4k=b.dataset.q4k==="1";store.set("q4k",q4k);renderMain()}));
   $("#main").querySelectorAll(".seg").forEach(seg=>{const i=[...seg.children].findIndex(x=>x.getAttribute("aria-pressed")==="true");seg.style.setProperty("--si",Math.max(0,i))});
   $("#main").querySelectorAll("input[type=range]").forEach(r=>{const f=()=>r.style.setProperty("--p",((r.value-r.min)/(r.max-r.min)*100)+"%");f();r.addEventListener("input",f)});
   $("#lkey").oninput=e=>{const v=e.target.value.trim();lkey=v?(window.SSLicense?SSLicense.normalize(v):v):"";store.set("lkey",lkey);$("#url").textContent=overlayURL(g,c);checkLicense(g,700)};

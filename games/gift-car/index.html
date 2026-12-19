@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="ru">
 <head>
+<script id="hires" src="../_tools/hires.js"></script>
 <script id="emoji" src="../_avatars/emoji.js"></script><script id="vol3d" src="../_tools/vol3d.js"></script><script id="fxpack" src="../_tools/fxpack.js"></script>
 <meta charset="utf-8">
 <script id="ss-clean">/* ss-clean-v1: демо не оставляет следов в эфире.
@@ -683,7 +684,7 @@ const rec=()=>{ try{ return +localStorage.getItem(RK)||0; }catch(e){ return 0; }
 function ground(xw){ const k=1+Math.min(.25,xw/20000); return 820-(55*Math.sin(xw*.0035)+38*Math.sin(xw*.0091+1.3)+14*Math.sin(xw*.021+.7))*k; }
 function newRun(){ runN++; X=0; V=0; fuel=CONFIG.fuelMax; nitro=0; rocket=0; phase="drive"; fans=new Map(); haters=new Map(); backQ=0; backShown=false; stopT=0; lastCP=0; newRec=false; hop=0; hopV=0;
   const b=Math.min(CONFIG.fuelMax-fuel,bankF); fuel+=b; bankF-=b;
-  showBanner("🚗 ЗАЕЗД "+runN,"Дарите подарки — это бензин! Побьём рекорд вместе","#F5C542");
+  showBanner("🚗 ЗАЕЗД "+runN,"Подарки — это бензин. Побьём рекорд вместе","#F5C542");
   const q=pendingG; pendingG=[]; window.__giftReplay=true; try{ q.forEach(a=>onGift(...a)); }finally{ window.__giftReplay=false; } }
 function addFuel(n){ const room=CONFIG.fuelMax-fuel, put=Math.min(room,n); fuel+=put; bankF+=n-put; }
 function isBack(name){ const n=String(name||"").trim().toLowerCase(); return !!n&&(CONFIG.backGifts||[]).some(x=>String(x).trim().toLowerCase()===n); }
@@ -699,7 +700,7 @@ function onGift(u,unit,count,name,giftId){ let back=false; { const m0=mapped(gif
 function rollBack(u,coins,name){ credit(haters,u,coins); const m=Math.min(CONFIG.backMaxMeters,Math.max(1,Math.round(coins*CONFIG.backMetersPerCoin)));
   backQ=Math.min(backQ+m*PXM,Math.max(0,X)); shake=Math.max(shake,coins>=10?.45:.2);
   floater(CARX+40,ground(X+CARX)-170,`⏪ −${m} м`,"#fca5a5",coins>=30?50:38);
-  if(!backShown||coins>=30){ backShown=true; showBanner(`⏪ ОТКАТ! ${u.name}`,`${name}: машина катится назад на ${m} м. Дарите бензин и обгоняйте!`,"#f87171"); }
+  if(!backShown||coins>=30){ backShown=true; showBanner(`⏪ ОТКАТ! ${u.name}`,`${name}: машина катится назад на ${m} м. Бензин снова в деле.`,"#f87171"); }
   else addFeed(`⏪ ${u.name}: ${name} — откат на ${m} м`,"#fca5a5"); }
 function onLike(u,n){ if(phase!=="drive") return; const p=likePoints(u,n,CONFIG.likesPerFuel); if(p){ addFuel(p); credit(fans,u,0); } }
 function onComment(u,text){}
@@ -798,7 +799,7 @@ function gameHud(){ const m=Math.floor(X/PXM), R=rec();
   txt(`${Math.ceil(fuel)} %`,fx+fw/2,y-2,36,"#fff","center",900); fit(bankF>0?`+${Math.round(bankF)} в запасе`:nitro>0?`🔥 нитро ${Math.ceil(nitro)} с`:rocket>0?`🚀 ${Math.ceil(rocket)} с`:" ",fx+fw/2,y+52,34,fw-30,"#fde68a");
   const top=[...fans.values()].sort((a,b)=>b.pts-a.pts).slice(0,3); const tx=fx+fw+12, tw=PW-tx-8;
   ctx.fillStyle="rgba(10,20,40,.88)"; rr(tx,y-88,tw,176,22); ctx.fill(); ctx.strokeStyle="#F5C542"; ctx.lineWidth=4; ctx.stroke(); fit("🏆 ТОП ЗАПРАВЩИКОВ",tx+tw/2,y-62,30,tw-20,"#F5C542");
-  if(!top.length) fit("Подари — и ты здесь!",tx+tw/2,y+14,34,tw-24,"#cbd5e1");
+  if(!top.length) fit("Здесь появятся подарки",tx+tw/2,y+14,34,tw-24,"#cbd5e1");
   top.forEach((f,i)=>{ const yy=y-20+i*40; avatar(f.name,f.avatar,tx+30,yy,16,"#F5C542"); fit(f.name.slice(0,10),tx+54,yy,34,tw-160,"#fff","left"); txt(f.pts?`${f.pts}🪙`:"❤️",tx+tw-12,yy,34,"#ffd23f","right",900); });
   drawFeed(1240);
   if(phase==="drive") drawBanner(TOP+380);
@@ -1092,7 +1093,7 @@ window.STAGE={cards:"big", bigY:[330,330], cut:1100, cta:"ПОДАРКИ — Э�
     if(!tpRec.length) tpT(k,String(tpVal(TP.empty,"Напиши в чат — и ты здесь")),GBX+w/2,r0+120,28,"rgba(233,213,255,.7)","center",700,w-50);
     tpRec.forEach((o,i)=>{ const cy=row(GBX,i,o); tpAvatar(k,o,GBX+56,cy,26); const nm=o.n; let fs=tpFit(k,nm,30,190,800); tpT(k,nm,GBX+94,cy,fs,"#fff","left",800);
       k.font=`800 ${fs}px ${F}`; const nx=GBX+94+k.measureText(nm).width+10; if(o.t) tpT(k,"→ "+o.t,nx,cy,28,o.c||"#FFD84D","left",900,GBX+w-30-nx); });
-    const X2=W/2+8; if(!tpGifts.length) tpT(k,"Подари — и ты здесь",X2+w/2,r0+120,28,"rgba(233,213,255,.7)","center",700,w-50);
+    const X2=W/2+8; if(!tpGifts.length) tpT(k,"Здесь появятся подарки",X2+w/2,r0+120,28,"rgba(233,213,255,.7)","center",700,w-50);
     tpGifts.forEach((o,i)=>{ const cy=row(X2,i,o); const u=GP.get(o.g), im=u&&GP.img(u);
       if(GP.ok(im)) k.drawImage(im,X2+30,cy-26,52,52); else tpT(k,o.u>=100?"🚀":o.u>=10?"💎":"🌹",X2+56,cy+2,42,"#fff","center",400);
       tpT(k,o.n,X2+96,cy,30,"#fff","left",800,w-250); tpT(k,"×"+o.c,X2+w-34,cy,32,"#FFD84D","right",900); tpT(k,o.u>=10?"💎":"🌹",X2+w-34-k.measureText("×"+o.c).width-10,cy+1,30,"#fff","right",400); });
@@ -1274,8 +1275,8 @@ window.GIFT_FX_TARGET=id=>({x:CARX,y:ground(X+CARX)-80,color:"#F5C542"});
     // подсказка, пока ничего не летит
     if(!hero&&!heroQ.length){ const G=window.SSGifts; let x=W/2-64;
       for(const t of ["small","mid","big"]){ const u=G&&G.tier(t); k.drawImage(giftSpr(u&&G.ok(G.img(u))?u:null,t),x-32,HERO.y-62,64,64); x+=64; }
-      tk(k,"Подари подарок —",W/2,HERO.y+18,fitK(k,"Подари подарок —",22,W-24,800),"#F8FAFC","center",800);
-      tk(k,"он прилетит в игру",W/2,HERO.y+46,fitK(k,"он прилетит в игру",22,W-24,800),"#F8FAFC","center",800);
+      tk(k,"Здесь видно, как",W/2,HERO.y+18,fitK(k,"Здесь видно, как",22,W-24,800),"#F8FAFC","center",800);
+      tk(k,"подарки летят в игру",W/2,HERO.y+46,fitK(k,"подарки летят в игру",22,W-24,800),"#F8FAFC","center",800);
       tk(k,"👇",W/2,HERO.y+92,30,"#fff"); }
     // последние подарки
     const HY=318; k.fillStyle="rgba(255,255,255,.10)"; k.fillRect(16,HY-14,W-32,2);

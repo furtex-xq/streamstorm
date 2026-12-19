@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="ru">
 <head>
+<script id="hires" src="../_tools/hires.js"></script>
 <script id="emoji" src="../_avatars/emoji.js"></script><script id="vol3d" src="../_tools/vol3d.js"></script><script id="fxpack" src="../_tools/fxpack.js"></script>
 <meta charset="utf-8">
 <script id="ss-clean">/* ss-clean-v1: демо не оставляет следов в эфире.
@@ -533,7 +534,7 @@ function nextDuel(){
   let a=champion||order[0].k; let b=order.find(s=>s.k!==a).k;
   const hp=[CONFIG.hp+(bank.get(a)||0),CONFIG.hp+(bank.get(b)||0)]; bank.set(a,0); bank.set(b,0);
   duel={a,b,hp:[...hp],max:[...hp]}; phase="duel"; phaseT=CONFIG.duelSeconds; shots=[];
-  showBanner(`${S(a).s} ${S(a).n}  VS  ${S(b).n} ${S(b).s}`,"Дарите подарки за свой знак!","#ffd23f");
+  showBanner(`${S(a).s} ${S(a).n}  VS  ${S(b).n} ${S(b).s}`,"Подарки усиливают твой знак","#ffd23f");
 }
 function finishDuel(w){
   // снаряды в полёте не пропадают: их урон уходит в щит знака на следующую дуэль
@@ -998,7 +999,7 @@ window.STAGE={cut:1060, cta:"НАПИШИ СВОЙ ЗНАК: ЛЕВ, ОВЕН…
     if(!tpRec.length) tpT(k,String(tpVal(TP.empty,"Напиши в чат — и ты здесь")),GBX+w/2,r0+120,28,"rgba(233,213,255,.7)","center",700,w-50);
     tpRec.forEach((o,i)=>{ const cy=row(GBX,i,o); tpAvatar(k,o,GBX+56,cy,26); const nm=o.n; let fs=tpFit(k,nm,30,190,800); tpT(k,nm,GBX+94,cy,fs,"#fff","left",800);
       k.font=`800 ${fs}px ${F}`; const nx=GBX+94+k.measureText(nm).width+10; if(o.t) tpT(k,"→ "+o.t,nx,cy,28,o.c||"#FFD84D","left",900,GBX+w-30-nx); });
-    const X2=W/2+8; if(!tpGifts.length) tpT(k,"Подари — и ты здесь",X2+w/2,r0+120,28,"rgba(233,213,255,.7)","center",700,w-50);
+    const X2=W/2+8; if(!tpGifts.length) tpT(k,"Здесь появятся подарки",X2+w/2,r0+120,28,"rgba(233,213,255,.7)","center",700,w-50);
     tpGifts.forEach((o,i)=>{ const cy=row(X2,i,o); const u=GP.get(o.g), im=u&&GP.img(u);
       if(GP.ok(im)) k.drawImage(im,X2+30,cy-26,52,52); else tpT(k,o.u>=100?"🚀":o.u>=10?"💎":"🌹",X2+56,cy+2,42,"#fff","center",400);
       tpT(k,o.n,X2+96,cy,30,"#fff","left",800,w-250); tpT(k,"×"+o.c,X2+w-34,cy,32,"#FFD84D","right",900); tpT(k,o.u>=10?"💎":"🌹",X2+w-34-k.measureText("×"+o.c).width-10,cy+1,30,"#fff","right",400); });
@@ -1180,8 +1181,8 @@ window.GIFT_FX_TARGET=id=>{ const k=members.get(id); if(!k) return null; const s
     // подсказка, пока ничего не летит
     if(!hero&&!heroQ.length){ const G=window.SSGifts; let x=W/2-64;
       for(const t of ["small","mid","big"]){ const u=G&&G.tier(t); k.drawImage(giftSpr(u&&G.ok(G.img(u))?u:null,t),x-32,HERO.y-62,64,64); x+=64; }
-      tk(k,"Подари подарок —",W/2,HERO.y+18,fitK(k,"Подари подарок —",22,W-24,800),"#F8FAFC","center",800);
-      tk(k,"он прилетит в игру",W/2,HERO.y+46,fitK(k,"он прилетит в игру",22,W-24,800),"#F8FAFC","center",800);
+      tk(k,"Здесь видно, как",W/2,HERO.y+18,fitK(k,"Здесь видно, как",22,W-24,800),"#F8FAFC","center",800);
+      tk(k,"подарки летят в игру",W/2,HERO.y+46,fitK(k,"подарки летят в игру",22,W-24,800),"#F8FAFC","center",800);
       tk(k,"👇",W/2,HERO.y+92,30,"#fff"); }
     // последние подарки
     const HY=318; k.fillStyle="rgba(255,255,255,.10)"; k.fillRect(16,HY-14,W-32,2);
