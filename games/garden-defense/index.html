@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="ru">
 <head>
+<script id="hires" src="../_tools/hires.js"></script>
 <script id="emoji" src="../_avatars/emoji.js"></script><script id="vol3d" src="../_tools/vol3d.js"></script><script id="fxpack" src="../_tools/fxpack.js"></script>
 <meta charset="utf-8">
 <script id="ss-clean">/* ss-clean-v1: демо не оставляет следов в эфире.
@@ -696,7 +697,7 @@ let houseMax=250, enemies=[], shots=[], queue=[], hedges=[], gnomes=[], house=0,
     fans=new Map(), topCombo=null, topGift=null, pendingG=[], flashT={}, gore=[];
 function newRound(){ roundN++; enemies=[]; shots=[]; gore=[]; phase="play"; phaseT=CONFIG.roundSeconds; wave=1; waveT=CONFIG.waveEvery; house=CONFIG.houseHP; houseMax=CONFIG.houseHP; winner=null; fans=new Map(); topCombo=null; topGift=null;
   hedges=[...Array(LANES)].map(()=>({hp:320,max:320})); gnomes=[]; for(let l=0;l<LANES;l++) gnomes.push({l,x:GN1,cd:l*.15,rec:0});
-  showBanner("🌱 САД ПРОТИВ ЗРИТЕЛЕЙ","Дарите подарки — призывайте монстров и разрушьте домик!","#86efac");
+  showBanner("🌱 САД ПРОТИВ ЗРИТЕЛЕЙ","Подарки призывают монстров к домику","#86efac");
   const q=queue.concat(); queue=[]; for(const e of q) queue.push(e);
   const p=pendingG; pendingG=[]; window.__giftReplay=true; try{ p.forEach(a=>onGift(...a)); }finally{ window.__giftReplay=false; } }
 function summon(u,t,n){ for(let i=0;i<n&&queue.length<2000;i++) queue.push({t,u}); flashT[t]=1.2; }
@@ -871,7 +872,7 @@ function gameHud(){
   drawFeed(1240);
   if(phase==="play") drawBanner(F0+200);
   if(phase==="end"){ dim(); const v=winner==="viewers"; fit(v?"🏚 ДОМИК РАЗРУШЕН!":"🌱 САД ВЫСТОЯЛ!",CX,500,84,PW-60,v?"#fb923c":"#86efac");
-    fit(v?"Победили зрители!":"Стример отбился — в следующий раз дарите больше!",CX,600,40,PW-80,"#fff");
+    fit(v?"Победили зрители!":"Стример отбился. Новая волна скоро",CX,600,40,PW-80,"#fff");
     let wn={}; try{ wn=JSON.parse(localStorage.getItem("garden_wins")||"{}"); }catch(e){} txt(`👾 Зрители ${wn.viewers||0} : ${wn.garden||0} Сад 🌱`,CX,670,36,"#F5C542");
     const top=[...fans.values()].sort((a,b)=>(b.pts-a.pts)||((b.dmg||0)-(a.dmg||0))).slice(0,5);
     if(top.length){ txt("⭐ Главные призыватели",CX,760,40,"#ffb02e"); top.forEach((f,i)=>{ const y=830+i*62; avatar(f.name,f.avatar,CX-320,y,24,"#F5C542"); txt(`${i+1}. ${f.name.slice(0,18)}`,CX-280,y,32,"#fff","left",800); txt(`${f.pts} 🪙 · 💥${f.dmg||0}`,CX+330,y,30,"#ffd23f","right",800); }); }
@@ -888,7 +889,7 @@ window.__game={get enemies(){return enemies},get phase(){return phase},get house
 </script>
 <script id="stage">
 "use strict";
-window.STAGE={cards:"big", bigY:[560,700], cut:1110, cta:"ДАРИ — ПРИЗЫВАЙ МОНСТРОВ НА САД!|❤️ слизень · 🌹 жук-бот · 💎 голем · 🚀 тыква-таран · 🐉 1000 дракон", ticker:["❤️ 40 лайков = слизень","🌹 1 монета = жук-бот","🪙 5 = крот-бур (проходит под изгородью)","🪙 10 = пузыри ×2 (летят)","🪙 30 = голем","🪙 99 = робо-пауки ×3","🪙 199 = тыква-таран (сносит изгородь)","🪙 299 = тарелка (сбрасывает слизней)","🪙 500 = король слизней","🪙 1000 = ДРАКОН"], colors:["#86efac","#fb923c","#F5C542","#F8FAFC"], tpl:{icon:"🌻"}};
+window.STAGE={cards:"big", bigY:[560,700], cut:1110, cta:"ПОДАРКИ ПРИЗЫВАЮТ МОНСТРОВ НА САД|❤️ слизень · 🌹 жук-бот · 💎 голем · 🚀 тыква-таран · 🐉 1000 дракон", ticker:["❤️ 40 лайков = слизень","🌹 1 монета = жук-бот","🪙 5 = крот-бур (проходит под изгородью)","🪙 10 = пузыри ×2 (летят)","🪙 30 = голем","🪙 99 = робо-пауки ×3","🪙 199 = тыква-таран (сносит изгородь)","🪙 299 = тарелка (сбрасывает слизней)","🪙 500 = король слизней","🪙 1000 = ДРАКОН"], colors:["#86efac","#fb923c","#F5C542","#F8FAFC"], tpl:{icon:"🌻"}};
 /* ===================== СЦЕНА StreamStorm: безопасные зоны TikTok, крупный призыв, бегущая строка, живая арена =====================
    Игровой холст не копируется: его масштабирует и обрезает CSS (дёшево, на видеокарте).
    Кусок игры [SRC0..cut] показывается в кадре [F0..Y0]: шапка ниже панели TikTok, поле целиком выше чата. */
@@ -1161,7 +1162,7 @@ window.STAGE={cards:"big", bigY:[560,700], cut:1110, cta:"ДАРИ — ПРИЗ�
     if(!tpRec.length) tpT(k,String(tpVal(TP.empty,"Напиши в чат — и ты здесь")),GBX+w/2,r0+120,28,"rgba(233,213,255,.7)","center",700,w-50);
     tpRec.forEach((o,i)=>{ const cy=row(GBX,i,o); tpAvatar(k,o,GBX+56,cy,26); const nm=o.n; let fs=tpFit(k,nm,30,190,800); tpT(k,nm,GBX+94,cy,fs,"#fff","left",800);
       k.font=`800 ${fs}px ${F}`; const nx=GBX+94+k.measureText(nm).width+10; if(o.t) tpT(k,"→ "+o.t,nx,cy,28,o.c||"#FFD84D","left",900,GBX+w-30-nx); });
-    const X2=W/2+8; if(!tpGifts.length) tpT(k,"Подари — и ты здесь",X2+w/2,r0+120,28,"rgba(233,213,255,.7)","center",700,w-50);
+    const X2=W/2+8; if(!tpGifts.length) tpT(k,"Здесь появятся подарки",X2+w/2,r0+120,28,"rgba(233,213,255,.7)","center",700,w-50);
     tpGifts.forEach((o,i)=>{ const cy=row(X2,i,o); const u=GP.get(o.g), im=u&&GP.img(u);
       if(GP.ok(im)) k.drawImage(im,X2+30,cy-26,52,52); else tpT(k,o.u>=100?"🚀":o.u>=10?"💎":"🌹",X2+56,cy+2,42,"#fff","center",400);
       tpT(k,o.n,X2+96,cy,30,"#fff","left",800,w-250); tpT(k,"×"+o.c,X2+w-34,cy,32,"#FFD84D","right",900); tpT(k,o.u>=10?"💎":"🌹",X2+w-34-k.measureText("×"+o.c).width-10,cy+1,30,"#fff","right",400); });
@@ -1343,8 +1344,8 @@ window.GIFT_FX_TARGET=id=>({x:PW-90,y:laneY(laneRR%LANES),color:"#fb923c"});
     // подсказка, пока ничего не летит
     if(!hero&&!heroQ.length){ const G=window.SSGifts; let x=W/2-64;
       for(const t of ["small","mid","big"]){ const u=G&&G.tier(t); k.drawImage(giftSpr(u&&G.ok(G.img(u))?u:null,t),x-32,HERO.y-62,64,64); x+=64; }
-      tk(k,"Подари подарок —",W/2,HERO.y+18,fitK(k,"Подари подарок —",22,W-24,800),"#F8FAFC","center",800);
-      tk(k,"он прилетит в игру",W/2,HERO.y+46,fitK(k,"он прилетит в игру",22,W-24,800),"#F8FAFC","center",800);
+      tk(k,"Здесь видно, как",W/2,HERO.y+18,fitK(k,"Здесь видно, как",22,W-24,800),"#F8FAFC","center",800);
+      tk(k,"подарки летят в игру",W/2,HERO.y+46,fitK(k,"подарки летят в игру",22,W-24,800),"#F8FAFC","center",800);
       tk(k,"👇",W/2,HERO.y+92,30,"#fff"); }
     // последние подарки
     const HY=318; k.fillStyle="rgba(255,255,255,.10)"; k.fillRect(16,HY-14,W-32,2);
