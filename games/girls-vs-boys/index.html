@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="ru">
 <head>
+<script id="hires" src="../_tools/hires.js"></script>
 <script id="emoji" src="../_avatars/emoji.js"></script><script id="vol3d" src="../_tools/vol3d.js"></script><script id="fxpack" src="../_tools/fxpack.js"></script>
 <meta charset="utf-8">
 <script id="ss-clean">/* ss-clean-v1: демо не оставляет следов в эфире.
@@ -746,7 +747,7 @@ function sideOf(u){ if(members.has(u.id)) return members.get(u.id);
   const c0=[...members.values()].filter(v=>v===0).length, c1=members.size-c0, s=c0<=c1?0:1; members.set(u.id,s);
   addFeed(`${u.name} → ${sides[s].name} (напиши «девушки» или «парни»)`,sides[s].color); return s; }
 function target(){ const A=sides[0].score,B=sides[1].score; return (A-B)/(A+B+400); }
-function modeReset(){ wallW=0; wallV=0; rage=[0,0]; jolt=0; koSide=-1; recent=[[],[]]; showBanner("💪 ДЕВУШКИ VS ПАРНИ","Пиши «девушки» или «парни» — и дари, чтобы толкать стену","#F5C542"); }
+function modeReset(){ wallW=0; wallV=0; rage=[0,0]; jolt=0; koSide=-1; recent=[[],[]]; showBanner("💪 ДЕВУШКИ VS ПАРНИ","Пиши «девушки» или «парни»: подарки толкают стену","#F5C542"); }
 function modeGift(s,u,unit,count,name,kind){
   let f=unit*count*CONFIG.forcePerCoin; if(rage[s]>0) f*=CONFIG.rageMult;
   if(kind==="big"){ f=Math.round(f*CONFIG.ramMult); jolt=.5; shake=.7; showBanner(`🐏 ТАРАН! ${u.name}`,`${name}: +${f.toLocaleString("ru-RU")} силы — ${sides[s].name}`,sides[s].color); }
@@ -863,7 +864,7 @@ function topPanel(s,x,y,w){ const c=s===0?"#ff4f9a":"#2f7dff";
   ctx.fillStyle="rgba(10,20,40,.78)"; rr(x,y,w,300,22); ctx.fill(); ctx.strokeStyle=c; ctx.lineWidth=3; ctx.stroke();
   txt("ТОП ТОЛКАЮЩИХ",x+w/2,y+28,24,c,"center",900);
   const top=[...fans.values()].filter(f=>f.s===s).sort((a,b)=>b.pts-a.pts).slice(0,5);
-  if(!top.length) fit(s===0?"Пиши «девушки» и дари!":"Пиши «парни» и дари!",x+w/2,y+150,24,w-30,"#cbd5e1");
+  if(!top.length) fit(s===0?"Пиши «девушки»":"Пиши «парни»",x+w/2,y+150,24,w-30,"#cbd5e1");
   top.forEach((f,i)=>{ const yy=y+74+i*50; txt(String(i+1),x+22,yy,24,i===0?"#F5C542":"#fff","center",900); avatar(f.name,f.avatar,x+62,yy,19,i===0?"#F5C542":c);
     if(i===0) txt("👑",x+62,yy-26,20,"#fff"); fit(f.name.slice(0,14),x+90,yy,24,w-170,"#fff","left"); txt(Math.round(f.pts).toLocaleString("ru-RU"),x+w-16,yy,24,c==="#ff4f9a"?"#ffb3d4":"#9fdcff","right",900); }); }
 function gameHud(){
@@ -1158,7 +1159,7 @@ window.STAGE={cards:"big", bigY:[640,760], cut:1100, cta:"НАПИШИ «ДЕВ�
     if(!tpRec.length) tpT(k,String(tpVal(TP.empty,"Напиши в чат — и ты здесь")),GBX+w/2,r0+120,28,"rgba(233,213,255,.7)","center",700,w-50);
     tpRec.forEach((o,i)=>{ const cy=row(GBX,i,o); tpAvatar(k,o,GBX+56,cy,26); const nm=o.n; let fs=tpFit(k,nm,30,190,800); tpT(k,nm,GBX+94,cy,fs,"#fff","left",800);
       k.font=`800 ${fs}px ${F}`; const nx=GBX+94+k.measureText(nm).width+10; if(o.t) tpT(k,"→ "+o.t,nx,cy,28,o.c||"#FFD84D","left",900,GBX+w-30-nx); });
-    const X2=W/2+8; if(!tpGifts.length) tpT(k,"Подари — и ты здесь",X2+w/2,r0+120,28,"rgba(233,213,255,.7)","center",700,w-50);
+    const X2=W/2+8; if(!tpGifts.length) tpT(k,"Здесь появятся подарки",X2+w/2,r0+120,28,"rgba(233,213,255,.7)","center",700,w-50);
     tpGifts.forEach((o,i)=>{ const cy=row(X2,i,o); const u=GP.get(o.g), im=u&&GP.img(u);
       if(GP.ok(im)) k.drawImage(im,X2+30,cy-26,52,52); else tpT(k,o.u>=100?"🚀":o.u>=10?"💎":"🌹",X2+56,cy+2,42,"#fff","center",400);
       tpT(k,o.n,X2+96,cy,30,"#fff","left",800,w-250); tpT(k,"×"+o.c,X2+w-34,cy,32,"#FFD84D","right",900); tpT(k,o.u>=10?"💎":"🌹",X2+w-34-k.measureText("×"+o.c).width-10,cy+1,30,"#fff","right",400); });
@@ -1340,8 +1341,8 @@ window.GIFT_FX_TARGET=id=>{ const s=members.get(id); if(s==null) return null; re
     // подсказка, пока ничего не летит
     if(!hero&&!heroQ.length){ const G=window.SSGifts; let x=W/2-64;
       for(const t of ["small","mid","big"]){ const u=G&&G.tier(t); k.drawImage(giftSpr(u&&G.ok(G.img(u))?u:null,t),x-32,HERO.y-62,64,64); x+=64; }
-      tk(k,"Подари подарок —",W/2,HERO.y+18,fitK(k,"Подари подарок —",22,W-24,800),"#F8FAFC","center",800);
-      tk(k,"он прилетит в игру",W/2,HERO.y+46,fitK(k,"он прилетит в игру",22,W-24,800),"#F8FAFC","center",800);
+      tk(k,"Здесь видно, как",W/2,HERO.y+18,fitK(k,"Здесь видно, как",22,W-24,800),"#F8FAFC","center",800);
+      tk(k,"подарки летят в игру",W/2,HERO.y+46,fitK(k,"подарки летят в игру",22,W-24,800),"#F8FAFC","center",800);
       tk(k,"👇",W/2,HERO.y+92,30,"#fff"); }
     // последние подарки
     const HY=318; k.fillStyle="rgba(255,255,255,.10)"; k.fillRect(16,HY-14,W-32,2);
