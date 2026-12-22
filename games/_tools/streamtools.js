@@ -172,6 +172,8 @@ function spam(id,text){
   return !!(l&&l.t===t&&now-l.at<8000);
 }
 const streak=new Map(); let tapFn=null;
+// msgId is unique per TikTok message: if the same gift message arrives again it is dropped, otherwise a finished combo would count twice.
+const giftIds=new Set(); function dupGift(d){ const m=d.msgId?String(d.msgId):""; if(!m||m==="0") return false; if(giftIds.has(m)) return true; giftIds.add(m); if(giftIds.size>4000) giftIds.delete(giftIds.values().next().value); return false; }
 const taps=[]; function tap(e){ if(tapFn) try{ tapFn(e); }catch(_){} for(const f of taps) try{ f(e); }catch(_){} try{ window.dispatchEvent(new CustomEvent("ss:tap",{detail:e})); }catch(_){} } // ss:tap feeds fxpack.js (stream animations)
 // x2 bonus (phone remote / voice command): gifts and likes count twice in the game while it lasts
 let boostUntil=0; function boostOn(){ return Date.now()<boostUntil; }
@@ -199,7 +201,7 @@ function apply(msg){
     if(ev==="follow") tap({type:"follow",u});
     if(ev==="share") tap({type:"share",u});
     if(ev==="member"||ev==="join") tap({type:"join",u});
-    if(ev==="gift"){ let n=+d.repeatCount||1;
+    if(ev==="gift"){ if(dupGift(d)) return null; let n=+d.repeatCount||1;
       if(+d.giftType===1){ const k=id+"|"+(d.giftId||d.giftName), prev=streak.get(k)||0; n=(prev>0&&n>=prev)?n-prev:n; if(d.repeatEnd) streak.delete(k); else streak.set(k,+d.repeatCount||1); }
       if(n>0) tap({type:"gift",u,coins:(+d.diamondCount||1)*n,count:n,gift:String(d.giftName||"")});
       if(boostOn()){ if(n<=0) return null; d.giftType=0; d.repeatEnd=true; d.repeatCount=n*2; } }
