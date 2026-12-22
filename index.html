@@ -2132,7 +2132,7 @@ if(PAY.url&&PAY.anon){
     if(o&&o.key&&Date.now()-o.t<864e5){dlg.showModal();$p("pay-key").textContent=o.key;step(3);return}
     if(scope==="pick"){if(sel.value==="all")sel.value=PAY_GAMES[0][0]}else if(scope)sel.value=scope;sel.onchange();pickNet(net);step(1);dlg.showModal()}
   $p("pay-go").onclick=function(){var b=this;b.disabled=true;rpc("create_order",{p_scope:sel.value,p_network:net.id}).then(function(r){b.disabled=false;
-      if(!r.ok){err(r.reason==="rate_limited"?"Слишком много попыток, подожди минуту.":"Не получилось создать заказ, попробуй ещё раз.");return}
+      if(!r.ok){err(r.reason==="rate_limited"?"Слишком много попыток, подожди минуту.":r.reason==="too_many_open"?"Слишком много неоплаченных заказов за сутки. Оплати один из них или попробуй завтра.":"Не получилось создать заказ, попробуй ещё раз.");return}
       var o={id:r.id,amount:r.amount,usd:r.usd,net:net.id,scope:sel.value,t:Date.now()};lsSet(o);showOrder(o)})
     .catch(function(){b.disabled=false;err("Нет связи с сервером оплаты, попробуй ещё раз.")})};
   dlg.addEventListener("click",function(e){var c=e.target.closest("[data-copy]");if(!c)return;navigator.clipboard.writeText($p(c.dataset.copy).textContent.replace(/^≈ /,"").replace(/ [A-Z]+$/,"")).then(function(){var t=c.textContent;c.textContent="✓ Скопировано";setTimeout(function(){c.textContent=t},1400)})});
