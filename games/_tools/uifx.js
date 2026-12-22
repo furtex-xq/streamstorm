@@ -119,6 +119,7 @@ html.uxh-spotlight :is(${H}){background-image:radial-gradient(240px circle at va
 html.uxt-shimmer :is(${T}),html.uxt-rainbow :is(${T}),html.uxt-stroke :is(${T}){background-image:linear-gradient(90deg,#fff 0%,#22d3ee 25%,#8b5cf6 45%,#ff2bd6 65%,#fbbf24 85%,#fff 100%);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent!important;-webkit-text-fill-color:transparent;animation:uxtsh 5s linear infinite}
 html.uxt-rainbow :is(${T}){background-image:linear-gradient(90deg,#ef4444,#f97316,#facc15,#22c55e,#3b82f6,#8b5cf6,#ef4444);animation-duration:3s}
 html.uxt-stroke :is(${T}){-webkit-text-stroke:1.5px rgba(255,255,255,.65);background-image:linear-gradient(90deg,transparent 0 40%,#ff2bd6 50%,transparent 60% 100%)}
+html:is(.uxt-shimmer,.uxt-rainbow,.uxt-stroke) .hero h1 .w{animation:none;transform:none}
 @keyframes uxtsh{to{background-position:-250% 0}}
 html.uxt-neon :is(${T}){animation:uxtneon 3s infinite;text-shadow:0 0 8px #ff2bd6,0 0 22px #8b5cf6}
 @keyframes uxtneon{0%,8%,12%,40%,100%{text-shadow:0 0 8px #ff2bd6,0 0 22px #8b5cf6,0 0 44px #22d3ee;opacity:1}10%,42%{text-shadow:none;opacity:.75}}

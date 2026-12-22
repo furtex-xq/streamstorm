@@ -2105,14 +2105,16 @@ if(PAY.url&&PAY.anon){
     else{$p("pay-amt").textContent="$"+amt.toFixed(5)+" в "+n.t;$p("pay-amt-l").textContent="Сумма"+(tag>0?" · цена $"+o.usd+" + метка "+tag.toFixed(5):"");
       $p("pay-warn").innerHTML="⚠️ Отправь эквивалент <b>$"+amt.toFixed(5)+"</b> в "+n.t+" (сеть "+n.c+"). Можно чуть больше, чтобы покрыть колебание курса.";
       fetch("https://api.coingecko.com/api/v3/simple/price?ids="+n.cg+"&vs_currencies=usd").then(function(r){return r.json()}).then(function(j){var px=j[n.cg]&&j[n.cg].usd;if(px){var v=(amt/px*1.01);$p("pay-amt").textContent="≈ "+(v<1?v.toFixed(Math.min(8,Math.max(5,6-Math.floor(Math.log10(v))))):v.toFixed(5))+" "+n.t}}).catch(function(){})}
-    $p("pay-wait-t").textContent=n.auto?"Ждём перевод… Обычно 1–3 минуты после отправки. Окно можно закрыть: заказ сохранится в этом браузере.":(o.tx?"Хеш получен. Проверим перевод и выдадим ключ здесь, обычно в течение нескольких часов. Окно можно закрыть: заказ сохранится в этом браузере.":"После перевода вставь хеш транзакции выше.");
+    $p("pay-wait-t").textContent=n.auto?"Ждём перевод… Обычно 1–3 минуты после отправки. Сумма действует 24 часа, потом нужен новый заказ. Окно можно закрыть: заказ сохранится в этом браузере.":(o.tx?"Хеш получен. Проверим перевод и выдадим ключ здесь, обычно в течение нескольких часов. Окно можно закрыть: заказ сохранится в этом браузере.":"После перевода вставь хеш транзакции выше.");
     step(2);watch(o.id)}
   $p("pay-txgo").onclick=function(){var o=lsGet(),tx=$p("pay-tx").value.trim();if(!o)return;
     rpc("submit_tx",{p_id:o.id,p_tx:tx}).then(function(r){if(!r.ok){err(r.reason==="bad_tx"?"Похоже, это не хеш транзакции. Скопируй TxID из кошелька.":"Не получилось отправить, попробуй ещё раз.");return}
       o.tx=tx;lsSet(o);showOrder(o)}).catch(function(){err("Нет связи с сервером оплаты, попробуй ещё раз.")})};
   function watch(id){clearInterval(poll);var f=function(){rpc("order_status",{p_id:id}).then(function(r){
       if(r.ok&&r.status==="paid"&&r.key){clearInterval(poll);$p("pay-key").textContent=r.key;step(3);var o=lsGet();if(o){o.key=r.key;lsSet(o)}}
-      else if(!r.ok){clearInterval(poll);lsSet(null);step(1)}}).catch(function(){})};f();poll=setInterval(f,8000)}
+      else if(!r.ok){clearInterval(poll);lsSet(null);step(1)}
+      /* the server matches a TRON transfer only within 24 h of the order, so never show an older unpaid amount */
+      else{var w=lsGet();if(w&&w.id===id&&!w.key&&byId(w.net).auto&&Date.now()-w.t>23*36e5){clearInterval(poll);lsSet(null);step(1);err("Срок прошлого заказа вышел. Получи новую сумму для оплаты.")}}}).catch(function(){})};f();poll=setInterval(f,8000)}
   var LSP="ss_order_prev",pPoll=0;
   function prevGet(){try{return (JSON.parse(localStorage.getItem(LSP)||"[]")||[]).filter(function(p){return Date.now()-p.t<864e5})}catch(e){return []}}
   function prevSet(a){try{a.length?localStorage.setItem(LSP,JSON.stringify(a)):localStorage.removeItem(LSP)}catch(e){}}
