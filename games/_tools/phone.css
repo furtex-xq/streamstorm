@@ -1,0 +1,126 @@
+/* PHONE LAYER: site + launcher on small screens (one-row header, app-like catalog, nothing floats over content) */
+
+/* catalog filter chips (all screen sizes) */
+.cat-f{display:flex;gap:8px;flex-wrap:wrap}
+.cat-f button{font:700 13.5px/1 Manrope,system-ui,sans-serif;color:#e4d6ff;background:rgba(140,90,255,.14);border:1px solid rgba(180,140,255,.32);border-radius:999px;padding:11px 15px;cursor:pointer;white-space:nowrap}
+.cat-f button small{font:inherit;opacity:.6;margin-left:5px}
+.cat-f button[aria-pressed=true]{color:#fff;background:linear-gradient(95deg,#7c4dff,#ff2bd6);border-color:transparent;box-shadow:0 8px 22px -8px rgba(255,43,214,.8)}
+#v-catalog .card[data-off]{display:none!important}
+
+/* launcher section tabs: phones only */
+.ph-tabs{display:none}
+
+@media (max-width:760px){
+  html{-webkit-text-size-adjust:100%;scroll-padding-top:84px}
+  /* background glow fades at the edges: no hard line under the browser bars */
+  html::before{-webkit-mask-image:linear-gradient(transparent,#000 26%,#000 78%,transparent);mask-image:linear-gradient(transparent,#000 26%,#000 78%,transparent)}
+
+  /* the animations button lives at the end of the page, not over the text */
+  #uxbtn{position:static!important;width:auto!important;height:auto!important;border-radius:999px!important;padding:1.5px;margin:4px auto calc(26px + env(safe-area-inset-bottom,0px));display:table!important;box-shadow:none!important}
+  #uxbtn span{width:auto!important;height:44px!important;padding:0 18px;border-radius:999px!important;grid-auto-flow:column;gap:8px;font:700 14px Manrope,system-ui,sans-serif}
+  #uxbtn span::after{content:"Анимации страницы"}
+  #uxpn{bottom:calc(16px + env(safe-area-inset-bottom,0px))!important}
+
+  /* ---------- site ---------- */
+  header.bar,header.bar.scrolled{padding:8px 0!important}
+  header.bar::before{content:"";position:absolute;inset:-160px 0 -10px;z-index:-1;pointer-events:none;background:linear-gradient(#0b0420 calc(100% - 26px),transparent)}
+  header.bar>.wrap,header.bar.scrolled>.wrap{flex-wrap:nowrap!important;gap:6px!important;padding:5px 6px!important;width:calc(100% - 16px);margin-inline:auto;border-radius:17px!important;background:#1a0c40!important}
+  header.bar .logo span{display:none}
+  header.bar .logo i{width:38px;height:38px;border-radius:12px}
+  header.bar nav{flex:1;min-width:0;margin:0;display:flex;justify-content:space-between;gap:2px;overflow-x:auto;scrollbar-width:none}
+  header.bar nav a{flex:0 0 auto;font-size:13px!important;padding:12px 8px!important;margin:0!important;white-space:nowrap}
+  header.bar nav a.nav-cta{padding-inline:11px!important}
+
+  .view:not([hidden]){gap:38px!important}
+  .hero-band{padding-block:22px 10px!important}
+  .hero .eyebrow{font-size:11.5px;white-space:nowrap;padding:7px 12px 7px 9px}
+  .hero h1{font-size:clamp(30px,9.2vw,44px)!important}
+  .hero .lead{font-size:16px;line-height:1.5}
+  .hero .btns{display:grid;grid-template-columns:1fr;gap:10px}
+  .hero .btns .btn{justify-content:center;text-align:center;min-height:52px}
+  .hero [data-win-dl]{display:none}
+  .stats{display:grid!important;grid-template-columns:repeat(3,auto);justify-content:space-between;gap:10px!important}
+  .stats b{font-size:18px!important}.stats span{font-size:12px!important}
+}
+
+@media (max-width:600px){
+  /* catalog: two big tiles in a row, the art is the hero */
+  #v-catalog .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  #v-catalog .grid .card:not(.feature){position:relative;display:flex;flex-direction:column;align-items:stretch;gap:9px;padding:9px 9px 13px;border-radius:22px;overflow:hidden}
+  #v-catalog .grid .card:not(.feature) .thumb.ss-sq{width:100%!important;max-width:none;border-radius:16px!important;overflow:hidden}
+  #v-catalog .grid .card:not(.feature) h3{font-size:14px;line-height:1.25;margin:2px 3px 0;overflow-wrap:break-word;hyphens:manual}
+  #v-catalog .grid .card:not(.feature) p.sm{display:none}
+  #v-catalog .grid .card:not(.feature) .tags{display:flex;flex-wrap:wrap;gap:4px 10px;margin:auto 3px 0}
+  #v-catalog .grid .card:not(.feature) .tag{border:0;background:none;padding:0;font-size:12px;line-height:1.3;color:#cbbcf2}
+  #v-catalog .grid .card:not(.feature) .tag.ok:first-child{color:#7dffd0}
+  #v-catalog .grid .card.wide{grid-column:auto!important}
+  /* 30 × «Доступна» is noise: only «Новая» stays, on the picture */
+  #v-catalog .grid .badge.live{display:none}
+  #v-catalog .grid .badge.live.is-new{display:inline-flex;position:absolute;left:15px;top:15px;margin:0;padding:6px 9px;font-size:11px;color:#06281b;background:#3dffb5;border:0;box-shadow:0 4px 14px rgba(0,0,0,.45)}
+  #v-catalog .grid .badge.live.is-new::before{display:none}
+  #v-catalog .card.feature{grid-column:1/-1;display:grid;grid-template-columns:104px minmax(0,1fr);gap:12px 14px;align-items:center;padding:14px}
+  #v-catalog .card.feature .thumb.ss-sq{width:104px!important}
+  #v-catalog .card.feature h3{font-size:18px!important;line-height:1.2}
+  #v-catalog .card.feature p.sm{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;font-size:13.5px;line-height:1.45}
+  #v-catalog .card.feature .tags{display:none}
+  #v-catalog .card.feature .btn{grid-column:1/-1;justify-content:center;text-align:center;min-height:48px;padding-block:13px}
+  .cat-f{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-16px;padding-inline:16px}
+  .cat-f::-webkit-scrollbar{display:none}
+  /* a game page: the game is as wide as the screen */
+  .game .stage{width:100%;aspect-ratio:9/16;height:auto!important;min-height:0!important;max-height:none!important}
+  .card .btn,.controls .btn{justify-content:center;text-align:center}
+}
+
+/* ---------- launcher ---------- */
+@media (max-width:760px){
+  body.ss-l .wrap{padding-top:10px;gap:14px}
+  .ss-l header.top{flex-wrap:nowrap!important;padding:9px 11px!important;gap:8px;border-radius:18px}
+  .ss-l .brand{gap:9px;min-width:0;flex:1}
+  .ss-l .brand small,.ss-l .top .win-dl,.ss-l .brand h1 .sub,.ss-l .lib-note{display:none!important}
+  .ss-l .brand h1{font-size:16.5px}
+  .ss-l .live-pill{flex:none;padding:9px 11px;font-size:12px;white-space:nowrap}
+  .ss-l .grid{gap:14px}
+  .ss-l .ph-tabs{display:flex;gap:4px;position:sticky;top:calc(6px + env(safe-area-inset-top,0px));z-index:40;padding:5px;border-radius:17px;background:#1a0c40;border:1px solid rgba(180,140,255,.34);box-shadow:0 14px 30px -16px #000}
+  .ss-l .ph-tabs::before{content:"";position:absolute;inset:-160px -16px -8px;z-index:-2;pointer-events:none;background:linear-gradient(#0b0420 calc(100% - 22px),transparent);opacity:0;transition:opacity .2s}
+  .ss-l .ph-tabs::after{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:#1a0c40}
+  .ss-l .ph-tabs.stuck::before{opacity:1}
+  .ss-l .ph-tabs button{flex:1 1 auto;border:0;border-radius:12px;background:none;color:#d9ccff;font:700 13px/1 Manrope,system-ui,sans-serif;padding:13px 4px;cursor:pointer;white-space:nowrap}
+  .ss-l .ph-tabs button[aria-current=true]{color:#fff;background:linear-gradient(95deg,#7c4dff,#ff2bd6)}
+
+  /* my games: app icons */
+  .ss-l nav[aria-label] .libq{height:46px;font-size:16px}
+  .ss-l .lib{gap:6px!important;margin-inline:-16px;padding:4px 16px 8px!important;-webkit-mask:none!important;mask:none!important;scrollbar-width:none}
+  .ss-l .lib::-webkit-scrollbar{display:none}
+  .ss-l .lib .game{flex:0 0 88px!important;display:flex!important;flex-direction:column;align-items:center;justify-content:flex-start;gap:7px;padding:7px 4px!important;text-align:center}
+  .ss-l .lib .game .ico{width:68px!important;height:68px!important;border-radius:18px!important;overflow:hidden}
+  .ss-l .lib .game b{font-size:12px!important;line-height:1.2;display:-webkit-box!important;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .ss-l .lib .game small{display:none}
+  .ss-l .lib .game::before{display:none}
+  .ss-l .price-card{margin:8px 0 0;padding:10px 14px}
+  .ss-l .price-card .price-alt{font-size:13px}
+
+  /* preview right under the games, two columns: game + test buttons */
+  .ss-l .grid>nav{order:0}.ss-l .grid>.preview-col{order:1}.ss-l .grid>.main{order:2}
+  .ss-l .preview-col{display:block!important}
+  .ss-l .phone{width:min(66vw,300px)!important;border-radius:26px}
+  .ss-l .phone .screen{border-radius:25px}
+  .ss-l .phone .badge{display:none}
+  .ss-l .tester{margin-top:14px;gap:8px}
+  .ss-l .tester .hint{display:none}
+  .ss-l .tester .btns{flex-wrap:nowrap;overflow-x:auto;margin-inline:-16px;padding-inline:16px;scrollbar-width:none}
+  .ss-l .tester .btns::-webkit-scrollbar{display:none}
+  .ss-l .tester .btns button{flex:none;min-height:44px;padding-inline:13px;white-space:nowrap}
+  .ss-l .tester .log{height:84px}
+
+  /* steps: one-line headings, finger-size fields; 16px stops iOS zooming into a field */
+  .ss-l .step,.ss-l details.step{padding:16px 14px!important;border-radius:20px}
+  .ss-l .step-h h3{flex:1;min-width:0;font-size:14.5px;line-height:1.3}
+  .ss-l .step-h .n{flex:none}
+  .ss-l .step-h>:not(h3):not(.n){flex:none;white-space:nowrap}
+  .ss-l .step-h h3+.fx-sub,.ss-l .fx-card .step-h .hint{display:none}
+  .ss-l .main input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),.ss-l .main select,.ss-l .main textarea{font-size:16px!important;min-height:46px}
+  .ss-l .main .btn{min-height:46px}
+  .ss-l .main .hint{font-size:13px;line-height:1.5}
+}
+@media (max-width:385px){header.bar nav a{padding-inline:5px!important;font-size:12.5px!important}header.bar nav a.nav-cta{padding-inline:8px!important}header.bar .logo i{width:34px;height:34px}}
+@media (max-width:345px){header.bar nav a{padding-inline:3px!important;font-size:11.5px!important}header.bar nav a.nav-cta{padding-inline:6px!important}header.bar>.wrap,header.bar.scrolled>.wrap{gap:2px!important;padding-inline:5px!important}}

@@ -29,6 +29,7 @@ function ui(){
       <label class="fx-sw"><input type="checkbox" id="fx_on" ${+C.on?"checked":""}> <span>Анимации включены</span></label>
       <label class="field"><span>Сила: <b id="fx_intv">${Math.round(C.int*100)}%</b></span><input type="range" id="fx_int" min="0.4" max="1.8" step="0.1" value="${C.int}"></label>
       <label class="fx-sw"><input type="checkbox" id="fx_name" ${+C.name?"checked":""}> <span>Ник дарителя в надписях</span></label>
+      <label class="fx-sw"><input type="checkbox" id="fx_clean" ${+C.clean?"checked":""}> <span>Чистое поле: над игрой и счётом эффекты полупрозрачные</span></label>
     </div>
     <div class="fx-grid2">
       ${TIERS.map(([k,t,d])=>`<label class="field"><span>${t} <em>${d}</em></span><select data-fxs="${k}">${sel(C[k],true)}</select></label>`).join("")}
@@ -55,6 +56,7 @@ function bind(cb){ onChange=cb; const d=document.getElementById("fxc"); if(!d) r
   const q=s=>d.querySelector(s);
   q("#fx_on").onchange=e=>{ C.on=e.target.checked?1:0; save(); };
   q("#fx_name").onchange=e=>{ C.name=e.target.checked?1:0; save(); };
+  q("#fx_clean").onchange=e=>{ C.clean=e.target.checked?1:0; save(); };
   q("#fx_int").oninput=e=>{ C.int=+e.target.value; q("#fx_intv").textContent=Math.round(C.int*100)+"%"; }; q("#fx_int").onchange=()=>save();
   q("#fx_likes").onchange=e=>{ C.likes=Math.max(0,+e.target.value||0); save(); };
   q("#fx_amb").onchange=e=>{ C.amb=e.target.value; save(); };

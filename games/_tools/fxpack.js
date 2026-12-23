@@ -73,7 +73,7 @@ function textSprite(t){ let c=TXT.get(t); if(c) return c; c=document.createEleme
 
 // ---------- engine ----------
 let cv=null, ctx=null, K=1, own=true, P=[], FX=[], EM=[], TM=[], last=0, raf=0, cap=1400, active=true;
-const CFG={on:1,int:1,s:"auto",m:"auto",l:"auto",x:"auto",likes:500,like:"auto",follow:"auto",share:"auto",join:"off",amb:"off",off:[],g:{},name:1,pos:"stage"};
+const CFG={on:1,int:1,s:"auto",m:"auto",l:"auto",x:"auto",likes:500,like:"auto",follow:"auto",share:"auto",join:"off",amb:"off",off:[],g:{},name:1,pos:"stage",clean:1};
 function part(o){ if(P.length>=cap) return null; const p=Object.assign({x:0,y:0,vx:0,vy:0,ax:0,ay:0,drag:0,life:1,t:0,s:20,s1:null,r:0,vr:0,a:1,fade:.3,fin:0,shape:"glow",col:"#fff",add:false,flip:0,fs:0,wob:0,wf:0,sx:1,trail:0,tx:null,swirl:0,cx:0,cy:0},o); p.ph=R(0,TAU); P.push(p); return p; }
 function later(ms,fn){ TM.push({t:ms/1000,fn}); }
 function emitter(o){ EM.push(Object.assign({t:0,dur:1,rate:30,acc:0},o)); }
@@ -113,6 +113,19 @@ function frame(now){
   for(let i=0;i<P.length;i++) drawP(P[i]);
   for(const f of FX) if(f.z>=0) drawFx(f);
   ctx.globalAlpha=1; ctx.globalCompositeOperation="source-over";
+  if(own&&+CFG.clean) cleanField(now);
+}
+/* clean field: over the game, the score and the call to action the effects are see-through, so viewers on phones always
+   see what is going on. Around the field they stay bright. Rare big gifts (100+ / 1000+ coins) get a short brighter moment. */
+let fieldA=.28, boostT=0, boostA=0;
+function cleanField(now){
+  const want=now<boostT?boostA:.28; fieldA+=(want-fieldA)*.08;
+  const q=location.search, y0=/[?&]bg=youtube/.test(q)?100:170, y1=1235, e=34, cut=1-fieldA;
+  ctx.setTransform(K,0,0,K,0,0); ctx.globalCompositeOperation="destination-out";
+  const gr=ctx.createLinearGradient(0,y0-e,0,y1+e), h=y1-y0+2*e, c="rgba(0,0,0,"+cut.toFixed(3)+")";
+  gr.addColorStop(0,"rgba(0,0,0,0)"); gr.addColorStop(2*e/h,c); gr.addColorStop(1-2*e/h,c); gr.addColorStop(1,"rgba(0,0,0,"+(cut*.55).toFixed(3)+")");
+  ctx.fillStyle=gr; ctx.fillRect(0,y0-e,VW,h); ctx.fillStyle="rgba(0,0,0,"+(cut*.55).toFixed(3)+")"; ctx.fillRect(0,y1+e,VW,1730-y1-e);
+  ctx.globalCompositeOperation="source-over";
 }
 let dirty=false;
 function drawFx(f){ const u=clamp(f.t/f.dur,0,1); ctx.save(); ctx.setTransform(K,0,0,K,0,0); ctx.globalAlpha=1; ctx.globalCompositeOperation=f.add?"lighter":"source-over"; try{ f.draw(ctx,u,f.t); }catch(e){} ctx.restore(); }
@@ -456,6 +469,7 @@ function fire(id,ev){ if(!id||!cv) return; const e=BY[id]; if(!e) return; const 
   // pace: a stream of roses must not bury the game; small/medium effects wait their turn, the rest are skipped (the gift still counts)
   const gap={s:1400,m:1100,l:0,x:0}[e.tier]; if(gap&&now-lastSmall<gap) return; if(!big) lastSmall=now;
   if(big&&now-lastBig<900){ if(queue>2) return; queue++; setTimeout(()=>{ queue--; fire(id,ev); },900); return; } if(big) lastBig=now;
+  if(big){ boostT=now+(e.tier==="x"?2600:1500); boostA=e.tier==="x"?.85:.55; }
   curEv=ev||null; lastPick=id; playId(id); curEv=null; }
 let likeAcc=0; const hooked={gift:false,like:false};
 function onTap(e){ if(!CFG.on||!e) return;
