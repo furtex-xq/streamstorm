@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <script id="hires" src="../_tools/hires.js"></script>
-<script id="emoji" src="../_avatars/emoji.js"></script><script id="vol3d" src="../_tools/vol3d.js"></script><script id="fxpack" src="../_tools/fxpack.js"></script>
+<script id="emoji" src="../_avatars/emoji.js"></script><script id="vol3d" src="../_tools/vol3d.js"></script><script id="scene" src="../_tools/scene.js?v=1"></script><script id="fxpack" src="../_tools/fxpack.js"></script>
 <meta charset="utf-8">
 <script id="ss-clean">/* ss-clean-v1: демо не оставляет следов в эфире.
    Пока идёт демо (src=demo, превью лаунчера, демо-боты) победы, уровни, рекорды, топ дарителей и цели
@@ -754,8 +754,8 @@ function gameUpdate(dt){ duelTick(dt); if(phase!=="play") return;
   if(phaseT<=0){ const a=Math.round(sides[0].score), b=Math.round(sides[1].score); finishDuel(a===b?-1:(a>b?0:1)); }
 }
 function gameDraw(){
-  const bg=ctx.createLinearGradient(0,0,0,H); bg.addColorStop(0,"#07161a"); bg.addColorStop(1,"#030a0c"); ctx.fillStyle=bg; ctx.fillRect(-40,-40,W+80,H+80);
-  const x0=70,x1=PW-20,y0=470,y1=1030; ctx.fillStyle="rgba(255,255,255,.04)"; rr(x0-20,y0-20,x1-x0+40,y1-y0+40,20); ctx.fill(); if(window.TEX){ rr(x0-20,y0-20,x1-x0+40,y1-y0+40,20); TEX.path(ctx,"carbon",.9); ctx.strokeStyle="rgba(255,255,255,.12)"; ctx.lineWidth=2; rr(x0-20,y0-20,x1-x0+40,y1-y0+40,20); ctx.stroke(); }
+  const bg=ctx.createLinearGradient(0,0,0,H); bg.addColorStop(0,"#07161a"); bg.addColorStop(1,"#030a0c"); ctx.fillStyle=bg; if(window.SCN) SCN.skyline(ctx,W,H,time); else ctx.fillRect(-40,-40,W+80,H+80);
+  const x0=70,x1=PW-20,y0=470,y1=1030; ctx.fillStyle=window.SCN?"rgba(3,14,24,.58)":"rgba(255,255,255,.04)"; rr(x0-20,y0-20,x1-x0+40,y1-y0+40,20); ctx.fill(); if(window.TEX){ rr(x0-20,y0-20,x1-x0+40,y1-y0+40,20); TEX.path(ctx,"carbon",window.SCN?.35:.9); ctx.strokeStyle="rgba(120,240,255,.4)"; ctx.lineWidth=2; rr(x0-20,y0-20,x1-x0+40,y1-y0+40,20); ctx.stroke(); }
   const all=hist[0].concat(hist[1]); const mn=Math.min(...all), mx=Math.max(...all,mn+50);
   ctx.strokeStyle="rgba(255,255,255,.08)"; ctx.lineWidth=2; for(let i=0;i<=5;i++){ const y=y0+(y1-y0)*i/5; ctx.beginPath(); ctx.moveTo(x0,y); ctx.lineTo(x1,y); ctx.stroke(); txt(Math.round(mx-(mx-mn)*i/5)+"",x0+4,y-12,18,"rgba(255,255,255,.4)","left",700,false); }
   const n=Math.max(hist[0].length,2);

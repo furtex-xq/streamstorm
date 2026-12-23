@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <script id="hires" src="../_tools/hires.js"></script>
-<script id="emoji" src="../_avatars/emoji.js"></script><script id="vol3d" src="../_tools/vol3d.js"></script><script id="fxpack" src="../_tools/fxpack.js"></script>
+<script id="emoji" src="../_avatars/emoji.js"></script><script id="vol3d" src="../_tools/vol3d.js"></script><script id="scene" src="../_tools/scene.js?v=1"></script><script id="fxpack" src="../_tools/fxpack.js"></script>
 <meta charset="utf-8">
 <script id="ss-clean">/* ss-clean-v1: демо не оставляет следов в эфире.
    Пока идёт демо (src=demo, превью лаунчера, демо-боты) победы, уровни, рекорды, топ дарителей и цели
@@ -757,7 +757,7 @@ function gameUpdate(dt){ duelTick(dt); if(phase!=="play") return;
   if(phaseT<=0) finishDuel(sides[0].score===sides[1].score?-1:(sides[0].score>sides[1].score?0:1));
 }
 function gameDraw(){
-  const bg=ctx.createLinearGradient(0,0,0,H); bg.addColorStop(0,"#101a34"); bg.addColorStop(1,"#1d0f2a"); ctx.fillStyle=bg; ctx.fillRect(-40,-40,W+80,H+80);
+  const bg=ctx.createLinearGradient(0,0,0,H); bg.addColorStop(0,"#101a34"); bg.addColorStop(1,"#1d0f2a"); ctx.fillStyle=bg; if(window.SCN) SCN.arena(ctx,W,H,sides[0].color,sides[1].color,time); else ctx.fillRect(-40,-40,W+80,H+80);
   // зал: флажки-гирлянды
   { // настоящая гирлянда: провисающая верёвка, флажки висят на ней и чуть качаются
     const x0=20, x1=PW+10, ry=(x)=>{ const t=(x-x0)/(x1-x0)*2-1; return 452+34*(1-t*t); };
@@ -776,7 +776,7 @@ function gameDraw(){
   for(const [lx,c] of [[120,sides[0].color],[PW-80,sides[1].color]]){ ctx.save(); ctx.globalCompositeOperation="lighter"; const a=Math.sin(time*.8+lx)*.3+Math.PI/2; const lg=ctx.createLinearGradient(lx,520,lx+Math.cos(a)*700,520+Math.sin(a)*700); lg.addColorStop(0,c+"55"); lg.addColorStop(1,c+"00"); ctx.fillStyle=lg; ctx.beginPath(); ctx.moveTo(lx,520); ctx.lineTo(lx+Math.cos(a-.18)*700,520+Math.sin(a-.18)*700); ctx.lineTo(lx+Math.cos(a+.18)*700,520+Math.sin(a+.18)*700); ctx.fill(); ctx.restore(); }
   sides.forEach((sd,i)=>{ const x=i===0?CX-240:CX+240, y=600, w=260, h=400, k=sd.score/tot;
     // трибуна-шкала
-    ctx.fillStyle="rgba(255,255,255,.08)"; rr(x-w/2,y,w,h,24); ctx.fill(); ctx.strokeStyle="rgba(255,255,255,.5)"; ctx.lineWidth=5; rr(x-w/2,y,w,h,24); ctx.stroke();
+    if(window.SCN) SCN.glow(ctx,x,y+h/2,330,sd.color,.34); ctx.fillStyle=window.SCN?"rgba(10,6,34,.62)":"rgba(255,255,255,.08)"; rr(x-w/2,y,w,h,24); ctx.fill(); ctx.strokeStyle="rgba(255,255,255,.5)"; ctx.lineWidth=5; rr(x-w/2,y,w,h,24); ctx.stroke();
     const fh=(h-20)*Math.min(1,k*1.4+ (sd.score?0.05:0)); ctx.fillStyle=sd.color; ctx.globalAlpha=.85; rr(x-w/2+10,y+h-10-fh,w-20,fh,16); ctx.fill(); ctx.globalAlpha=1;
     if(window.TEX&&fh>4){ rr(x-w/2+10,y+h-10-fh,w-20,fh,16); TEX.path(ctx,"noise",.9); const lq=ctx.createLinearGradient(x-w/2,0,x+w/2,0); lq.addColorStop(0,"rgba(0,0,0,.30)"); lq.addColorStop(.3,"rgba(255,255,255,.12)"); lq.addColorStop(1,"rgba(0,0,0,.35)"); ctx.fillStyle=lq; rr(x-w/2+10,y+h-10-fh,w-20,fh,16); ctx.fill();
       ctx.fillStyle="rgba(255,255,255,.55)"; ctx.fillRect(x-w/2+14,y+h-10-fh,w-28,4); }

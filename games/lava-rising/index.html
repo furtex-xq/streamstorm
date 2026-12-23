@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <script id="hires" src="../_tools/hires.js"></script>
-<script id="emoji" src="../_avatars/emoji.js"></script><script id="vol3d" src="../_tools/vol3d.js"></script><script id="fxpack" src="../_tools/fxpack.js"></script>
+<script id="emoji" src="../_avatars/emoji.js"></script><script id="vol3d" src="../_tools/vol3d.js"></script><script id="scene" src="../_tools/scene.js?v=1"></script><script id="fxpack" src="../_tools/fxpack.js"></script>
 <meta charset="utf-8">
 <script id="ss-clean">/* ss-clean-v1: демо не оставляет следов в эфире.
    Пока идёт демо (src=demo, превью лаунчера, демо-боты) победы, уровни, рекорды, топ дарителей и цели
@@ -841,7 +841,8 @@ function draw(){
   ctx.save();
   if(lava.shake>0) ctx.translate((Math.random()-.5)*24*lava.shake,(Math.random()-.5)*24*lava.shake);
   // фон
-  {
+  if(window.SCN){ SCN.lavaBack(ctx,W,H); SCN.lavaLight(ctx,time,lava.freeze>0); }
+  else {
     ctx.drawImage(TEX.cached("lava_bg",W+60,H+60,(k)=>{ const bg=k.createLinearGradient(0,30,0,H+30); bg.addColorStop(0,"#120816"); bg.addColorStop(.55,"#2a0c10"); bg.addColorStop(1,"#4a1206"); k.fillStyle=bg; k.fillRect(0,0,W+60,H+60); }),-30,-30);   // запечено
     ctx.fillStyle="#1b0a0e"; ctx.beginPath(); ctx.moveTo(0,1100);
     for(let x=0;x<=W;x+=60) ctx.lineTo(x,1000-Math.abs(Math.sin(x*.004+1))*260-(x>380&&x<700?180-Math.abs(x-540)*1.1:0));
@@ -854,7 +855,7 @@ function draw(){
     for(let i=0;i<40;i++){ const x=(i*137+time*20*(1+i%3))%W, y=H-((i*331+time*60*(1+i%4))%(H-300)); ctx.fillStyle=`rgba(255,${120+i%5*20},40,${.25+.2*Math.sin(time*3+i)})`; ctx.fillRect(x,y,3,3); }
   }
   // шкала высоты
-  for(let m=0;m<=MAXM;m+=20){ const y=ym(m); ctx.strokeStyle="rgba(255,255,255,.07)"; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(10,y); ctx.lineTo(W-CONFIG.safe.right,y); ctx.stroke(); text(m+"м",W-CONFIG.safe.right+8,y,20,"rgba(255,255,255,.35)","left",700,false); }
+  for(let m=0;m<=MAXM;m+=20){ const y=ym(m); ctx.strokeStyle="rgba(255,255,255,.10)"; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(10,y); ctx.lineTo(W-CONFIG.safe.right,y); ctx.stroke(); text(m+"м",W-CONFIG.safe.right+8,y,22,"rgba(255,255,255,.7)","left",800); }
 
   const leader=teams.filter(t=>t.alive).sort((a,b)=>b.h-a.h)[0];
   // мёртвые сначала (лава перекроет), потом живые
@@ -887,6 +888,7 @@ function drawTeam(t,isLeader){
   // плита
   const danger=t.alive && phase==="play" && t.h-lava.L<6 && t.shield<=0;
   // плита-платформа: каменная плита с фаской и тенью на колонну, кромка цвета команды
+  if(window.SCN) SCN.lavaRock(ctx,x,y+22,pw,t.alive);
   ctx.fillStyle="rgba(0,0,0,.4)"; ctx.beginPath(); ctx.moveTo(x+12,y+30); ctx.lineTo(x+pw-12,y+30); ctx.lineTo(x+pw-12,y+48); ctx.lineTo(x+12,y+48); ctx.fill();
   if(window.TEX) TEX.slab(ctx,x,y,pw,32,t.alive?"#8d7f80":"#454545",{mat:"stone"});
   else { ctx.fillStyle=t.alive?"#8a7075":"#444"; ctx.beginPath(); roundRect(ctx,x,y,pw,30,10); ctx.fill(); }
@@ -914,12 +916,18 @@ function drawLava(){
   const g=ctx.createLinearGradient(0,y,0,H);
   if(frozen){ g.addColorStop(0,"#9fe8ff"); g.addColorStop(.08,"#3d7ea6"); g.addColorStop(1,"#14304a"); }
   else { g.addColorStop(0,"#ffe14d"); g.addColorStop(.05,"#ff7a1a"); g.addColorStop(.35,"#d4280f"); g.addColorStop(1,"#5a0a04"); }
-  ctx.shadowColor=frozen?"#7fdcff":"#ff6a00"; ctx.shadowBlur=24;
+  const wave=(d,ph,a)=>{ ctx.beginPath(); for(let x=-30;x<=W+30;x+=20){ const Y=y+d+(Math.sin(x*.02+time*2.2+ph)+Math.sin(x*.047-time*3.1+ph)*.6)*a; x===-30?ctx.moveTo(x,Y):ctx.lineTo(x,Y); } };
+  if(window.SCN){ // зарево над поверхностью и дальняя волна
+    ctx.save(); ctx.globalCompositeOperation="lighter"; for(let i=0;i<7;i++) SCN.glow(ctx,i*180,y+6,190,frozen?"#5fc8ff":"#ff5a14",.34+.08*Math.sin(time*2+i)); ctx.restore();
+    wave(-15,1.7,frozen?2:12); ctx.lineTo(W+30,H+30); ctx.lineTo(-30,H+30); ctx.closePath(); ctx.fillStyle=frozen?"#4d9cc4":"#a8200a"; ctx.fill(); }
+  else { ctx.shadowColor=frozen?"#7fdcff":"#ff6a00"; ctx.shadowBlur=24; }
   ctx.fillStyle=g; ctx.beginPath(); ctx.moveTo(-30,H+30);
   for(let x=-30;x<=W+30;x+=20){ const a=frozen?2:10; ctx.lineTo(x,y+Math.sin(x*.02+time*2.2)*a+Math.sin(x*.047-time*3.1)*a*.6); }
   ctx.lineTo(W+30,H+30); ctx.closePath(); ctx.fill(); ctx.shadowBlur=0;
   // корка: тёмные остывшие плиты плывут по лаве / трещины льда
   if(window.TEX){ ctx.save(); ctx.clip(); const vis=Math.max(0,(phase==="end"?1560:1110)-y); /* ниже кадр не виден: сцена обрезает на 1085 в игре и 1540 на экране победы */ if(frozen) TEX.over(ctx,"rock",0,y,W,vis,.35); else { const off=(time*18)%256; TEX.over(ctx,"crust",-off,y+14,W+256,vis,.85); } ctx.restore(); }
+  if(window.SCN){ ctx.lineJoin="round"; wave(2,0,frozen?2:10); ctx.strokeStyle=frozen?"rgba(235,252,255,.95)":"rgba(255,240,150,.95)"; ctx.lineWidth=6; ctx.stroke(); wave(11,.1,frozen?2:10); ctx.strokeStyle=frozen?"rgba(160,230,255,.5)":"rgba(255,140,30,.6)"; ctx.lineWidth=9; ctx.stroke();
+    if(!frozen){ ctx.save(); ctx.globalCompositeOperation="lighter"; for(let i=0;i<9;i++){ const q=(time*.5+i*.29)%1, bx=(i*127+Math.floor(time*.5+i*.29)*211)%W; SCN.glow(ctx,bx,y+34,16+q*30,"#ffd040",.8*(1-q)); } ctx.restore(); } }
   if(!frozen){ for(let i=0;i<14;i++){ const bx=(i*83+time*30)%W, ph=(time*.8+i*.37)%1; ctx.fillStyle=`rgba(255,220,80,${.7*(1-ph)})`; circle(ctx,bx,y+30+ph*-30+i%3*20,6+ph*10); ctx.fill(); } }
   else text("❄️ ЛАВА ЗАМОРОЖЕНА "+Math.ceil(lava.freeze)+"с",W/2-CONFIG.safe.right/2,Math.min(1045,y+60),40,"#dff8ff");
 }

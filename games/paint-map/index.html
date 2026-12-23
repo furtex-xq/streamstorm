@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <script id="hires" src="../_tools/hires.js"></script>
-<script id="emoji" src="../_avatars/emoji.js"></script><script id="vol3d" src="../_tools/vol3d.js"></script><script id="fxpack" src="../_tools/fxpack.js"></script>
+<script id="emoji" src="../_avatars/emoji.js"></script><script id="vol3d" src="../_tools/vol3d.js"></script><script id="scene" src="../_tools/scene.js?v=1"></script><script id="fxpack" src="../_tools/fxpack.js"></script>
 <meta charset="utf-8">
 <script id="ss-clean">/* ss-clean-v1: демо не оставляет следов в эфире.
    Пока идёт демо (src=demo, превью лаунчера, демо-боты) победы, уровни, рекорды, топ дарителей и цели
@@ -733,7 +733,10 @@ function gameDraw(){
   ctx.save(); rr(GX-14,GY-14,C*CW+28,R*CS+28,24); ctx.clip(); ctx.strokeStyle="rgba(255,255,255,.10)"; ctx.lineWidth=3;
   for(let yy=GY;yy<GY+R*CS;yy+=34){ ctx.beginPath(); for(let xx=GX-14;xx<=GX+C*CW+14;xx+=16) ctx.lineTo(xx,yy+Math.sin(xx*.05+time*2+yy)*4); ctx.stroke(); } ctx.restore();
   ctx.strokeStyle="rgba(245,197,66,.7)"; ctx.lineWidth=4; rr(GX-14,GY-14,C*CW+28,R*CS+28,24); ctx.stroke();
-  for(const c of cells){ const x=GX+c.x*CW, y=GY+c.y*CS, p=c.pop*6;
+  for(const c of cells){ const x=GX+c.x*CW, y=GY+c.y*CS, p=Math.round(c.pop*6)*(window.SCN?0:1);
+    if(window.SCN){ const X=x-p/2, Y=y-p/2, wc=CW+p, hc=CS+p, sd=((c.x*374761+c.y*668265+(c.x+1)*(c.y+3)*9176)>>>3)%997; // рельеф и посёлки запечены в спрайты
+      if(c.o<0) SCN.land(ctx,X,Y,wc,hc,sd); else { const cap=CORNERS[c.o]&&CORNERS[c.o][0]===c.x&&CORNERS[c.o][1]===c.y; SCN.town(ctx,X,Y,wc,hc,teams[c.o].color,c.s,sd,cap); }
+      if(c.o>=0){ ctx.fillStyle="rgba(8,12,30,.72)"; rr(x+CW-39,y+CS-34,34,25,11); ctx.fill(); txt(String(c.s),x+CW-22,y+CS-21,22,"#fff","center",900,false); } continue; }
     // тень плитки
     ctx.fillStyle="rgba(0,0,0,.3)"; rr(x+3-p/2,y+7-p/2,CW-6+p,CS-6+p,12); ctx.fill();
     const col=c.o<0?"#5b6b4a":teams[c.o].color, s0=CS-6, s1=CW-6;
@@ -746,6 +749,9 @@ function gameDraw(){
     if(c.o>=0){ ctx.fillStyle="rgba(0,0,0,.18)"; rr(x+3,y+CS*.55,CW-6,CS*.45-3,10); ctx.fill(); txt(String(c.s),x+CW/2,y+CS*.76,27,"#fff","center",800); } }
   // столицы с флагами
   teams.forEach((t,i)=>{ const [cx,cy]=CORNERS[i]; const c=cell(cx,cy); if(c.o!==i) return; drawFlag(ctx,t.code,GX+cx*CW+8,GY+cy*CS+6,CW-16,CS*.5,false); });
+  if(window.SCN){ // граница владений и тени облаков
+    for(const c of cells){ if(c.o<0) continue; const x=GX+c.x*CW, y=GY+c.y*CS; ctx.fillStyle="rgba(255,255,255,.85)"; for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){ const n=cell(c.x+dx,c.y+dy); if(!n||n.o===c.o) continue; if(dx) ctx.fillRect(x+(dx>0?CW-2:-1),y+6,3,CS-14); else ctx.fillRect(x+8,y+(dy>0?CS-4:-1),CW-16,3); } }
+    SCN.clouds(ctx,GX-10,GY-10,C*CW+20,R*CS+20,time); }
   // кто сейчас атакует — стрелка к цели
   teams.forEach(t=>{ if(!owned(t.i).length||t.army<=0) return; const c=pickTarget(t.i); if(!c) return; const k=Math.min(1,t.army/cost(c));
     ctx.strokeStyle=t.color; ctx.lineWidth=5; ctx.setLineDash([8,8]); ctx.lineDashOffset=-time*40; rr(GX+c.x*CW+4,GY+c.y*CS+4,CW-8,CS-8,12); ctx.stroke(); ctx.setLineDash([]);
