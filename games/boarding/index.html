@@ -612,9 +612,12 @@ function handleRaw(msg){
 function likePoints(u,n,per){ const b=(likeBanks.get(u.id)||0)+n, p=Math.floor(b/per); likeBanks.set(u.id,b%per); return p; }
 function mapped(giftId){ return giftId!=null?GIFT_MAP.get(String(giftId)):null; }
 
-function txt(s,x,y,size,c,align="center",w=900,stroke=true){ ctx.font=`${w} ${size}px ${FONT}`; ctx.textAlign=align; ctx.textBaseline="middle";
+/* зритель смотрит с телефона: подписи мельче 26px подтягиваются вверх, крупные не меняются */
+const bigT=z=>z<26&&z>=10?26-(26-z)*.35:z;
+function txt(s,x,y,size,c,align="center",w=900,stroke=true){ txt0(s,x,y,bigT(size),c,align,w,stroke); }
+function txt0(s,x,y,size,c,align,w,stroke){ ctx.font=`${w} ${size}px ${FONT}`; ctx.textAlign=align; ctx.textBaseline="middle";
   if(stroke){ctx.lineWidth=Math.max(4,size/6);ctx.strokeStyle="rgba(0,0,0,.85)";ctx.lineJoin="round";ctx.strokeText(s,x,y);} ctx.fillStyle=c; ctx.fillText(s,x,y); }
-function fit(s,x,y,size,maxW,c,align="center"){ ctx.font=`900 ${size}px ${FONT}`; while(size>12&&ctx.measureText(s).width>maxW){size--;ctx.font=`900 ${size}px ${FONT}`;} txt(s,x,y,size,c,align); }
+function fit(s,x,y,size,maxW,c,align="center"){ size=bigT(size); ctx.font=`900 ${size}px ${FONT}`; while(size>12&&ctx.measureText(s).width>maxW){size--;ctx.font=`900 ${size}px ${FONT}`;} txt0(s,x,y,size,c,align,900,true); }
 function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
 function avatarImg(url){ if(!url) return null; if(avatars.has(url)) return avatars.get(url); const im=new Image(); im.src=url; avatars.set(url,im); return im; }
 function avatar(name,url,x,y,r,ring){ ctx.save(); ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); const im=avatarImg(url);
@@ -1059,7 +1062,7 @@ function gameHud(){ const F=flight;
   txt(phase==="board"?fmt(phaseT):"",rx+250,BY+78,26,lastCall?"#fbbf24":"#a5f3fc","center");
   // нижняя строка табло: посадка или маршрут
   const ly=BY+122, lx=BX+22, lw=BW-44;
-  if(phase==="board"||phase==="close"){ const on=taken(), tot=seats.length; ctx.fillStyle="rgba(255,255,255,.1)"; rr(lx,ly-6,lw-210,12,6); ctx.fill(); const gg=ctx.createLinearGradient(lx,0,lx+lw-210,0); gg.addColorStop(0,"#22d3ee"); gg.addColorStop(.6,"#8b5cf6"); gg.addColorStop(1,"#fbbf24"); ctx.fillStyle=gg; rr(lx,ly-6,Math.max(12,(lw-210)*on/tot),12,6); ctx.fill();
+  if(phase==="board"||phase==="close"){ const on=taken(), tot=seats.length; ctx.fillStyle="rgba(255,255,255,.1)"; rr(lx,ly-6,lw-262,12,6); ctx.fill(); const gg=ctx.createLinearGradient(lx,0,lx+lw-262,0); gg.addColorStop(0,"#22d3ee"); gg.addColorStop(.6,"#8b5cf6"); gg.addColorStop(1,"#fbbf24"); ctx.fillStyle=gg; rr(lx,ly-6,Math.max(12,(lw-262)*on/tot),12,6); ctx.fill();
     txt(`💺 ${on}/${tot} · очередь ${queue.length}`,lx+lw,ly,20,"#a5f3fc","right"); }
   else { const pr=phase==="takeoff"?0:phase==="cruise"?1-phaseT/CONFIG.flightSeconds:1; txt("СТУДИЯ",lx,ly,16,"#94a3b8","left",900,false); txt(F.iata,lx+lw,ly,18,"#fde047","right",900,false);
     const a=lx+80, b=lx+lw-60; ctx.strokeStyle="rgba(255,255,255,.3)"; ctx.setLineDash([8,8]); ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(a,ly); ctx.lineTo(b,ly); ctx.stroke(); ctx.setLineDash([]);
@@ -1067,12 +1070,12 @@ function gameHud(){ const F=flight;
   // особые места
   if(phase!=="arrive"){ const LX=668, LY=300, LW=PW-668+2; card(LX,LY,LW,372,"rgba(244,114,182,.55)"); txt("💺 ОСОБЫЕ МЕСТА",LX+LW/2,LY+24,21,"#fbcfe8","center");
     const rows=[["cop",`${CONFIG.copilotCoins}+ 🪙`],["dome",`${CONFIG.domeCoins}+ 🪙`],["first",`${CONFIG.firstCoins}+ 🪙`],["bus","1+ 🪙"],["exit","топ ❤️"],["eco","💬 чат"]];
-    rows.forEach(([c,price],i)=>{ const y=LY+70+i*52, h=holdersOf(c); txt(SEATI[c],LX+24,y,24,"#fff","center",400,false); fit(SEATN[c],LX+44,y-10,17,150,SEATC[c],"left"); txt(price,LX+44,y+12,14,"#cbd5e1","left",800,false);
+    rows.forEach(([c,price],i)=>{ const y=LY+70+i*52, h=holdersOf(c); txt(SEATI[c],LX+24,y,24,"#fff","center",400,false); fit(SEATN[c],LX+44,y-11,17,h.length&&c!=="eco"&&c!=="bus"?150:c==="eco"||c==="bus"?170:LW-60,SEATC[c],"left"); txt(price,LX+44,y+13,14,"#cbd5e1","left",800,false);
       if(c==="eco"||c==="bus"){ txt(`${h.length}/${CAP[c]}`,LX+LW-16,y,18,"#fff","right"); }
       else if(h.length){ h.slice(0,2).forEach((p,j)=>drawAv(p.u,LX+LW-26-j*40,y,16,SEATC[c])); }
-      else if(phase==="board"){ ctx.globalAlpha=.6+.4*Math.sin(time*4+i); txt("свободно",LX+LW-14,y,14,"#fde68a","right",900,false); ctx.globalAlpha=1; } }); }
+      else if(phase==="board"){ ctx.globalAlpha=.6+.4*Math.sin(time*4+i); txt("свободно",LX+LW-14,y+13,14,"#fde68a","right",900,false); ctx.globalAlpha=1; } }); }
   // голосование: куда летим дальше
-  if(vote&&phase!=="arrive"){ const VX=668, VY=902, VW=PW-668+2; card(VX,VY,VW,150,"rgba(34,211,238,.5)"); txt("🗳 КУДА ДАЛЬШЕ? ПИШИ 1 · 2 · 3",VX+VW/2,VY+22,16,"#a5f3fc","center");
+  if(vote&&phase!=="arrive"){ const VX=668, VY=902, VW=PW-668+2; card(VX,VY,VW,150,"rgba(34,211,238,.5)"); fit("🗳 КУДА ДАЛЬШЕ? 1 · 2 · 3",VX+VW/2,VY+23,18,VW-28,"#a5f3fc");
     const tot=Math.max(1,vote.w.reduce((a,b)=>a+b,0)), best=Math.max(...vote.w);
     vote.opts.forEach((ci,i)=>{ const y=VY+56+i*32, C=CITIES[ci], w=(VW-28)*vote.w[i]/tot; ctx.fillStyle="rgba(255,255,255,.07)"; rr(VX+14,y-13,VW-28,26,9); ctx.fill();
       if(vote.w[i]){ ctx.fillStyle=vote.w[i]===best?"rgba(34,211,238,.45)":"rgba(139,92,246,.4)"; rr(VX+14,y-13,Math.max(18,w),26,9); ctx.fill(); }
@@ -1207,11 +1210,26 @@ window.STAGE={cards:"big", bigY:[420,420], cut:1150, cta:"НАПИШИ В ЧАТ
   const feed=[];
   function pushFeed(t,c,life){ const s=String(t), cv=mk(900,64), k=cv.getContext("2d"); const fs=fitFont(k,s,36,820,700); const tw=Math.min(880,k.measureText(s).width+56);
     k.fillStyle="rgba(46,18,100,.86)"; rr(k,450-tw/2,4,tw,56,28); k.fill(); k.strokeStyle="rgba(255,255,255,.14)"; k.lineWidth=2; k.stroke(); text(k,s,450,33,fs,c||"#fff","center",700);
-    feed.unshift({cv,life,tw,born:performance.now()}); if(feed.length>3) feed.pop(); }
+    feed.unshift({cv,life:FRM?life*3:life,tw,born:performance.now()}); if(feed.length>(FRM?2:3)) feed.pop(); }
   if(S.feed&&typeof window.addFeed==="function"){ const of=window.addFeed; window.addFeed=function(t,c){ try{ pushFeed(t,c,6); }catch(e){} return of.apply(this,arguments); }; }
   window.STAGE_FEED=(t,c)=>{ if(S.feed) try{ pushFeed(t,c,5); }catch(e){} };
   let hype=0;
   if(typeof window.onGift==="function"){ const og=window.onGift; window.onGift=function(u,unit,count){ try{ if(!window.__giftReplay) hype=Math.min(1.6,hype+.18+Math.min(1,(+unit||1)*(+count||1)/150)); }catch(e){} return og.apply(this,arguments); }; }
+
+  // ---- низ карточки «Сейчас в эфире»: кто сейчас играет (лайки, комментарии и подарки считаются одинаково, монеты не показываем), пока никого нет — подсказки
+  const live=new Map(), liveC=mk(646,268); let liveT=0, liveV=0, liveD=-1;
+  function seen(u,n){ if(!u||!u.name||window.__giftReplay) return; const id=String(u.id||u.name), o=live.get(id)||{n:0}; o.n+=n; o.name=String(u.name).slice(0,18); o.av=u.avatar||o.av; o.t=performance.now(); live.set(id,o); liveV++;
+    if(live.size>400){ const old=[...live].sort((a,b)=>a[1].t-b[1].t).slice(0,150); old.forEach(x=>live.delete(x[0])); } }
+  if(FRM){ const wr=(n,q)=>{ if(typeof window[n]!=="function") return; const o=window[n]; window[n]=function(u){ const r=o.apply(this,arguments); try{ seen(u,q); }catch(e){} return r; }; }; wr("onComment",1); wr("onLike",1); wr("onGift",1); }
+  function liveRow(k,y,fn){ k.fillStyle="rgba(124,77,255,.20)"; rr(k,22,y-31,602,62,20); k.fill(); k.strokeStyle="rgba(196,170,255,.22)"; k.lineWidth=2; k.stroke(); fn(); }
+  function liveBuild(now){ const k=liveC.getContext("2d"); k.setTransform(1,0,0,1,0,0); k.clearRect(0,0,646,268);
+    const top=[...live.values()].filter(o=>now-o.t<180000).sort((a,b)=>b.n-a.n).slice(0,3);
+    text(k,top.length?"🎮 СЕЙЧАС ИГРАЮТ":"💡 КАК ИГРАТЬ",323,26,28,"#c4b5fd","center",900);
+    if(top.length){ top.forEach((o,i)=>{ const y=86+i*70; liveRow(k,y,()=>{ tpAvatar(k,{n:o.name,av:o.av},58,y,24); const s=String(o.n), f=fitFont(k,s,32,110,900); text(k,s,604,y+1,f,"#7dffd0","right",900); const w=k.measureText(s).width; text(k,"⚡",604-w-10,y+1,28,"#ffd84d","right",900); const nf=fitFont(k,o.name,32,430-w,800); text(k,o.name,98,y+1,nf,"#fff","left",800); }); }); }
+    else { const it=((typeof S.ticker==="function"?S.ticker():S.ticker)||[]), n=it.length, st=Math.floor(now/5000); for(let i=0;i<Math.min(3,n);i++){ const y=86+i*70, p=richParts(it[(st+i)%n]); liveRow(k,y,()=>{ let z=32; k.font=`800 ${z}px ${F}`; while(z>16&&richW(k,p,z)>566){ z--; k.font=`800 ${z}px ${F}`; } richDraw(k,p,40,y+1,z,"#fff",800,"left"); }); } } }
+  function liveCard(now){ if(now-liveT>500){ liveT=now; const d=live.size?Math.floor(now/2000):Math.floor(now/5000); if(d!==liveD||liveV){ liveD=d; liveV=0; try{ liveBuild(now); }catch(e){} } }
+    if(!feed.length&&live.size){ const it=((typeof S.ticker==="function"?S.ticker():S.ticker)||[]); if(it.length){ const p=richParts(it[Math.floor(now/4000)%it.length]); let z=34; g.font=`700 ${z}px ${F}`; while(z>16&&richW(g,p,z)>590){ z--; g.font=`700 ${z}px ${F}`; } richDraw(g,p,342,1234+122,z,GOLD_HI,700); } } // новостей нет — вместо пустоты подсказка
+    g.globalAlpha=1; g.drawImage(liveC,19,1234+200); }
 
   // ---- арена (половинное разрешение)
   const AS=.5, arena=mk(W*AS,AH*AS), a=arena.getContext("2d");
@@ -1297,8 +1315,9 @@ window.STAGE={cards:"big", bigY:[420,420], cut:1150, cta:"НАПИШИ В ЧАТ
       const GR=window.SS_GWR, GX=FRM?655:GR&&GR.y<Y0+420&&GR.y+GR.h>Y0+230?GR.x-16:W-16, FX0=FRM?19:GR?Math.max(20,W-(GR.x+GR.w)):112, FY0=FRM?1234:GR?Math.min(GR.y,Y0+232):Y0+232, FCX=FX0+((GR?GR.x:W-FX0)-FX0-14)/2;
       if(true){ const cx0=FX0, cy0=FY0, cw=FRM?646:(GR?GR.x:W-FX0)-cx0-14, ch=(GR?GR.y+GR.h:Y0+640)-cy0; if(!FRM){ g.save(); g.fillStyle="rgba(16,9,40,.84)"; g.beginPath(); g.roundRect?g.roundRect(cx0,cy0,cw,ch,26):g.rect(cx0,cy0,cw,ch); g.fill();
         const bd=g.createLinearGradient(cx0,0,cx0+cw,0); bd.addColorStop(0,"#22d3ee"); bd.addColorStop(.5,"#8b5cf6"); bd.addColorStop(1,"#ec4899"); g.strokeStyle=bd; g.lineWidth=3; g.shadowColor="#8b5cf6"; g.shadowBlur=18; g.stroke(); g.restore(); }
-        text(g,"⚡ СЕЙЧАС В ЭФИРЕ",cx0+cw/2,cy0+40,30,"#fff","center",900); }
-      feed.forEach((f,i)=>{ const k=Math.min(1,(now-f.born)/250), z=Math.min(1,(GX-FX0-8)/f.tw), sc=(1-i*.08)*z; g.globalAlpha=Math.min(1,f.life)*k; const w=900*sc, h=60*sc, cx=Math.max(FX0+f.tw*sc/2,Math.min(FCX,GX-f.tw*sc/2)); g.drawImage(f.cv,cx-w/2+(1-k)*-60,FY0+100+i*52-h/2,w,h); });
+        text(g,"⚡ СЕЙЧАС В ЭФИРЕ",cx0+cw/2,cy0+(FRM?38:40),FRM?34:30,"#fff","center",900); }
+      if(FRM) liveCard(now);
+      feed.forEach((f,i)=>{ const k=Math.min(1,(now-f.born)/250), z=Math.min(1,(GX-FX0-(FRM?30:8))/f.tw), sc=(1-i*(FRM?.03:.08))*z; g.globalAlpha=Math.min(1,f.life)*k*(FRM&&i?1-i*.22:1); const w=900*sc, h=60*sc, cx=Math.max(FX0+f.tw*sc/2,Math.min(FCX,GX-f.tw*sc/2)); g.drawImage(f.cv,cx-w/2+(1-k)*-60,FY0+(FRM?98+i*60:100+i*52)-h/2,w,h); });
       g.globalAlpha=1;
     } }
     requestAnimationFrame(step);
