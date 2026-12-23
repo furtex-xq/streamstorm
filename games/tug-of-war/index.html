@@ -1324,7 +1324,7 @@ window.GIFT_FX_TARGET=id=>{ const t=members.get(id); if(t==null) return null; re
 <script id="license" data-game="tug-of-war">
 /* StreamStorm license client. Public file: holds only the Supabase URL and the PUBLIC anon key.
    Usage:
-     SSLicense.check(key, gameId) -> Promise<{ok, scope, expires_at, limits, reason, until, forever, message, offline}>
+     SSLicense.check(key, gameId, nick?) -> Promise<{ok, scope, expires_at, limits, reason, until, forever, message, offline}>
      SSLicense.saved()            -> last key the user entered ("" if none)
      SSLicense.blocked(res)       -> true if this answer means «stop the game» (ban or restricted game)
    gameId = game folder id (e.g. "lava-rising"); a key with scope "all" fits every game.
@@ -1353,13 +1353,15 @@ var SSLicense={
   cfg:function(){return {url:CFG.url,anon:CFG.anon}},
   saved:function(){return load().key||""},
   blocked:function(res){return !!res&&(res.reason==="banned"||res.reason==="restricted")},
-  check:function(key,game){
+  /* nick: only a game on a live stream passes it ("" = unknown); the server then counts nicks and places of the key */
+  check:function(key,game,nick){
     if(!key)return Promise.resolve({ok:false,reason:"no_key"});
     key=norm(key);if(!CFG.url||!CFG.anon)return Promise.resolve({ok:false,reason:"not_configured"});
     var c=load();c.key=key;save(c);
-    return fetch(CFG.url+"/rest/v1/rpc/check_license",{method:"POST",
-      headers:{"Content-Type":"application/json",apikey:CFG.anon,Authorization:"Bearer "+CFG.anon},
-      body:JSON.stringify({p_key:key,p_game:game||null})})
+    var ask=function(body){return fetch(CFG.url+"/rest/v1/rpc/check_license",{method:"POST",
+      headers:{"Content-Type":"application/json",apikey:CFG.anon,Authorization:"Bearer "+CFG.anon},body:JSON.stringify(body)})};
+    var base={p_key:key,p_game:game||null},live=nick!=null;
+    return (live?ask(Object.assign({p_nick:String(nick)},base)).then(function(r){return r.status===404?ask(base):r}):ask(base)) /* 404 = protection.sql is not installed yet */
     .then(function(r){if(!r.ok)throw new Error("http "+r.status);return r.json()})
     .then(function(res){if(res.reason==="rate_limited")return cached(key,game)||res;
       var c=load();c.res=c.res||{};c.ban=c.ban||{};
@@ -1372,7 +1374,8 @@ var SSLicense={
   message:function(res){if(res.ok)return "Ключ активен ещё "+SSLicense.daysLeft(res)+" дн."+(res.offline?" (офлайн)":"");
     if(res.reason==="banned")return "Доступ заблокирован "+(res.forever||!res.until?"навсегда":"до "+fmt(res.until))+(res.message?". Причина: "+res.message:"");
     if(res.reason==="restricted")return "Этот режим для вашего ключа ограничен"+(res.message?". Причина: "+res.message:"");
-    return {not_found:"Ключ не найден",revoked:"Ключ отключён",wrong_game:"Ключ для другого режима",expired:"Срок ключа закончился",
+    return {too_many_places:"Ключ сейчас работает в других местах. Закройте игру там и подождите 3 минуты",
+      too_many_nicks:"К ключу уже привязано максимум ников TikTok. Место освободится через 7 дней без эфиров",not_found:"Ключ не найден",revoked:"Ключ отключён",wrong_game:"Ключ для другого режима",expired:"Срок ключа закончился",
       no_key:"Введите ключ",not_configured:"Проверка ключей ещё не настроена",offline_no_cache:"Нет связи с сервером ключей",rate_limited:"Слишком много проверок, подождите минуту"}[res.reason]||"Ошибка проверки"}
 };
 window.SSLicense=SSLicense;
@@ -1433,6 +1436,7 @@ window.SSLicense=SSLicense;
     badge(false);
     if(r.reason==="no_key") lock("lock","Нужен ключ StreamStorm","Игра в эфире работает только с ключом доступа. Введите ключ в лаунчере StreamStorm и скопируйте ссылку для OBS заново.");
     else if(r.reason==="offline_no_cache") lock("lock","Нет связи с сервером ключей","Проверьте интернет. Пробую снова…");
+    else if(r.reason==="too_many_places"||r.reason==="too_many_nicks") lock("lock","Ключ уже используется",SSLicense.message(r)+".");
     else lock("lock","Ключ не подошёл",(window.SSLicense?SSLicense.message(r):"Ошибка проверки")+". Продлить или купить ключ можно на streamstorm.fun.");
   }
   function run(){
@@ -1441,7 +1445,7 @@ window.SSLicense=SSLicense;
     if(!window.SSLicense){ lock("lock","Нужен ключ StreamStorm","Проверка ключа не загрузилась. Откройте игру из лаунчера StreamStorm."); return; }
     if(!key){ apply({ok:false,reason:"no_key"}); return; }
     var done=false, to=setTimeout(function(){ if(!done&&!last) apply({ok:false,reason:"offline_no_cache"}); },12000);
-    SSLicense.check(key,GAME).then(function(r){ done=true; clearTimeout(to);
+    SSLicense.check(key,GAME,q.get("user")||"").then(function(r){ done=true; clearTimeout(to);
       if(r.reason==="rate_limited"){ if(!last) lock("lock","Проверяю ключ…","Сервер ключей занят, подождите минуту."); tm=setTimeout(run,30*1000); return; }
       if(r.reason==="offline_no_cache"&&last&&last.ok){ tm=setTimeout(run,15*1000); return; }
       last=r; apply(r); tm=setTimeout(run,(r.ok?60:15)*1000); })
