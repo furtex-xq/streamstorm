@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <script id="hires" src="../_tools/hires.js"></script>
-<script id="emoji" src="../_avatars/emoji.js"></script><script id="vol3d" src="../_tools/vol3d.js"></script><script id="fxpack" src="../_tools/fxpack.js"></script>
+<script id="emoji" src="../_avatars/emoji.js"></script><script id="vol3d" src="../_tools/vol3d.js"></script><script id="scene" src="../_tools/scene.js?v=1"></script><script id="fxpack" src="../_tools/fxpack.js"></script>
 <meta charset="utf-8">
 <script id="ss-clean">/* ss-clean-v1: демо не оставляет следов в эфире.
    Пока идёт демо (src=demo, превью лаунчера, демо-боты) победы, уровни, рекорды, топ дарителей и цели
@@ -761,12 +761,12 @@ function gameUpdate(dt){ duelTick(dt); for(let s=0;s<2;s++) vd[s]+=(sides[s].sco
   if(phaseT<=0) finishDuel(Math.round(sides[0].score)===Math.round(sides[1].score)?-1:(sides[0].score>sides[1].score?0:1));
 }
 function gameDraw(){
-  ctx.fillStyle="#04030c"; ctx.fillRect(-40,-40,W+80,H+80);
+  if(window.SCN) SCN.space(ctx,W,H); else { ctx.fillStyle="#04030c"; ctx.fillRect(-40,-40,W+80,H+80); }
   for(const [x,y,r] of stars){ ctx.fillStyle=`rgba(255,255,255,${.3+.4*Math.abs(Math.sin(time+x))})`; ctx.fillRect(x,(y+time*20*r)%H,r,r); }
   // Луна и Земля: свечение и атмосфера
   { const mg=ctx.createRadialGradient(CX,Y_MOON-95,60,CX,Y_MOON-95,200); mg.addColorStop(0,"rgba(230,230,255,.35)"); mg.addColorStop(1,"rgba(230,230,255,0)"); ctx.fillStyle=mg; ctx.fillRect(CX-200,Y_MOON-295,400,400);
     const ag=ctx.createRadialGradient(CX,Y_EARTH+420,440,CX,Y_EARTH+420,560); ag.addColorStop(0,"rgba(90,180,255,.45)"); ag.addColorStop(1,"rgba(90,180,255,0)"); ctx.fillStyle=ag; ctx.beginPath(); ctx.arc(CX,Y_EARTH+420,560,0,Math.PI*2); ctx.fill(); }
-  ctx.fillStyle="#d8d8e0"; ctx.beginPath(); ctx.arc(CX,Y_MOON-95,80,0,Math.PI*2); ctx.fill(); ctx.fillStyle="#b8b8c4"; for(const [dx,dy,r] of [[-30,-20,22],[35,25,16],[10,-50,12],[-45,40,14]]){ ctx.beginPath(); ctx.arc(CX+dx*.7,Y_MOON-95+dy*.7,r*.7,0,Math.PI*2); ctx.fill(); }
+  if(window.SCN) SCN.moon(ctx,CX,Y_MOON-95,82); else {ctx.fillStyle="#d8d8e0"; ctx.beginPath(); ctx.arc(CX,Y_MOON-95,80,0,Math.PI*2); ctx.fill(); ctx.fillStyle="#b8b8c4"; for(const [dx,dy,r] of [[-30,-20,22],[35,25,16],[10,-50,12],[-45,40,14]]){ ctx.beginPath(); ctx.arc(CX+dx*.7,Y_MOON-95+dy*.7,r*.7,0,Math.PI*2); ctx.fill(); } }
   const eg=ctx.createRadialGradient(CX,Y_EARTH+420,100,CX,Y_EARTH+420,480); eg.addColorStop(0,"#3aa0ff"); eg.addColorStop(.8,"#1d5fae"); eg.addColorStop(1,"#0a2a50"); ctx.fillStyle=eg; ctx.beginPath(); ctx.arc(CX,Y_EARTH+420,470,0,Math.PI*2); ctx.fill();
   ctx.fillStyle="#3fae5a"; ctx.beginPath(); ctx.ellipse(CX-120,Y_EARTH+20,140,40,.2,0,Math.PI*2); ctx.fill(); ctx.beginPath(); ctx.ellipse(CX+170,Y_EARTH+60,110,36,-.2,0,Math.PI*2); ctx.fill();
   if(window.TEX){ ctx.beginPath(); ctx.ellipse(CX-120,Y_EARTH+20,140,40,.2,0,Math.PI*2); ctx.ellipse(CX+170,Y_EARTH+60,110,36,-.2,0,Math.PI*2); TEX.path(ctx,"grass",.8);
@@ -775,6 +775,7 @@ function gameDraw(){
   STAGES.forEach(([d,n])=>{ const y=Y_EARTH-(Y_EARTH-Y_MOON)*d/CONFIG.distance; ctx.strokeStyle="rgba(255,255,255,.15)"; ctx.setLineDash([10,10]); ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(60,y); ctx.lineTo(PW,y); ctx.stroke(); ctx.setLineDash([]); txt(n,CX,y-16,22,"rgba(255,255,255,.55)","center",700,false); });
   // ракеты
   for(let s=0;s<2;s++){ const x=s===0?CX-220:CX+220, y=rocketY(s), c=sides[s].color;
+    if(window.SCN){ ctx.save(); ctx.globalCompositeOperation="lighter"; for(let i=0;i<7;i++) SCN.glow(ctx,x+Math.sin(time*30+i)*2,y+70+i*(mult[s]>1?20:13),34-i*3.4,i<2?"#fff2b0":i<4?"#ff9a2c":mult[s]>1?"#7c5cff":"#ff4a14",.95-i*.11); SCN.glow(ctx,x,y,150,c,.3); ctx.restore(); }
     const fl=18+Math.random()*12+(mult[s]>1?24:0); for(let i=0;i<5;i++){ ctx.fillStyle=`rgba(255,${200-i*30},60,${.8-i*.15})`; ctx.beginPath(); ctx.arc(x,y+70+i*fl*.4,16-i*2+(mult[s]>1?6:0),0,Math.PI*2); ctx.fill(); }
     // дымный след
     for(let i=0;i<8;i++){ const ph=(time*1.5+i/8)%1; ctx.fillStyle=`rgba(200,205,220,${.22*(1-ph)})`; ctx.beginPath(); ctx.arc(x+Math.sin(i*2.1+time)*10*ph,y+90+ph*220,18+ph*40,0,Math.PI*2); ctx.fill(); }
