@@ -1,0 +1,22 @@
+/* Саммит — 3D-сцена: зал переговоров с картой мира из огней, круглый стол, голограмма-глобус делится цветами стран. Только рисование. */
+A3.def(/*META*/{"logo":{"f":"logo.webp","x":-366.5,"y":-61.5,"w":734.5,"h":138},"bg":{"f":"bg.webp","x":-130,"y":100,"w":1340,"h":1050},"bg_p":{"f":"bg_p.webp","x":-130,"y":100,"w":1340,"h":1050}}/*END*/);
+A3.use("ttalk_b","ttalk_g","tcheer_g","tcheer_b","puff");
+A3.scene(()=>{
+  const g=ctx, S=Math.sin, PW=W-CONFIG.safe.right, col=s=>sides[s]?sides[s].color:COUNTRIES[s?CONFIG.b:CONFIG.a].c; let toy=null, sm=.5, hop=[0,0], last=[0,0], pt=0;
+  A3.common({}); A3.std(); A3.duel(); A3.bg(A3.halves("bg",col(0),col(1),()=>CX,300)); A3.rayY=470;
+  gameDraw=function(){ g.clearRect(-40,-40,W+80,H+80); toy=toy||[A3.toy("ttalk_b",sides[0].code,["#f0c09a","#26305a","#ffffff","#3a2416",sides[0].color,sides[0].color]),A3.toy("ttalk_g",sides[1].code,["#dba374","#26305a","#ffffff","#1c1210",sides[1].color,sides[1].color])];
+    const dt=Math.max(0,Math.min(.1,time-pt)), tot=vInf[0]+vInf[1], k=phase==="play"&&tot?vInf[0]/tot:.5; pt=time; sm+=(k-sm)*Math.min(1,dt*6); for(const s of [0,1]){ if(vInf[s]>last[s]) hop[s]=1; last[s]=vInf[s]; hop[s]=Math.max(0,hop[s]-dt*2.2); }
+    const gx=CX, gy=782+S(time*1.7)*6, R=112; 
+    for(const s of [0,1]){ const x=CX+(s?214:-214); A3.shadow(g,x,848,30,7,.6); A3.pole(g,sides[s].code,x,846,226,142,time+s,s?1:-1); }
+    { g.save(); g.globalCompositeOperation="lighter"; const b=g.createLinearGradient(0,gy-R,0,928); b.addColorStop(0,"rgba(120,225,255,0)"); b.addColorStop(1,"rgba(140,235,255,.55)"); g.fillStyle=b; g.beginPath(); g.moveTo(CX-52,930); g.lineTo(CX-R,gy); g.lineTo(CX+R,gy); g.lineTo(CX+52,930); g.fill(); g.restore(); A3.glow(g,CX,930,120,"#8feaff",.7,34); }
+    A3.globe(g,gx,gy,R*(1+.06*Math.max(hop[0],hop[1])),time,sides[0].color,sides[1].color,sm*2-1);
+    for(const s of [0,1]){ const d=s?-1:1, x=CX-d*398, lead=phase==="play"&&tot>0&&(s?1-sm:sm)>.52, talk=lead||hop[s]>0, f=talk?Math.floor(time*7+s*2)%4:0, y=1052-Math.abs(S(hop[s]*Math.PI*2))*22*hop[s]; A3.shadow(g,x,1050,92,20,.7); if(hop[s]>0) A3.glow(g,x,900,230,sides[s].color,hop[s]*.7); g.save(); g.translate(x,y); g.scale(d,1+.012*S(time*3+s)); A3.spr(g,toy[s],0,0,2.55,{f}); g.restore();
+      if(talk) for(let i=0;i<3;i++){ const q=(time*1.6+i/3)%1; g.save(); g.globalCompositeOperation="lighter"; g.strokeStyle=A3.rgba(sides[s].color,(1-q)*.8); g.lineWidth=7*(1-q)+2; g.lineCap="round"; g.beginPath(); const mx=x+d*(62+q*78), my=852; g.arc(mx-d*44,my,40+q*16,d>0?-.6:Math.PI-.6,d>0?.6:Math.PI+.6); g.stroke(); g.restore(); } }
+    /* темы */
+    const n=CONFIG.topics.length, tw=(PW-80)/n; CONFIG.topics.forEach((tp,i)=>{ const x=60+i*tw+4, y=TOP+296, w=tw-8, h=112, cur=i===topic&&phase==="play", o=won[i], c=o!=null&&o>=0?sides[o].color:cur?"#ffd23f":"#7f9fe8", up=cur?-4-3*S(time*4):0; if(cur) A3.glow(g,x+w/2,y+h/2,150,"#ffd23f",.45,90); A3.plate(g,x,y+up,w,h,{r:22,c,a:cur?.92:.74,lw:cur||(o!=null&&o>=0)?5:2,fill:o!=null&&o>=0?A3.mix(c,"#0a0626",.55):undefined}); txt(tp.e,x+w/2,y+38+up,cur?52:44,"#fff","center",400,false); A3.lab(g,tp.n,x+w/2,y+86+up,26,cur?"#ffe58a":"#fff","center",w-14); if(o!=null&&o>=0) A3.wave(g,sides[o].code,x+w-56,y+8+up,46,29,time); });
+    /* влияние по текущей теме */
+    if(phase==="play"){ const y=TOP+426, x=64, w=PW-88, m=x+w*sm, tp=CONFIG.topics[topic]; A3.plate(g,x-8,y-7,w+16,56,{r:28,c:"#dfe9ff",a:.86}); [[x,m-x,0],[m,x+w-m,1]].forEach(([a,b,s])=>{ if(b<6) return; const c=sides[s].color, gr=g.createLinearGradient(0,y,0,y+42); gr.addColorStop(0,A3.mix(c,"#ffffff",.55)); gr.addColorStop(.42,c); gr.addColorStop(1,A3.mix(c,"#080420",.5)); g.fillStyle=gr; A3.rr(g,a,y,b,42,Math.min(21,b/2)); g.fill(); }); A3.glow(g,m,y+21,60,"#ffffff",.8); g.fillStyle="#fff"; g.fillRect(m-2.5,y-4,5,50);
+      const s=`${tp.e} ${tp.n} · ${Math.ceil(topicT)} с`; A3.pill(g,s,CX,y+21,28,"#ffd23f"); txt(String(Math.round(vInf[0])),x+22,y+22,30,"#fff","left"); txt(String(Math.round(vInf[1])),x+w-22,y+22,30,"#fff","right"); } };
+  gameHud=function(){ drawHeader("","",phase==="play"?`Тема ${topic+1} из ${CONFIG.topics.length} · до ${Math.ceil(CONFIG.topics.length/2)} побед`:" "); drawVersus(TOP+134,String(sides[0].score),String(sides[1].score)); drawFeed(1240); if(phase==="play") drawBanner(TOP+546); if(phase==="end") drawDuelEnd("САММИТ ВЫИГРАЛА",`темы ${sides[0].score} : ${sides[1].score}`); };
+});
+A3.start();
