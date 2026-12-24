@@ -28,22 +28,25 @@ function catalog(){
 function launcher(){
   var main=$("#main"), grid=main&&main.parentNode, head=$("header.top"); if(!main||!head||!$("#lib")) return;
   document.body.classList.add("ss-l");
-  var T=[["Игра",function(){return $("nav[aria-label='Мои игры']")}],["Превью",function(){return $(".preview-col")}],["Эфир",function(){var h=$("#s1");return h&&h.closest(".step")}],["Подарки",function(){var h=$("#s2");return h&&h.closest(".step")}],["Ссылка",function(){var h=$("#s3");return h&&h.closest(".step")}]];
+  /* первая кнопка возвращает к предпросмотру режимов, остальные прокручивают «Запуск в эфир» к своему шагу */
+  var T=[["👀 Режимы",null],["Проверка",function(){return $(".preview-col")}],["Эфир",function(){var h=$("#s1");return h&&h.closest(".step")}],["Подарки",function(){var h=$("#s2");return h&&h.closest(".step")}],["Ссылка",function(){var h=$("#s3");return h&&h.closest(".step")}]];
   var bar=document.createElement("div"); bar.className="ph-tabs"; bar.setAttribute("role","navigation"); bar.setAttribute("aria-label","Разделы лаунчера");
   T.forEach(function(t,i){ var b=document.createElement("button"); b.type="button"; b.textContent=t[0];
-    b.onclick=function(){ var el=t[1](); if(!el) return; var y=i?el.getBoundingClientRect().top+scrollY-bar.offsetHeight-18:0;
+    b.onclick=function(){ if(!t[1]){ if(window.toPreview) window.toPreview(); return; }
+      var el=t[1](); if(!el) return; var y=i>1?el.getBoundingClientRect().top+scrollY-bar.offsetHeight-18:0;
       scrollTo({top:y,behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"}); };
     bar.appendChild(b); });
   head.parentNode.insertBefore(bar,grid);
   var tick=0;
   function mark(){ tick=0; if(!bar.offsetHeight) return;
-    var line=bar.offsetHeight+40, on=0;
-    T.forEach(function(t,i){ var el=t[1](); if(el&&el.getBoundingClientRect().top<=line) on=i; });
+    var line=bar.offsetHeight+40, on=1;
+    T.forEach(function(t,i){ var el=t[1]&&t[1](); if(el&&el.getBoundingClientRect().top<=line) on=i; });
     $$("button",bar).forEach(function(b,i){ b.setAttribute("aria-current",String(i===on)); });
     bar.classList.toggle("stuck",scrollY>head.offsetHeight);
   }
   addEventListener("scroll",function(){ if(!tick) tick=requestAnimationFrame(mark); },{passive:true});
   addEventListener("resize",mark); mark();
+  if("ResizeObserver" in window) new ResizeObserver(mark).observe(bar); /* панель появляется вместе с разделом «Запуск» */
 }
 function boot(){ catalog(); launcher(); }
 if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",boot); else boot();
