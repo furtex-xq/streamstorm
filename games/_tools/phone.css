@@ -66,9 +66,7 @@
   #v-catalog .card.feature .btn{grid-column:1/-1;justify-content:center;text-align:center;min-height:48px;padding-block:13px}
   .cat-f{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-16px;padding-inline:16px}
   .cat-f::-webkit-scrollbar{display:none}
-  /* a game page: the game is as wide as the screen */
-  .game .stage{width:100%;aspect-ratio:9/16;height:auto!important;min-height:0!important;max-height:none!important}
-  .card .btn,.controls .btn{justify-content:center;text-align:center}
+  .card .btn{justify-content:center;text-align:center}
 }
 
 /* ---------- launcher ---------- */

@@ -204,10 +204,6 @@ dd{overflow-wrap:anywhere}
 .how div{border-top:2px solid var(--line);padding-top:14px;display:grid;gap:6px}
 .how div::before{counter-increment:s;content:"Шаг " counter(s);font:500 12px var(--mono);color:var(--ember);letter-spacing:.1em;text-transform:uppercase}
 /* game page */
-.game{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:32px;align-items:start}
-.stage{background:#07040a;border-radius:24px;overflow:hidden;border:1px solid var(--line);aspect-ratio:16/10;max-width:100%;position:relative;min-height:520px}
-.stage iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
-.controls{display:grid;gap:10px}
 .gift{display:grid;grid-template-columns:40px 1fr auto;gap:12px;align-items:center;text-align:left;background:var(--ash);border:1px solid var(--line);color:var(--bone);border-radius:14px;padding:10px 14px;cursor:pointer;font:500 14px var(--body)}
 .gift:hover{border-color:var(--magma)}
 .gift b{display:block;font-weight:700}
@@ -250,7 +246,7 @@ td:first-child{white-space:nowrap}
 footer{border-top:1px solid var(--line);padding-block:28px;color:var(--smoke);font-size:13px}
 .toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--bone);color:var(--basalt);font-weight:700;padding:10px 16px;border-radius:12px;z-index:20}
 @media (max-width:900px){
-  .hero,.game{grid-template-columns:minmax(0,1fr)}
+  .hero{grid-template-columns:minmax(0,1fr)}
   .grid,.plans,.how{grid-template-columns:1fr 1fr}
   .card.feature{grid-column:span 2}
   .specs{grid-template-columns:1fr 1fr}
@@ -325,8 +321,6 @@ nav a[aria-current="page"]{background:none;color:var(--basalt)}
 .how div.mg-pending::after{transform:scaleX(0)}
 
 /* game pages */
-.stage{transition:box-shadow var(--dur-slow) var(--ease-out),border-color var(--dur)}
-.stage:hover{border-color:#8a7330;box-shadow:0 30px 80px -30px #F5C54266}
 .view > div:first-child h1{animation:mg-enter var(--dur-reveal) var(--ease-out) both}
 .specs div{transition:background var(--dur)}
 .specs div:hover{background:var(--ash-2)}
@@ -379,8 +373,6 @@ dialog.pay[open]{animation:mg-enter var(--dur) var(--ease-out)}
   nav::-webkit-scrollbar{display:none}
   nav a{font-size:13px;padding:8px 10px;white-space:nowrap;flex:none}
 }
-.panel-toggle{position:absolute;right:10px;top:10px;z-index:3;font:700 13px var(--body);color:var(--white);background:#0A1428d9;border:1px solid var(--edge);border-radius:999px;padding:8px 12px;cursor:pointer;backdrop-filter:blur(6px)}
-.stage{position:relative}
 .pay-sum{margin:0}
 .nets{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin-top:6px}
 .net{display:flex;flex-direction:column;align-items:flex-start;gap:1px;text-align:left;background:var(--navy-2);color:var(--white);border:1px solid var(--edge);border-radius:12px;padding:9px 11px;font:600 14px var(--body);cursor:pointer;transition:border-color var(--dur-fast),transform var(--dur-fast) var(--ease-out)}
@@ -501,10 +493,6 @@ details[open]{border-color:var(--stroke-2)}
 .hero-band::before{opacity:.55}
 .phone{border-radius:46px;box-shadow:0 0 0 1px rgba(255,255,255,.08),0 40px 90px -30px rgba(0,0,0,.9),0 0 80px -20px rgba(245,197,66,.25)}
 
-/* game stage */
-.stage{border-radius:28px;border:1px solid var(--stroke);box-shadow:var(--sh-2)}
-.panel-toggle{border-radius:999px;background:rgba(8,16,32,.6);border:1px solid var(--stroke-2);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
-
 /* dialog */
 dialog.pay{background:rgba(14,26,50,.82);-webkit-backdrop-filter:saturate(160%) blur(28px);backdrop-filter:saturate(160%) blur(28px);
   border:1px solid var(--stroke-2);border-radius:28px;box-shadow:0 40px 120px -30px rgba(0,0,0,.9)}
@@ -526,9 +514,6 @@ footer{border-top:1px solid var(--stroke);color:var(--text-3)}
 .how div::after{display:none}
 .how div::before{font:600 12px var(--body);letter-spacing:0;text-transform:none;color:var(--gold-hi)}
 .card.feature{border-color:rgba(245,197,66,.35);background:linear-gradient(120deg,rgba(245,197,66,.1),rgba(255,255,255,.03) 60%)}
-/* demo stage: frame the 9:16 game, no black side bars */
-.stage{background:radial-gradient(50% 70% at 50% 45%,rgba(245,197,66,.16),transparent 70%),radial-gradient(40% 60% at 20% 80%,rgba(16,185,129,.12),transparent 70%),radial-gradient(40% 60% at 80% 20%,rgba(56,104,190,.22),transparent 70%),#081226}
-.stage iframe{inset:0 auto auto 50%;width:auto;height:100%;aspect-ratio:9/16;max-width:100%;transform:translateX(-50%);border-left:1px solid var(--stroke);border-right:1px solid var(--stroke);box-shadow:0 0 60px -10px rgba(0,0,0,.8)}
 
 /* ==========================================================================
    ANSARO LAYER (v2, 2026-11-23): Davyd's own site style (furtex-xq.github.io).
@@ -605,7 +590,6 @@ nav a.nav-cta{background:#f5f3ff;color:#0a0718!important;font-weight:800;margin-
 .card.feature{border-color:rgba(139,92,246,.4);background:linear-gradient(120deg,rgba(124,58,237,.22),rgba(219,39,119,.1) 45%,rgba(12,9,28,.9) 75%)}
 .plan.pick{border-color:rgba(167,139,250,.55);background:linear-gradient(160deg,rgba(124,58,237,.25),rgba(12,9,28,.92) 60%);box-shadow:0 24px 60px -24px rgba(139,92,246,.8)}
 .specs div{background:rgba(12,9,28,.85)}
-.stage{background:radial-gradient(50% 70% at 50% 45%,rgba(139,92,246,.22),transparent 70%),radial-gradient(40% 60% at 15% 85%,rgba(8,145,178,.2),transparent 70%),radial-gradient(40% 60% at 85% 15%,rgba(219,39,119,.2),transparent 70%),#0c0920}
 dialog.pay{background:rgba(18,13,40,.88)}
 .pay select,.pay input,select,.field{background:rgba(10,7,24,.7)}
 
@@ -636,7 +620,6 @@ footer{border-top:1px solid var(--stroke);color:var(--mist)}
 .net[aria-pressed="true"]{background:rgba(139,92,246,.14);border-color:rgba(167,139,250,.7);box-shadow:0 0 0 1px rgba(167,139,250,.7) inset}
 .mg-card:hover{border-color:rgba(139,92,246,.45);box-shadow:0 24px 50px -24px rgba(139,92,246,.75)}
 .phone-wrap::before{background:radial-gradient(closest-side,rgba(139,92,246,.45),rgba(236,72,153,.15) 55%,transparent)}
-.stage:hover{border-color:rgba(139,92,246,.45);box-shadow:0 30px 80px -30px rgba(139,92,246,.6)}
 tbody tr:hover{background:rgba(139,92,246,.06)}
 .logo i{animation:none}
 .hero-band .mg-embers{-webkit-mask-image:linear-gradient(180deg,#000 55%,transparent);mask-image:linear-gradient(180deg,#000 55%,transparent)}
@@ -681,7 +664,6 @@ header.bar.scrolled>.wrap{background:rgba(24,10,60,.92)}
 .mg-pulse{background:#00f5a0!important;box-shadow:0 0 12px #00f5a0}
 .lead,.muted{color:#e2d9ff}
 .marquee-row,.marquee{background:linear-gradient(90deg,rgba(0,229,255,.08),rgba(124,77,255,.14),rgba(255,43,214,.1))}
-.stage{background:radial-gradient(50% 70% at 50% 45%,rgba(124,77,255,.4),transparent 70%),radial-gradient(40% 60% at 15% 85%,rgba(0,229,255,.3),transparent 70%),radial-gradient(40% 60% at 85% 15%,rgba(255,43,214,.32),transparent 70%),#120634}
 .phone{box-shadow:0 0 0 1px rgba(255,255,255,.14),0 40px 90px -30px rgba(0,0,0,.9),0 0 110px -10px rgba(255,43,214,.55)}
 .phone-wrap::before{background:radial-gradient(closest-side,rgba(124,77,255,.7),rgba(255,43,214,.3) 55%,transparent)}
 .mg-embers{opacity:.4;filter:hue-rotate(220deg) saturate(1.6)}
@@ -708,7 +690,6 @@ header.bar>.wrap,header.top,.log,.panel-toggle,.toast,.urlbox,.marquee,.marquee-
 header.bar>.wrap{background:rgba(26,12,64,.9)!important}
 header.bar.scrolled>.wrap{background:rgba(22,9,56,.95)!important}
 header.top{background:rgba(24,11,60,.9)!important}
-.panel-toggle{background:rgba(16,8,42,.88)!important}
 /* embers: colors are baked into the canvas now (CSS filter on a live canvas = re-filter every frame) */
 .mg-embers{filter:none!important}
 /* soft storm glow instead of a strobe */
@@ -748,7 +729,8 @@ img.ss-ic{width:1.2em;height:1.2em;vertical-align:-.25em;display:inline-block;ob
 }
 </style>
 <script src="games/_avatars/emoji.js"></script>
-<link rel="stylesheet" href="games/_tools/phone.css?v=1">
+<link rel="stylesheet" href="games/_tools/phone.css?v=2">
+<link rel="stylesheet" href="games/_preview/preview.css?v=1">
 </head>
 <body>
 
@@ -857,18 +839,12 @@ img.ss-ic{width:1.2em;height:1.2em;vertical-align:-.25em;display:inline-block;ob
 <section class="view" id="v-lava" hidden>
   <div style="display:grid;gap:12px">
     <p class="eyebrow">Игра №1</p>
-    <h1>Лава поднимается</h1>
-    <p class="muted" style="max-width:62ch;font-size:18px">Фраза для эфира: «Твоя страна последней останется над лавой?» Ниже работает настоящая игра в демо-режиме. Жми подарки сам, как будто ты зритель.</p>
+    <h1><img class="ss-ava-h" src="games/_avatars/lava-rising.webp" alt="" decoding="async">Лава поднимается</h1>
+    <p class="muted" style="max-width:62ch;font-size:18px">Фраза для эфира: «Твоя страна последней останется над лавой?»</p>
   </div>
 
-  <div class="game">
-    <div class="stage" id="stage"><iframe id="gameFrame" loading="lazy" src="games/lava-rising/index.html" title="Игра «Лава поднимается», демо-режим"></iframe></div>
-    <div class="controls">
-      <h3>Это настоящая игра</h3>
-      <p class="muted" style="font-size:15px">В окне игры есть пульт ведущего: жми ❤️ и подарки за любую страну или включи демо-ботов. На телефоне пульт прячется клавишей H или кнопкой «на весь экран». Клавиши: 1–8 лайки, G малый подарок, S средний, M мега, R новый раунд, H спрятать пульт.</p>
-      <a class="btn mg-btn ghost" href="games/lava-rising/index.html" target="_blank" rel="noopener">⛶ Открыть игру на весь экран</a>
-    </div>
-  </div>
+  <article data-spv="lava-rising"><a class="btn mg-btn ghost" href="games/lava-rising/index.html">🎮 Открыть игру</a></article>
+  <details class="spv-more"><summary><span>🎛 Пульт ведущего и клавиши</span></summary><p>На отдельной странице игры есть пульт ведущего: жми ❤️ и подарки за любую страну или включи демо-ботов. На телефоне пульт прячется клавишей H или кнопкой «на весь экран». Клавиши: 1–8 лайки, G малый подарок, S средний, M мега, R новый раунд, H спрятать пульт.</p><p><a class="btn mg-btn ghost" href="games/lava-rising/index.html" target="_blank" rel="noopener">⛶ Открыть игру на весь экран</a></p></details>
 
   <dl class="specs" data-reveal>
     <div><dt>Игроков</dt><dd>Без лимита</dd></div>
@@ -897,7 +873,7 @@ img.ss-ic{width:1.2em;height:1.2em;vertical-align:-.25em;display:inline-block;ob
     <div class="row" style="justify-content:space-between"><h2>Запустить в эфире</h2><span class="price-tag"><b>$1.99</b> / месяц</span></div>
     <p class="muted">Нужна только бесплатная программа TikFinity. От нас ничего ставить не надо: игра открывается в браузере, а лаунчер выдаёт готовую ссылку для OBS или LIVE Studio.</p>
     <div class="row">
-      <a class="btn mg-btn hot" href="launcher/?game=lava-rising">⚡ Подключить через лаунчер</a>
+      <a class="btn mg-btn hot" href="launcher/?game=lava-rising&amp;go=1">⚡ Подключить через лаунчер</a>
       <a class="btn mg-btn ghost buy" data-buy="lava-rising" href="#pricing" hidden>💳 Оформить за $1.99/мес</a>
       <a class="btn mg-btn ghost" href="games/lava-rising/index.html" target="_blank" rel="noopener">▶ Играть демо</a>
     </div>
@@ -908,17 +884,12 @@ img.ss-ic{width:1.2em;height:1.2em;vertical-align:-.25em;display:inline-block;ob
 <section class="view" id="v-throne" hidden>
   <div style="display:grid;gap:12px">
     <p class="eyebrow">Игра №2</p>
-    <h1>Трон королевства</h1>
-    <p class="muted" style="max-width:62ch;font-size:18px">Фраза для эфира: «Сядь на трон и удержи его». Ниже работает настоящая игра в демо-режиме.</p>
+    <h1><img class="ss-ava-h" src="games/_avatars/throne.webp" alt="" decoding="async">Трон королевства</h1>
+    <p class="muted" style="max-width:62ch;font-size:18px">Фраза для эфира: «Сядь на трон и удержи его».</p>
   </div>
-  <div class="game">
-    <div class="stage"><iframe src="games/throne/index.html" title="Игра «Трон королевства», демо-режим" loading="lazy"></iframe></div>
-    <div class="controls">
-      <h3>Это настоящая игра</h3>
-      <p class="muted" style="font-size:15px">В окне игры есть пульт ведущего. Клавиши: G, S, M подарки, K король укрепляет трон, L лайки, R новый раунд, H спрятать пульт.</p>
-      <a class="btn mg-btn ghost" href="games/throne/index.html" target="_blank" rel="noopener">⛶ Открыть игру на весь экран</a>
-    </div>
-  </div>
+
+  <article data-spv="throne"><a class="btn mg-btn ghost" href="games/throne/index.html">🎮 Открыть игру</a></article>
+  <details class="spv-more"><summary><span>🎛 Пульт ведущего и клавиши</span></summary><p>На отдельной странице игры есть пульт ведущего. Клавиши: G, S, M подарки, K король укрепляет трон, L лайки, R новый раунд, H спрятать пульт.</p><p><a class="btn mg-btn ghost" href="games/throne/index.html" target="_blank" rel="noopener">⛶ Открыть игру на весь экран</a></p></details>
   <dl class="specs" data-reveal><div><dt>Режим</dt><dd>Каждый за себя</dd></div><div><dt>Раунд</dt><dd>3 мин</dd></div><div><dt>Победа</dt><dd>Дольше всех на троне</dd></div><div><dt>Формат</dt><dd>1080×1920</dd></div></dl>
   <div style="display:grid;gap:16px">
     <h2>Что делают зрители</h2>
@@ -929,7 +900,7 @@ img.ss-ic{width:1.2em;height:1.2em;vertical-align:-.25em;display:inline-block;ob
     <div class="row" style="justify-content:space-between"><h2>Запустить в эфире</h2><span class="price-tag"><b>$1.99</b> / месяц</span></div>
     <p class="muted">Нужна только бесплатная программа TikFinity. От нас ничего ставить не надо: игра открывается в браузере, а лаунчер выдаёт готовую ссылку для OBS или LIVE Studio.</p>
     <div class="row">
-      <a class="btn mg-btn hot" href="launcher/?game=throne">⚡ Подключить через лаунчер</a>
+      <a class="btn mg-btn hot" href="launcher/?game=throne&amp;go=1">⚡ Подключить через лаунчер</a>
       <a class="btn mg-btn ghost buy" data-buy="throne" href="#pricing" hidden>💳 Оформить за $1.99/мес</a>
       <a class="btn mg-btn ghost" href="games/throne/index.html" target="_blank" rel="noopener">▶ Играть демо</a>
     </div>
@@ -940,17 +911,12 @@ img.ss-ic{width:1.2em;height:1.2em;vertical-align:-.25em;display:inline-block;ob
 <section class="view" id="v-tug" hidden>
   <div style="display:grid;gap:12px">
     <p class="eyebrow">Игра №3</p>
-    <h1>Перетягивание над пропастью</h1>
-    <p class="muted" style="max-width:62ch;font-size:18px">Фраза для эфира: «Красные или синие? Проигравший летит вниз». Ниже работает настоящая игра в демо-режиме.</p>
+    <h1><img class="ss-ava-h" src="games/_avatars/tug-of-war.webp" alt="" decoding="async">Перетягивание над пропастью</h1>
+    <p class="muted" style="max-width:62ch;font-size:18px">Фраза для эфира: «Красные или синие? Проигравший летит вниз».</p>
   </div>
-  <div class="game">
-    <div class="stage"><iframe src="games/tug-of-war/index.html" title="Игра «Перетягивание над пропастью», демо-режим" loading="lazy"></iframe></div>
-    <div class="controls">
-      <h3>Это настоящая игра</h3>
-      <p class="muted" style="font-size:15px">В окне игры есть пульт ведущего. Клавиши: Q, W, E подарки левым, I, O, P правым, B боты, R рестарт, H спрятать пульт.</p>
-      <a class="btn mg-btn ghost" href="games/tug-of-war/index.html" target="_blank" rel="noopener">⛶ Открыть игру на весь экран</a>
-    </div>
-  </div>
+
+  <article data-spv="tug-of-war"><a class="btn mg-btn ghost" href="games/tug-of-war/index.html">🎮 Открыть игру</a></article>
+  <details class="spv-more"><summary><span>🎛 Пульт ведущего и клавиши</span></summary><p>На отдельной странице игры есть пульт ведущего. Клавиши: Q, W, E подарки левым, I, O, P правым, B боты, R рестарт, H спрятать пульт.</p><p><a class="btn mg-btn ghost" href="games/tug-of-war/index.html" target="_blank" rel="noopener">⛶ Открыть игру на весь экран</a></p></details>
   <dl class="specs" data-reveal><div><dt>Команды</dt><dd>2</dd></div><div><dt>Матч</dt><dd>До 2 побед</dd></div><div><dt>До края</dt><dd>300 шагов</dd></div><div><dt>Формат</dt><dd>1080×1920</dd></div></dl>
   <div style="display:grid;gap:16px">
     <h2>Что делают зрители</h2>
@@ -961,7 +927,7 @@ img.ss-ic{width:1.2em;height:1.2em;vertical-align:-.25em;display:inline-block;ob
     <div class="row" style="justify-content:space-between"><h2>Запустить в эфире</h2><span class="price-tag"><b>$1.99</b> / месяц</span></div>
     <p class="muted">Нужна только бесплатная программа TikFinity. От нас ничего ставить не надо: игра открывается в браузере, а лаунчер выдаёт готовую ссылку для OBS или LIVE Studio.</p>
     <div class="row">
-      <a class="btn mg-btn hot" href="launcher/?game=tug-of-war">⚡ Подключить через лаунчер</a>
+      <a class="btn mg-btn hot" href="launcher/?game=tug-of-war&amp;go=1">⚡ Подключить через лаунчер</a>
       <a class="btn mg-btn ghost buy" data-buy="tug-of-war" href="#pricing" hidden>💳 Оформить за $1.99/мес</a>
       <a class="btn mg-btn ghost" href="games/tug-of-war/index.html" target="_blank" rel="noopener">▶ Играть демо</a>
     </div>
@@ -972,17 +938,12 @@ img.ss-ic{width:1.2em;height:1.2em;vertical-align:-.25em;display:inline-block;ob
 <section class="view" id="v-bomb" hidden>
   <div style="display:grid;gap:12px">
     <p class="eyebrow">Игра №4</p>
-    <h1>Горячая бомба</h1>
-    <p class="muted" style="max-width:62ch;font-size:18px">Фраза для эфира: «Бомба взорвётся у тех, кто не успел её бросить». Ниже работает настоящая игра в демо-режиме.</p>
+    <h1><img class="ss-ava-h" src="games/_avatars/hot-bomb.webp" alt="" decoding="async">Горячая бомба</h1>
+    <p class="muted" style="max-width:62ch;font-size:18px">Фраза для эфира: «Бомба взорвётся у тех, кто не успел её бросить».</p>
   </div>
-  <div class="game">
-    <div class="stage"><iframe src="games/hot-bomb/index.html" title="Игра «Горячая бомба», демо-режим" loading="lazy"></iframe></div>
-    <div class="controls">
-      <h3>Это настоящая игра</h3>
-      <p class="muted" style="font-size:15px">В окне игры есть пульт ведущего. Клавиши: G, S, M подарки держателю, L лайки, B боты, R рестарт, H спрятать пульт.</p>
-      <a class="btn mg-btn ghost" href="games/hot-bomb/index.html" target="_blank" rel="noopener">⛶ Открыть игру на весь экран</a>
-    </div>
-  </div>
+
+  <article data-spv="hot-bomb"><a class="btn mg-btn ghost" href="games/hot-bomb/index.html">🎮 Открыть игру</a></article>
+  <details class="spv-more"><summary><span>🎛 Пульт ведущего и клавиши</span></summary><p>На отдельной странице игры есть пульт ведущего. Клавиши: G, S, M подарки держателю, L лайки, B боты, R рестарт, H спрятать пульт.</p><p><a class="btn mg-btn ghost" href="games/hot-bomb/index.html" target="_blank" rel="noopener">⛶ Открыть игру на весь экран</a></p></details>
   <dl class="specs" data-reveal><div><dt>Команды</dt><dd>4 стихии</dd></div><div><dt>Жизни</dt><dd>1–9 на команду</dd></div><div><dt>Победа</dt><dd>Последняя выжившая</dd></div><div><dt>Формат</dt><dd>1080×1920</dd></div></dl>
   <div style="display:grid;gap:16px">
     <h2>Что делают зрители</h2>
@@ -993,7 +954,7 @@ img.ss-ic{width:1.2em;height:1.2em;vertical-align:-.25em;display:inline-block;ob
     <div class="row" style="justify-content:space-between"><h2>Запустить в эфире</h2><span class="price-tag"><b>$1.99</b> / месяц</span></div>
     <p class="muted">Нужна только бесплатная программа TikFinity. От нас ничего ставить не надо: игра открывается в браузере, а лаунчер выдаёт готовую ссылку для OBS или LIVE Studio.</p>
     <div class="row">
-      <a class="btn mg-btn hot" href="launcher/?game=hot-bomb">⚡ Подключить через лаунчер</a>
+      <a class="btn mg-btn hot" href="launcher/?game=hot-bomb&amp;go=1">⚡ Подключить через лаунчер</a>
       <a class="btn mg-btn ghost buy" data-buy="hot-bomb" href="#pricing" hidden>💳 Оформить за $1.99/мес</a>
       <a class="btn mg-btn ghost" href="games/hot-bomb/index.html" target="_blank" rel="noopener">▶ Играть демо</a>
     </div>
@@ -1004,17 +965,12 @@ img.ss-ic{width:1.2em;height:1.2em;vertical-align:-.25em;display:inline-block;ob
 <section class="view" id="v-zodiac" hidden>
   <div style="display:grid;gap:12px">
     <p class="eyebrow">Игра №5</p>
-    <h1>Битва зодиаков</h1>
-    <p class="muted" style="max-width:62ch;font-size:18px">Фраза для эфира: «Какой знак сильнее всех?» Ниже работает настоящая игра в демо-режиме.</p>
+    <h1><img class="ss-ava-h" src="games/_avatars/zodiac-duel.webp" alt="" decoding="async">Битва зодиаков</h1>
+    <p class="muted" style="max-width:62ch;font-size:18px">Фраза для эфира: «Какой знак сильнее всех?»</p>
   </div>
-  <div class="game">
-    <div class="stage"><iframe src="games/zodiac-duel/index.html" title="Игра «Битва зодиаков», демо-режим" loading="lazy"></iframe></div>
-    <div class="controls">
-      <h3>Это настоящая игра</h3>
-      <p class="muted" style="font-size:15px">В окне игры есть пульт ведущего. Клавиши: Q, W, E подарки левому, I, O, P правому, B боты, R рестарт, H спрятать пульт.</p>
-      <a class="btn mg-btn ghost" href="games/zodiac-duel/index.html" target="_blank" rel="noopener">⛶ Открыть игру на весь экран</a>
-    </div>
-  </div>
+
+  <article data-spv="zodiac-duel"><a class="btn mg-btn ghost" href="games/zodiac-duel/index.html">🎮 Открыть игру</a></article>
+  <details class="spv-more"><summary><span>🎛 Пульт ведущего и клавиши</span></summary><p>На отдельной странице игры есть пульт ведущего. Клавиши: Q, W, E подарки левому, I, O, P правому, B боты, R рестарт, H спрятать пульт.</p><p><a class="btn mg-btn ghost" href="games/zodiac-duel/index.html" target="_blank" rel="noopener">⛶ Открыть игру на весь экран</a></p></details>
   <dl class="specs" data-reveal><div><dt>Команды</dt><dd>12 знаков</dd></div><div><dt>Дуэль</dt><dd>75 сек</dd></div><div><dt>Режим</dt><dd>Чемпион против очереди</dd></div><div><dt>Формат</dt><dd>1080×1920</dd></div></dl>
   <div style="display:grid;gap:16px">
     <h2>Что делают зрители</h2>
@@ -1025,7 +981,7 @@ img.ss-ic{width:1.2em;height:1.2em;vertical-align:-.25em;display:inline-block;ob
     <div class="row" style="justify-content:space-between"><h2>Запустить в эфире</h2><span class="price-tag"><b>$1.99</b> / месяц</span></div>
     <p class="muted">Нужна только бесплатная программа TikFinity. От нас ничего ставить не надо: игра открывается в браузере, а лаунчер выдаёт готовую ссылку для OBS или LIVE Studio.</p>
     <div class="row">
-      <a class="btn mg-btn hot" href="launcher/?game=zodiac-duel">⚡ Подключить через лаунчер</a>
+      <a class="btn mg-btn hot" href="launcher/?game=zodiac-duel&amp;go=1">⚡ Подключить через лаунчер</a>
       <a class="btn mg-btn ghost buy" data-buy="zodiac-duel" href="#pricing" hidden>💳 Оформить за $1.99/мес</a>
       <a class="btn mg-btn ghost" href="games/zodiac-duel/index.html" target="_blank" rel="noopener">▶ Играть демо</a>
     </div>
@@ -1036,17 +992,12 @@ img.ss-ic{width:1.2em;height:1.2em;vertical-align:-.25em;display:inline-block;ob
 <section class="view" id="v-map" hidden>
   <div style="display:grid;gap:12px">
     <p class="eyebrow">Игра №6</p>
-    <h1>Цветная карта</h1>
-    <p class="muted" style="max-width:62ch;font-size:18px">Фраза для эфира: «Чей цвет закрасит всю карту?» Ниже работает настоящая игра в демо-режиме.</p>
+    <h1><img class="ss-ava-h" src="games/_avatars/paint-map.webp" alt="" decoding="async">Цветная карта</h1>
+    <p class="muted" style="max-width:62ch;font-size:18px">Фраза для эфира: «Чей цвет закрасит всю карту?»</p>
   </div>
-  <div class="game">
-    <div class="stage"><iframe src="games/paint-map/index.html" title="Игра «Цветная карта», демо-режим" loading="lazy"></iframe></div>
-    <div class="controls">
-      <h3>Это настоящая игра</h3>
-      <p class="muted" style="font-size:15px">В окне игры есть пульт ведущего. Клавиши: 1–4 подарок команде, M мега, R рестарт, H спрятать пульт.</p>
-      <a class="btn mg-btn ghost" href="games/paint-map/index.html" target="_blank" rel="noopener">⛶ Открыть игру на весь экран</a>
-    </div>
-  </div>
+
+  <article data-spv="paint-map"><a class="btn mg-btn ghost" href="games/paint-map/index.html">🎮 Открыть игру</a></article>
+  <details class="spv-more"><summary><span>🎛 Пульт ведущего и клавиши</span></summary><p>На отдельной странице игры есть пульт ведущего. Клавиши: 1–4 подарок команде, M мега, R рестарт, H спрятать пульт.</p><p><a class="btn mg-btn ghost" href="games/paint-map/index.html" target="_blank" rel="noopener">⛶ Открыть игру на весь экран</a></p></details>
   <dl class="specs" data-reveal><div><dt>Карта</dt><dd>9×9 клеток</dd></div><div><dt>Команды</dt><dd>2–4 страны</dd></div><div><dt>Раунд</dt><dd>3 мин</dd></div><div><dt>Формат</dt><dd>1080×1920</dd></div></dl>
   <div style="display:grid;gap:16px">
     <h2>Что делают зрители</h2>
@@ -1057,7 +1008,7 @@ img.ss-ic{width:1.2em;height:1.2em;vertical-align:-.25em;display:inline-block;ob
     <div class="row" style="justify-content:space-between"><h2>Запустить в эфире</h2><span class="price-tag"><b>$1.99</b> / месяц</span></div>
     <p class="muted">Нужна только бесплатная программа TikFinity. От нас ничего ставить не надо: игра открывается в браузере, а лаунчер выдаёт готовую ссылку для OBS или LIVE Studio.</p>
     <div class="row">
-      <a class="btn mg-btn hot" href="launcher/?game=paint-map">⚡ Подключить через лаунчер</a>
+      <a class="btn mg-btn hot" href="launcher/?game=paint-map&amp;go=1">⚡ Подключить через лаунчер</a>
       <a class="btn mg-btn ghost buy" data-buy="paint-map" href="#pricing" hidden>💳 Оформить за $1.99/мес</a>
       <a class="btn mg-btn ghost" href="games/paint-map/index.html" target="_blank" rel="noopener">▶ Играть демо</a>
     </div>
@@ -1070,17 +1021,12 @@ img.ss-ic{width:1.2em;height:1.2em;vertical-align:-.25em;display:inline-block;ob
 <section class="view" id="v-tower" hidden>
   <div style="display:grid;gap:12px">
     <p class="eyebrow">Игра №7</p>
-    <h1>Башня до неба</h1>
-    <p class="muted" style="max-width:62ch;font-size:18px">Фраза для эфира: «Чья башня достанет до неба?» Ниже работает настоящая игра в демо-режиме.</p>
+    <h1><img class="ss-ava-h" src="games/_avatars/tower.webp" alt="" decoding="async">Башня до неба</h1>
+    <p class="muted" style="max-width:62ch;font-size:18px">Фраза для эфира: «Чья башня достанет до неба?»</p>
   </div>
-  <div class="game">
-    <div class="stage"><iframe src="games/tower/index.html" title="Игра «Башня до неба», демо-режим" loading="lazy"></iframe></div>
-    <div class="controls">
-      <h3>Это настоящая игра</h3>
-      <p class="muted" style="font-size:15px">В окне игры есть пульт ведущего. Клавиши: 1–4 подарок команде, S средний, M мега, R рестарт, H спрятать пульт.</p>
-      <a class="btn mg-btn ghost" href="games/tower/index.html" target="_blank" rel="noopener">⛶ Открыть игру на весь экран</a>
-    </div>
-  </div>
+
+  <article data-spv="tower"><a class="btn mg-btn ghost" href="games/tower/index.html">🎮 Открыть игру</a></article>
+  <details class="spv-more"><summary><span>🎛 Пульт ведущего и клавиши</span></summary><p>На отдельной странице игры есть пульт ведущего. Клавиши: 1–4 подарок команде, S средний, M мега, R рестарт, H спрятать пульт.</p><p><a class="btn mg-btn ghost" href="games/tower/index.html" target="_blank" rel="noopener">⛶ Открыть игру на весь экран</a></p></details>
   <dl class="specs" data-reveal><div><dt>Команды</dt><dd>2–4 страны</dd></div><div><dt>Буря</dt><dd>каждые 45 сек</dd></div><div><dt>Раунд</dt><dd>3 мин</dd></div><div><dt>Формат</dt><dd>1080×1920</dd></div></dl>
   <div style="display:grid;gap:16px">
     <h2>Что делают зрители</h2>
@@ -1091,7 +1037,7 @@ img.ss-ic{width:1.2em;height:1.2em;vertical-align:-.25em;display:inline-block;ob
     <div class="row" style="justify-content:space-between"><h2>Запустить в эфире</h2><span class="price-tag"><b>$1.99</b> / месяц</span></div>
     <p class="muted">Нужна только бесплатная программа TikFinity. От нас ничего ставить не надо: игра открывается в браузере, а лаунчер выдаёт готовую ссылку для OBS или LIVE Studio.</p>
     <div class="row">
-      <a class="btn mg-btn hot" href="launcher/?game=tower">⚡ Подключить через лаунчер</a>
+      <a class="btn mg-btn hot" href="launcher/?game=tower&amp;go=1">⚡ Подключить через лаунчер</a>
       <a class="btn mg-btn ghost buy" data-buy="tower" href="#pricing" hidden>💳 Оформить за $1.99/мес</a>
       <a class="btn mg-btn ghost" href="games/tower/index.html" target="_blank" rel="noopener">▶ Играть демо</a>
     </div>
@@ -1102,17 +1048,12 @@ img.ss-ic{width:1.2em;height:1.2em;vertical-align:-.25em;display:inline-block;ob
 <section class="view" id="v-boss" hidden>
   <div style="display:grid;gap:12px">
     <p class="eyebrow">Игра №8</p>
-    <h1>Битва с боссом</h1>
-    <p class="muted" style="max-width:62ch;font-size:18px">Фраза для эфира: «Весь чат против босса». Ниже работает настоящая игра в демо-режиме.</p>
+    <h1><img class="ss-ava-h" src="games/_avatars/boss-fight.webp" alt="" decoding="async">Битва с боссом</h1>
+    <p class="muted" style="max-width:62ch;font-size:18px">Фраза для эфира: «Весь чат против босса».</p>
   </div>
-  <div class="game">
-    <div class="stage"><iframe src="games/boss-fight/index.html" title="Игра «Битва с боссом», демо-режим" loading="lazy"></iframe></div>
-    <div class="controls">
-      <h3>Это настоящая игра</h3>
-      <p class="muted" style="font-size:15px">В окне игры есть пульт ведущего. Клавиши: G, S, M подарки, L лайки, R сброс уровня, H спрятать пульт.</p>
-      <a class="btn mg-btn ghost" href="games/boss-fight/index.html" target="_blank" rel="noopener">⛶ Открыть игру на весь экран</a>
-    </div>
-  </div>
+
+  <article data-spv="boss-fight"><a class="btn mg-btn ghost" href="games/boss-fight/index.html">🎮 Открыть игру</a></article>
+  <details class="spv-more"><summary><span>🎛 Пульт ведущего и клавиши</span></summary><p>На отдельной странице игры есть пульт ведущего. Клавиши: G, S, M подарки, L лайки, R сброс уровня, H спрятать пульт.</p><p><a class="btn mg-btn ghost" href="games/boss-fight/index.html" target="_blank" rel="noopener">⛶ Открыть игру на весь экран</a></p></details>
   <dl class="specs" data-reveal><div><dt>Режим</dt><dd>Все вместе</dd></div><div><dt>Атака босса</dt><dd>каждые 20 сек</dd></div><div><dt>Время</dt><dd>2,5 мин</dd></div><div><dt>Формат</dt><dd>1080×1920</dd></div></dl>
   <div style="display:grid;gap:16px">
     <h2>Что делают зрители</h2>
@@ -1123,7 +1064,7 @@ img.ss-ic{width:1.2em;height:1.2em;vertical-align:-.25em;display:inline-block;ob
     <div class="row" style="justify-content:space-between"><h2>Запустить в эфире</h2><span class="price-tag"><b>$1.99</b> / месяц</span></div>
     <p class="muted">Нужна только бесплатная программа TikFinity. От нас ничего ставить не надо: игра открывается в браузере, а лаунчер выдаёт готовую ссылку для OBS или LIVE Studio.</p>
     <div class="row">
-      <a class="btn mg-btn hot" href="launcher/?game=boss-fight">⚡ Подключить через лаунчер</a>
+      <a class="btn mg-btn hot" href="launcher/?game=boss-fight&amp;go=1">⚡ Подключить через лаунчер</a>
       <a class="btn mg-btn ghost buy" data-buy="boss-fight" href="#pricing" hidden>💳 Оформить за $1.99/мес</a>
       <a class="btn mg-btn ghost" href="games/boss-fight/index.html" target="_blank" rel="noopener">▶ Играть демо</a>
     </div>
@@ -1134,17 +1075,12 @@ img.ss-ic{width:1.2em;height:1.2em;vertical-align:-.25em;display:inline-block;ob
 <section class="view" id="v-football" hidden>
   <div style="display:grid;gap:12px">
     <p class="eyebrow">Игра №9</p>
-    <h1>Чат-футбол</h1>
-    <p class="muted" style="max-width:62ch;font-size:18px">Фраза для эфира: «Две страны, один мяч, забей первым». Ниже работает настоящая игра в демо-режиме.</p>
+    <h1><img class="ss-ava-h" src="games/_avatars/chat-football.webp" alt="" decoding="async">Чат-футбол</h1>
+    <p class="muted" style="max-width:62ch;font-size:18px">Фраза для эфира: «Две страны, один мяч, забей первым».</p>
   </div>
-  <div class="game">
-    <div class="stage"><iframe src="games/chat-football/index.html" title="Игра «Чат-футбол», демо-режим" loading="lazy"></iframe></div>
-    <div class="controls">
-      <h3>Это настоящая игра</h3>
-      <p class="muted" style="font-size:15px">В окне игры есть пульт ведущего. Клавиши: Q, W, E нижняя команда, I, O, P верхняя, R рестарт, H спрятать пульт.</p>
-      <a class="btn mg-btn ghost" href="games/chat-football/index.html" target="_blank" rel="noopener">⛶ Открыть игру на весь экран</a>
-    </div>
-  </div>
+
+  <article data-spv="chat-football"><a class="btn mg-btn ghost" href="games/chat-football/index.html">🎮 Открыть игру</a></article>
+  <details class="spv-more"><summary><span>🎛 Пульт ведущего и клавиши</span></summary><p>На отдельной странице игры есть пульт ведущего. Клавиши: Q, W, E нижняя команда, I, O, P верхняя, R рестарт, H спрятать пульт.</p><p><a class="btn mg-btn ghost" href="games/chat-football/index.html" target="_blank" rel="noopener">⛶ Открыть игру на весь экран</a></p></details>
   <dl class="specs" data-reveal><div><dt>Команды</dt><dd>2 страны</dd></div><div><dt>Матч</dt><dd>3 мин</dd></div><div><dt>Победа</dt><dd>Больше голов</dd></div><div><dt>Формат</dt><dd>1080×1920</dd></div></dl>
   <div style="display:grid;gap:16px">
     <h2>Что делают зрители</h2>
@@ -1155,7 +1091,7 @@ img.ss-ic{width:1.2em;height:1.2em;vertical-align:-.25em;display:inline-block;ob
     <div class="row" style="justify-content:space-between"><h2>Запустить в эфире</h2><span class="price-tag"><b>$1.99</b> / месяц</span></div>
     <p class="muted">Нужна только бесплатная программа TikFinity. От нас ничего ставить не надо: игра открывается в браузере, а лаунчер выдаёт готовую ссылку для OBS или LIVE Studio.</p>
     <div class="row">
-      <a class="btn mg-btn hot" href="launcher/?game=chat-football">⚡ Подключить через лаунчер</a>
+      <a class="btn mg-btn hot" href="launcher/?game=chat-football&amp;go=1">⚡ Подключить через лаунчер</a>
       <a class="btn mg-btn ghost buy" data-buy="chat-football" href="#pricing" hidden>💳 Оформить за $1.99/мес</a>
       <a class="btn mg-btn ghost" href="games/chat-football/index.html" target="_blank" rel="noopener">▶ Играть демо</a>
     </div>
@@ -1166,17 +1102,12 @@ img.ss-ic{width:1.2em;height:1.2em;vertical-align:-.25em;display:inline-block;ob
 <section class="view" id="v-race" hidden>
   <div style="display:grid;gap:12px">
     <p class="eyebrow">Игра №10</p>
-    <h1>Гонка стран</h1>
-    <p class="muted" style="max-width:62ch;font-size:18px">Фраза для эфира: «Чья страна первой доедет до финиша?» Ниже работает настоящая игра в демо-режиме.</p>
+    <h1><img class="ss-ava-h" src="games/_avatars/country-race.webp" alt="" decoding="async">Гонка стран</h1>
+    <p class="muted" style="max-width:62ch;font-size:18px">Фраза для эфира: «Чья страна первой доедет до финиша?»</p>
   </div>
-  <div class="game">
-    <div class="stage"><iframe src="games/country-race/index.html" title="Игра «Гонка стран», демо-режим" loading="lazy"></iframe></div>
-    <div class="controls">
-      <h3>Это настоящая игра</h3>
-      <p class="muted" style="font-size:15px">В окне игры есть пульт ведущего. Клавиши: 1–8 подарок за страну, S и M крупные подарки, R рестарт, H спрятать пульт.</p>
-      <a class="btn mg-btn ghost" href="games/country-race/index.html" target="_blank" rel="noopener">⛶ Открыть игру на весь экран</a>
-    </div>
-  </div>
+
+  <article data-spv="country-race"><a class="btn mg-btn ghost" href="games/country-race/index.html">🎮 Открыть игру</a></article>
+  <details class="spv-more"><summary><span>🎛 Пульт ведущего и клавиши</span></summary><p>На отдельной странице игры есть пульт ведущего. Клавиши: 1–8 подарок за страну, S и M крупные подарки, R рестарт, H спрятать пульт.</p><p><a class="btn mg-btn ghost" href="games/country-race/index.html" target="_blank" rel="noopener">⛶ Открыть игру на весь экран</a></p></details>
   <dl class="specs" data-reveal><div><dt>Команды</dt><dd>до 8 стран</dd></div><div><dt>Трасса</dt><dd>2500 м</dd></div><div><dt>Раунд</dt><dd>3 мин</dd></div><div><dt>Формат</dt><dd>1080×1920</dd></div></dl>
   <div style="display:grid;gap:16px">
     <h2>Что делают зрители</h2>
@@ -1187,7 +1118,7 @@ img.ss-ic{width:1.2em;height:1.2em;vertical-align:-.25em;display:inline-block;ob
     <div class="row" style="justify-content:space-between"><h2>Запустить в эфире</h2><span class="price-tag"><b>$1.99</b> / месяц</span></div>
     <p class="muted">Нужна только бесплатная программа TikFinity. От нас ничего ставить не надо: игра открывается в браузере, а лаунчер выдаёт готовую ссылку для OBS или LIVE Studio.</p>
     <div class="row">
-      <a class="btn mg-btn hot" href="launcher/?game=country-race">⚡ Подключить через лаунчер</a>
+      <a class="btn mg-btn hot" href="launcher/?game=country-race&amp;go=1">⚡ Подключить через лаунчер</a>
       <a class="btn mg-btn ghost buy" data-buy="country-race" href="#pricing" hidden>💳 Оформить за $1.99/мес</a>
       <a class="btn mg-btn ghost" href="games/country-race/index.html" target="_blank" rel="noopener">▶ Играть демо</a>
     </div>
@@ -1198,17 +1129,12 @@ img.ss-ic{width:1.2em;height:1.2em;vertical-align:-.25em;display:inline-block;ob
 <section class="view" id="v-space" hidden>
   <div style="display:grid;gap:12px">
     <p class="eyebrow">Дуэль №1</p>
-    <h1>Космическая гонка</h1>
-    <p class="muted" style="max-width:62ch;font-size:18px">Фраза для эфира: «Чья ракета первой долетит до Луны?» Ниже работает настоящая игра в демо-режиме.</p>
+    <h1><img class="ss-ava-h" src="games/_avatars/duel-space.webp" alt="" decoding="async">Космическая гонка</h1>
+    <p class="muted" style="max-width:62ch;font-size:18px">Фраза для эфира: «Чья ракета первой долетит до Луны?»</p>
   </div>
-  <div class="game">
-    <div class="stage"><iframe src="games/duel-space/index.html" title="Игра «Космическая гонка», демо-режим" loading="lazy"></iframe></div>
-    <div class="controls">
-      <h3>Это настоящая игра</h3>
-      <p class="muted" style="font-size:15px">В окне игры есть пульт ведущего. Клавиши: Q, W, E подарки левой стране, I, O, P правой, R рестарт, H спрятать пульт.</p>
-      <a class="btn mg-btn ghost" href="games/duel-space/index.html" target="_blank" rel="noopener">⛶ Открыть игру на весь экран</a>
-    </div>
-  </div>
+
+  <article data-spv="duel-space"><a class="btn mg-btn ghost" href="games/duel-space/index.html">🎮 Открыть игру</a></article>
+  <details class="spv-more"><summary><span>🎛 Пульт ведущего и клавиши</span></summary><p>На отдельной странице игры есть пульт ведущего. Клавиши: Q, W, E подарки левой стране, I, O, P правой, R рестарт, H спрятать пульт.</p><p><a class="btn mg-btn ghost" href="games/duel-space/index.html" target="_blank" rel="noopener">⛶ Открыть игру на весь экран</a></p></details>
   <dl class="specs" data-reveal><div><dt>Команды</dt><dd>2 страны</dd></div><div><dt>Цель</dt><dd>1000 км до Луны</dd></div><div><dt>Раунд</dt><dd>2,5 мин</dd></div><div><dt>Формат</dt><dd>1080×1920</dd></div></dl>
   <div style="display:grid;gap:16px">
     <h2>Что делают зрители</h2>
@@ -1219,7 +1145,7 @@ img.ss-ic{width:1.2em;height:1.2em;vertical-align:-.25em;display:inline-block;ob
     <div class="row" style="justify-content:space-between"><h2>Запустить в эфире</h2><span class="price-tag"><b>$1.99</b> / месяц</span></div>
     <p class="muted">Нужна только бесплатная программа TikFinity. От нас ничего ставить не надо: игра открывается в браузере, а лаунчер выдаёт готовую ссылку для OBS или LIVE Studio.</p>
     <div class="row">
-      <a class="btn mg-btn hot" href="launcher/?game=duel-space">⚡ Подключить через лаунчер</a>
+      <a class="btn mg-btn hot" href="launcher/?game=duel-space&amp;go=1">⚡ Подключить через лаунчер</a>
       <a class="btn mg-btn ghost buy" data-buy="duel-space" href="#pricing" hidden>💳 Оформить за $1.99/мес</a>
       <a class="btn mg-btn ghost" href="games/duel-space/index.html" target="_blank" rel="noopener">▶ Играть демо</a>
     </div>
@@ -1230,17 +1156,12 @@ img.ss-ic{width:1.2em;height:1.2em;vertical-align:-.25em;display:inline-block;ob
 <section class="view" id="v-trade" hidden>
   <div style="display:grid;gap:12px">
     <p class="eyebrow">Дуэль №2</p>
-    <h1>Торговая битва</h1>
-    <p class="muted" style="max-width:62ch;font-size:18px">Фраза для эфира: «Чья экономика растёт быстрее?» Ниже работает настоящая игра в демо-режиме.</p>
+    <h1><img class="ss-ava-h" src="games/_avatars/duel-trade.webp" alt="" decoding="async">Торговая битва</h1>
+    <p class="muted" style="max-width:62ch;font-size:18px">Фраза для эфира: «Чья экономика растёт быстрее?»</p>
   </div>
-  <div class="game">
-    <div class="stage"><iframe src="games/duel-trade/index.html" title="Игра «Торговая битва», демо-режим" loading="lazy"></iframe></div>
-    <div class="controls">
-      <h3>Это настоящая игра</h3>
-      <p class="muted" style="font-size:15px">В окне игры есть пульт ведущего. Клавиши: Q, W, E подарки левой стране, I, O, P правой, R рестарт, H спрятать пульт.</p>
-      <a class="btn mg-btn ghost" href="games/duel-trade/index.html" target="_blank" rel="noopener">⛶ Открыть игру на весь экран</a>
-    </div>
-  </div>
+
+  <article data-spv="duel-trade"><a class="btn mg-btn ghost" href="games/duel-trade/index.html">🎮 Открыть игру</a></article>
+  <details class="spv-more"><summary><span>🎛 Пульт ведущего и клавиши</span></summary><p>На отдельной странице игры есть пульт ведущего. Клавиши: Q, W, E подарки левой стране, I, O, P правой, R рестарт, H спрятать пульт.</p><p><a class="btn mg-btn ghost" href="games/duel-trade/index.html" target="_blank" rel="noopener">⛶ Открыть игру на весь экран</a></p></details>
   <dl class="specs" data-reveal><div><dt>Команды</dt><dd>2 страны</dd></div><div><dt>Раунд</dt><dd>2 мин</dd></div><div><dt>Победа</dt><dd>Выше индекс</dd></div><div><dt>Формат</dt><dd>1080×1920</dd></div></dl>
   <div style="display:grid;gap:16px">
     <h2>Что делают зрители</h2>
@@ -1251,7 +1172,7 @@ img.ss-ic{width:1.2em;height:1.2em;vertical-align:-.25em;display:inline-block;ob
     <div class="row" style="justify-content:space-between"><h2>Запустить в эфире</h2><span class="price-tag"><b>$1.99</b> / месяц</span></div>
     <p class="muted">Нужна только бесплатная программа TikFinity. От нас ничего ставить не надо: игра открывается в браузере, а лаунчер выдаёт готовую ссылку для OBS или LIVE Studio.</p>
     <div class="row">
-      <a class="btn mg-btn hot" href="launcher/?game=duel-trade">⚡ Подключить через лаунчер</a>
+      <a class="btn mg-btn hot" href="launcher/?game=duel-trade&amp;go=1">⚡ Подключить через лаунчер</a>
       <a class="btn mg-btn ghost buy" data-buy="duel-trade" href="#pricing" hidden>💳 Оформить за $1.99/мес</a>
       <a class="btn mg-btn ghost" href="games/duel-trade/index.html" target="_blank" rel="noopener">▶ Играть демо</a>
     </div>
@@ -1262,17 +1183,12 @@ img.ss-ic{width:1.2em;height:1.2em;vertical-align:-.25em;display:inline-block;ob
 <section class="view" id="v-summit" hidden>
   <div style="display:grid;gap:12px">
     <p class="eyebrow">Дуэль №3</p>
-    <h1>Саммит</h1>
-    <p class="muted" style="max-width:62ch;font-size:18px">Фраза для эфира: «Кто заберёт больше тем?» Ниже работает настоящая игра в демо-режиме.</p>
+    <h1><img class="ss-ava-h" src="games/_avatars/duel-summit.webp" alt="" decoding="async">Саммит</h1>
+    <p class="muted" style="max-width:62ch;font-size:18px">Фраза для эфира: «Кто заберёт больше тем?»</p>
   </div>
-  <div class="game">
-    <div class="stage"><iframe src="games/duel-summit/index.html" title="Игра «Саммит», демо-режим" loading="lazy"></iframe></div>
-    <div class="controls">
-      <h3>Это настоящая игра</h3>
-      <p class="muted" style="font-size:15px">В окне игры есть пульт ведущего. Клавиши: Q, W, E подарки левой стране, I, O, P правой, R рестарт, H спрятать пульт.</p>
-      <a class="btn mg-btn ghost" href="games/duel-summit/index.html" target="_blank" rel="noopener">⛶ Открыть игру на весь экран</a>
-    </div>
-  </div>
+
+  <article data-spv="duel-summit"><a class="btn mg-btn ghost" href="games/duel-summit/index.html">🎮 Открыть игру</a></article>
+  <details class="spv-more"><summary><span>🎛 Пульт ведущего и клавиши</span></summary><p>На отдельной странице игры есть пульт ведущего. Клавиши: Q, W, E подарки левой стране, I, O, P правой, R рестарт, H спрятать пульт.</p><p><a class="btn mg-btn ghost" href="games/duel-summit/index.html" target="_blank" rel="noopener">⛶ Открыть игру на весь экран</a></p></details>
   <dl class="specs" data-reveal><div><dt>Команды</dt><dd>2 страны</dd></div><div><dt>Темы</dt><dd>5 по 18 сек</dd></div><div><dt>Победа</dt><dd>До 3 тем</dd></div><div><dt>Формат</dt><dd>1080×1920</dd></div></dl>
   <div style="display:grid;gap:16px">
     <h2>Что делают зрители</h2>
@@ -1283,7 +1199,7 @@ img.ss-ic{width:1.2em;height:1.2em;vertical-align:-.25em;display:inline-block;ob
     <div class="row" style="justify-content:space-between"><h2>Запустить в эфире</h2><span class="price-tag"><b>$1.99</b> / месяц</span></div>
     <p class="muted">Нужна только бесплатная программа TikFinity. От нас ничего ставить не надо: игра открывается в браузере, а лаунчер выдаёт готовую ссылку для OBS или LIVE Studio.</p>
     <div class="row">
-      <a class="btn mg-btn hot" href="launcher/?game=duel-summit">⚡ Подключить через лаунчер</a>
+      <a class="btn mg-btn hot" href="launcher/?game=duel-summit&amp;go=1">⚡ Подключить через лаунчер</a>
       <a class="btn mg-btn ghost buy" data-buy="duel-summit" href="#pricing" hidden>💳 Оформить за $1.99/мес</a>
       <a class="btn mg-btn ghost" href="games/duel-summit/index.html" target="_blank" rel="noopener">▶ Играть демо</a>
     </div>
@@ -1293,17 +1209,12 @@ img.ss-ic{width:1.2em;height:1.2em;vertical-align:-.25em;display:inline-block;ob
 <section class="view" id="v-fans" hidden>
   <div style="display:grid;gap:12px">
     <p class="eyebrow">Дуэль №4</p>
-    <h1>Битва болельщиков</h1>
-    <p class="muted" style="max-width:62ch;font-size:18px">Фраза для эфира: «Чьи болельщики громче?» Ниже работает настоящая игра в демо-режиме.</p>
+    <h1><img class="ss-ava-h" src="games/_avatars/duel-fans.webp" alt="" decoding="async">Битва болельщиков</h1>
+    <p class="muted" style="max-width:62ch;font-size:18px">Фраза для эфира: «Чьи болельщики громче?»</p>
   </div>
-  <div class="game">
-    <div class="stage"><iframe src="games/duel-fans/index.html" title="Игра «Битва болельщиков», демо-режим" loading="lazy"></iframe></div>
-    <div class="controls">
-      <h3>Это настоящая игра</h3>
-      <p class="muted" style="font-size:15px">В окне игры есть пульт ведущего. Клавиши: Q, W, E подарки левой стране, I, O, P правой, R рестарт, H спрятать пульт.</p>
-      <a class="btn mg-btn ghost" href="games/duel-fans/index.html" target="_blank" rel="noopener">⛶ Открыть игру на весь экран</a>
-    </div>
-  </div>
+
+  <article data-spv="duel-fans"><a class="btn mg-btn ghost" href="games/duel-fans/index.html">🎮 Открыть игру</a></article>
+  <details class="spv-more"><summary><span>🎛 Пульт ведущего и клавиши</span></summary><p>На отдельной странице игры есть пульт ведущего. Клавиши: Q, W, E подарки левой стране, I, O, P правой, R рестарт, H спрятать пульт.</p><p><a class="btn mg-btn ghost" href="games/duel-fans/index.html" target="_blank" rel="noopener">⛶ Открыть игру на весь экран</a></p></details>
   <dl class="specs" data-reveal><div><dt>Команды</dt><dd>2 страны</dd></div><div><dt>Раунд</dt><dd>2 мин</dd></div><div><dt>Камбэк</dt><dd>каждые 40 сек</dd></div><div><dt>Формат</dt><dd>1080×1920</dd></div></dl>
   <div style="display:grid;gap:16px">
     <h2>Что делают зрители</h2>
@@ -1314,7 +1225,7 @@ img.ss-ic{width:1.2em;height:1.2em;vertical-align:-.25em;display:inline-block;ob
     <div class="row" style="justify-content:space-between"><h2>Запустить в эфире</h2><span class="price-tag"><b>$1.99</b> / месяц</span></div>
     <p class="muted">Нужна только бесплатная программа TikFinity. От нас ничего ставить не надо: игра открывается в браузере, а лаунчер выдаёт готовую ссылку для OBS или LIVE Studio.</p>
     <div class="row">
-      <a class="btn mg-btn hot" href="launcher/?game=duel-fans">⚡ Подключить через лаунчер</a>
+      <a class="btn mg-btn hot" href="launcher/?game=duel-fans&amp;go=1">⚡ Подключить через лаунчер</a>
       <a class="btn mg-btn ghost buy" data-buy="duel-fans" href="#pricing" hidden>💳 Оформить за $1.99/мес</a>
       <a class="btn mg-btn ghost" href="games/duel-fans/index.html" target="_blank" rel="noopener">▶ Играть демо</a>
     </div>
@@ -1325,17 +1236,12 @@ img.ss-ic{width:1.2em;height:1.2em;vertical-align:-.25em;display:inline-block;ob
 <section class="view" id="v-snow" hidden>
   <div style="display:grid;gap:12px">
     <p class="eyebrow">Дуэль №5</p>
-    <h1>Снежный ком</h1>
-    <p class="muted" style="max-width:62ch;font-size:18px">Фраза для эфира: «Чей снежный ком больше?» Ниже работает настоящая игра в демо-режиме.</p>
+    <h1><img class="ss-ava-h" src="games/_avatars/duel-snow.webp" alt="" decoding="async">Снежный ком</h1>
+    <p class="muted" style="max-width:62ch;font-size:18px">Фраза для эфира: «Чей снежный ком больше?»</p>
   </div>
-  <div class="game">
-    <div class="stage"><iframe src="games/duel-snow/index.html" title="Игра «Снежный ком», демо-режим" loading="lazy"></iframe></div>
-    <div class="controls">
-      <h3>Это настоящая игра</h3>
-      <p class="muted" style="font-size:15px">В окне игры есть пульт ведущего: дари подарки сам, как будто ты зритель. H прячет пульт.</p>
-      <a class="btn mg-btn ghost" href="games/duel-snow/index.html" target="_blank" rel="noopener">⛶ Открыть игру на весь экран</a>
-    </div>
-  </div>
+
+  <article data-spv="duel-snow"><a class="btn mg-btn ghost" href="games/duel-snow/index.html">🎮 Открыть игру</a></article>
+  <details class="spv-more"><summary><span>🎛 Пульт ведущего и клавиши</span></summary><p>На отдельной странице игры есть пульт ведущего: отправляй подарки сам, как будто ты зритель. H прячет пульт.</p><p><a class="btn mg-btn ghost" href="games/duel-snow/index.html" target="_blank" rel="noopener">⛶ Открыть игру на весь экран</a></p></details>
   <dl class="specs" data-reveal><div><dt>Команды</dt><dd>2 страны</dd></div><div><dt>Раунд</dt><dd>90 сек</dd></div><div><dt>По умолчанию</dt><dd>Казахстан и Кыргызстан</dd></div><div><dt>Формат</dt><dd>1080×1920</dd></div></dl>
   <div style="display:grid;gap:16px">
     <h2>Что делают зрители</h2>
@@ -1346,7 +1252,7 @@ img.ss-ic{width:1.2em;height:1.2em;vertical-align:-.25em;display:inline-block;ob
     <div class="row" style="justify-content:space-between"><h2>Запустить в эфире</h2><span class="price-tag"><b>$1.99</b> / месяц</span></div>
     <p class="muted">Нужна только бесплатная программа TikFinity. От нас ничего ставить не надо: игра открывается в браузере, а лаунчер выдаёт готовую ссылку для OBS или LIVE Studio.</p>
     <div class="row">
-      <a class="btn mg-btn hot" href="launcher/?game=duel-snow">⚡ Подключить через лаунчер</a>
+      <a class="btn mg-btn hot" href="launcher/?game=duel-snow&amp;go=1">⚡ Подключить через лаунчер</a>
       <a class="btn mg-btn ghost buy" data-buy="duel-snow" href="#pricing" hidden>💳 Оформить за $1.99/мес</a>
       <a class="btn mg-btn ghost" href="games/duel-snow/index.html" target="_blank" rel="noopener">▶ Играть демо</a>
     </div>
@@ -1357,17 +1263,12 @@ img.ss-ic{width:1.2em;height:1.2em;vertical-align:-.25em;display:inline-block;ob
 <section class="view" id="v-balloon" hidden>
   <div style="display:grid;gap:12px">
     <p class="eyebrow">Игра №15</p>
-    <h1>Шары стран</h1>
-    <p class="muted" style="max-width:62ch;font-size:18px">Фраза для эфира: «Чей шар первым долетит до стратосферы?» Ниже работает настоящая игра в демо-режиме.</p>
+    <h1><img class="ss-ava-h" src="games/_avatars/balloon-race.webp" alt="" decoding="async">Шары стран</h1>
+    <p class="muted" style="max-width:62ch;font-size:18px">Фраза для эфира: «Чей шар первым долетит до стратосферы?»</p>
   </div>
-  <div class="game">
-    <div class="stage"><iframe src="games/balloon-race/index.html" title="Игра «Шары стран», демо-режим" loading="lazy"></iframe></div>
-    <div class="controls">
-      <h3>Это настоящая игра</h3>
-      <p class="muted" style="font-size:15px">В окне игры есть пульт ведущего: дари подарки сам, как будто ты зритель. H прячет пульт.</p>
-      <a class="btn mg-btn ghost" href="games/balloon-race/index.html" target="_blank" rel="noopener">⛶ Открыть игру на весь экран</a>
-    </div>
-  </div>
+
+  <article data-spv="balloon-race"><a class="btn mg-btn ghost" href="games/balloon-race/index.html">🎮 Открыть игру</a></article>
+  <details class="spv-more"><summary><span>🎛 Пульт ведущего и клавиши</span></summary><p>На отдельной странице игры есть пульт ведущего: отправляй подарки сам, как будто ты зритель. H прячет пульт.</p><p><a class="btn mg-btn ghost" href="games/balloon-race/index.html" target="_blank" rel="noopener">⛶ Открыть игру на весь экран</a></p></details>
   <dl class="specs" data-reveal><div><dt>Команды</dt><dd>до 6 стран</dd></div><div><dt>Раунд</dt><dd>до 150 сек</dd></div><div><dt>Цель</dt><dd>3000 м</dd></div><div><dt>Формат</dt><dd>1080×1920</dd></div></dl>
   <div style="display:grid;gap:16px">
     <h2>Что делают зрители</h2>
@@ -1378,7 +1279,7 @@ img.ss-ic{width:1.2em;height:1.2em;vertical-align:-.25em;display:inline-block;ob
     <div class="row" style="justify-content:space-between"><h2>Запустить в эфире</h2><span class="price-tag"><b>$1.99</b> / месяц</span></div>
     <p class="muted">Нужна только бесплатная программа TikFinity. От нас ничего ставить не надо: игра открывается в браузере, а лаунчер выдаёт готовую ссылку для OBS или LIVE Studio.</p>
     <div class="row">
-      <a class="btn mg-btn hot" href="launcher/?game=balloon-race">⚡ Подключить через лаунчер</a>
+      <a class="btn mg-btn hot" href="launcher/?game=balloon-race&amp;go=1">⚡ Подключить через лаунчер</a>
       <a class="btn mg-btn ghost buy" data-buy="balloon-race" href="#pricing" hidden>💳 Оформить за $1.99/мес</a>
       <a class="btn mg-btn ghost" href="games/balloon-race/index.html" target="_blank" rel="noopener">▶ Играть демо</a>
     </div>
@@ -1389,17 +1290,12 @@ img.ss-ic{width:1.2em;height:1.2em;vertical-align:-.25em;display:inline-block;ob
 <section class="view" id="v-energy" hidden>
   <div style="display:grid;gap:12px">
     <p class="eyebrow">Дуэль №6</p>
-    <h1>Энергошар</h1>
-    <p class="muted" style="max-width:62ch;font-size:18px">Фраза для эфира: «Кто дожмёт энергошар?» Ниже работает настоящая игра в демо-режиме.</p>
+    <h1><img class="ss-ava-h" src="games/_avatars/duel-energy.webp" alt="" decoding="async">Энергошар</h1>
+    <p class="muted" style="max-width:62ch;font-size:18px">Фраза для эфира: «Кто дожмёт энергошар?»</p>
   </div>
-  <div class="game">
-    <div class="stage"><iframe src="games/duel-energy/index.html" title="Игра «Энергошар», демо-режим" loading="lazy"></iframe></div>
-    <div class="controls">
-      <h3>Это настоящая игра</h3>
-      <p class="muted" style="font-size:15px">В окне игры есть пульт ведущего: дари подарки сам, как будто ты зритель. H прячет пульт.</p>
-      <a class="btn mg-btn ghost" href="games/duel-energy/index.html" target="_blank" rel="noopener">⛶ Открыть игру на весь экран</a>
-    </div>
-  </div>
+
+  <article data-spv="duel-energy"><a class="btn mg-btn ghost" href="games/duel-energy/index.html">🎮 Открыть игру</a></article>
+  <details class="spv-more"><summary><span>🎛 Пульт ведущего и клавиши</span></summary><p>На отдельной странице игры есть пульт ведущего: отправляй подарки сам, как будто ты зритель. H прячет пульт.</p><p><a class="btn mg-btn ghost" href="games/duel-energy/index.html" target="_blank" rel="noopener">⛶ Открыть игру на весь экран</a></p></details>
   <dl class="specs" data-reveal><div><dt>Команды</dt><dd>2 страны</dd></div><div><dt>Раунд</dt><dd>90 сек</dd></div><div><dt>Досрочно</dt><dd>шар дожат до 80%</dd></div><div><dt>Формат</dt><dd>1080×1920</dd></div></dl>
   <div style="display:grid;gap:16px">
     <h2>Что делают зрители</h2>
@@ -1410,7 +1306,7 @@ img.ss-ic{width:1.2em;height:1.2em;vertical-align:-.25em;display:inline-block;ob
     <div class="row" style="justify-content:space-between"><h2>Запустить в эфире</h2><span class="price-tag"><b>$1.99</b> / месяц</span></div>
     <p class="muted">Нужна только бесплатная программа TikFinity. От нас ничего ставить не надо: игра открывается в браузере, а лаунчер выдаёт готовую ссылку для OBS или LIVE Studio.</p>
     <div class="row">
-      <a class="btn mg-btn hot" href="launcher/?game=duel-energy">⚡ Подключить через лаунчер</a>
+      <a class="btn mg-btn hot" href="launcher/?game=duel-energy&amp;go=1">⚡ Подключить через лаунчер</a>
       <a class="btn mg-btn ghost buy" data-buy="duel-energy" href="#pricing" hidden>💳 Оформить за $1.99/мес</a>
       <a class="btn mg-btn ghost" href="games/duel-energy/index.html" target="_blank" rel="noopener">▶ Играть демо</a>
     </div>
@@ -1421,17 +1317,12 @@ img.ss-ic{width:1.2em;height:1.2em;vertical-align:-.25em;display:inline-block;ob
 <section class="view" id="v-horse" hidden>
   <div style="display:grid;gap:12px">
     <p class="eyebrow">Игра №16</p>
-    <h1>Скачки стран</h1>
-    <p class="muted" style="max-width:62ch;font-size:18px">Фраза для эфира: «Чья лошадь придёт первой?» Ниже работает настоящая игра в демо-режиме.</p>
+    <h1><img class="ss-ava-h" src="games/_avatars/horse-race.webp" alt="" decoding="async">Скачки стран</h1>
+    <p class="muted" style="max-width:62ch;font-size:18px">Фраза для эфира: «Чья лошадь придёт первой?»</p>
   </div>
-  <div class="game">
-    <div class="stage"><iframe src="games/horse-race/index.html" title="Игра «Скачки стран», демо-режим" loading="lazy"></iframe></div>
-    <div class="controls">
-      <h3>Это настоящая игра</h3>
-      <p class="muted" style="font-size:15px">В окне игры есть пульт ведущего: дари подарки сам, как будто ты зритель. H прячет пульт.</p>
-      <a class="btn mg-btn ghost" href="games/horse-race/index.html" target="_blank" rel="noopener">⛶ Открыть игру на весь экран</a>
-    </div>
-  </div>
+
+  <article data-spv="horse-race"><a class="btn mg-btn ghost" href="games/horse-race/index.html">🎮 Открыть игру</a></article>
+  <details class="spv-more"><summary><span>🎛 Пульт ведущего и клавиши</span></summary><p>На отдельной странице игры есть пульт ведущего: отправляй подарки сам, как будто ты зритель. H прячет пульт.</p><p><a class="btn mg-btn ghost" href="games/horse-race/index.html" target="_blank" rel="noopener">⛶ Открыть игру на весь экран</a></p></details>
   <dl class="specs" data-reveal><div><dt>Команды</dt><dd>до 8 стран</dd></div><div><dt>Раунд</dt><dd>до 150 сек</dd></div><div><dt>Дистанция</dt><dd>2000 м</dd></div><div><dt>Формат</dt><dd>1080×1920</dd></div></dl>
   <div style="display:grid;gap:16px">
     <h2>Что делают зрители</h2>
@@ -1442,7 +1333,7 @@ img.ss-ic{width:1.2em;height:1.2em;vertical-align:-.25em;display:inline-block;ob
     <div class="row" style="justify-content:space-between"><h2>Запустить в эфире</h2><span class="price-tag"><b>$1.99</b> / месяц</span></div>
     <p class="muted">Нужна только бесплатная программа TikFinity. От нас ничего ставить не надо: игра открывается в браузере, а лаунчер выдаёт готовую ссылку для OBS или LIVE Studio.</p>
     <div class="row">
-      <a class="btn mg-btn hot" href="launcher/?game=horse-race">⚡ Подключить через лаунчер</a>
+      <a class="btn mg-btn hot" href="launcher/?game=horse-race&amp;go=1">⚡ Подключить через лаунчер</a>
       <a class="btn mg-btn ghost buy" data-buy="horse-race" href="#pricing" hidden>💳 Оформить за $1.99/мес</a>
       <a class="btn mg-btn ghost" href="games/horse-race/index.html" target="_blank" rel="noopener">▶ Играть демо</a>
     </div>
@@ -1453,17 +1344,12 @@ img.ss-ic{width:1.2em;height:1.2em;vertical-align:-.25em;display:inline-block;ob
 <section class="view" id="v-gvb" hidden>
   <div style="display:grid;gap:12px">
     <p class="eyebrow">Дуэль №7</p>
-    <h1>Девушки против парней</h1>
-    <p class="muted" style="max-width:62ch;font-size:18px">Фраза для эфира: «Кто сильнее: девушки или парни?» Ниже работает настоящая игра в демо-режиме.</p>
+    <h1><img class="ss-ava-h" src="games/_avatars/girls-vs-boys.webp" alt="" decoding="async">Девушки против парней</h1>
+    <p class="muted" style="max-width:62ch;font-size:18px">Фраза для эфира: «Кто сильнее: девушки или парни?»</p>
   </div>
-  <div class="game">
-    <div class="stage"><iframe src="games/girls-vs-boys/index.html" title="Игра «Девушки против парней», демо-режим" loading="lazy"></iframe></div>
-    <div class="controls">
-      <h3>Это настоящая игра</h3>
-      <p class="muted" style="font-size:15px">В окне игры есть пульт ведущего: дари подарки сам, как будто ты зритель. H прячет пульт.</p>
-      <a class="btn mg-btn ghost" href="games/girls-vs-boys/index.html" target="_blank" rel="noopener">⛶ Открыть игру на весь экран</a>
-    </div>
-  </div>
+
+  <article data-spv="girls-vs-boys"><a class="btn mg-btn ghost" href="games/girls-vs-boys/index.html">🎮 Открыть игру</a></article>
+  <details class="spv-more"><summary><span>🎛 Пульт ведущего и клавиши</span></summary><p>На отдельной странице игры есть пульт ведущего: отправляй подарки сам, как будто ты зритель. H прячет пульт.</p><p><a class="btn mg-btn ghost" href="games/girls-vs-boys/index.html" target="_blank" rel="noopener">⛶ Открыть игру на весь экран</a></p></details>
   <dl class="specs" data-reveal><div><dt>Команды</dt><dd>девушки и парни</dd></div><div><dt>Раунд</dt><dd>90 сек</dd></div><div><dt>Досрочно</dt><dd>стена дожата до 82%</dd></div><div><dt>Формат</dt><dd>1080×1920</dd></div></dl>
   <div style="display:grid;gap:16px">
     <h2>Что делают зрители</h2>
@@ -1474,7 +1360,7 @@ img.ss-ic{width:1.2em;height:1.2em;vertical-align:-.25em;display:inline-block;ob
     <div class="row" style="justify-content:space-between"><h2>Запустить в эфире</h2><span class="price-tag"><b>$1.99</b> / месяц</span></div>
     <p class="muted">Нужна только бесплатная программа TikFinity. От нас ничего ставить не надо: игра открывается в браузере, а лаунчер выдаёт готовую ссылку для OBS или LIVE Studio.</p>
     <div class="row">
-      <a class="btn mg-btn hot" href="launcher/?game=girls-vs-boys">⚡ Подключить через лаунчер</a>
+      <a class="btn mg-btn hot" href="launcher/?game=girls-vs-boys&amp;go=1">⚡ Подключить через лаунчер</a>
       <a class="btn mg-btn ghost buy" data-buy="girls-vs-boys" href="#pricing" hidden>💳 Оформить за $1.99/мес</a>
       <a class="btn mg-btn ghost" href="games/girls-vs-boys/index.html" target="_blank" rel="noopener">▶ Играть демо</a>
     </div>
@@ -1485,17 +1371,12 @@ img.ss-ic{width:1.2em;height:1.2em;vertical-align:-.25em;display:inline-block;ob
 <section class="view" id="v-garden" hidden>
   <div style="display:grid;gap:12px">
     <p class="eyebrow">Игра №17</p>
-    <h1>Сад против зрителей</h1>
-    <p class="muted" style="max-width:62ch;font-size:18px">Фраза для эфира: «Сломаете мой сад за 150 секунд?» Ниже работает настоящая игра в демо-режиме.</p>
+    <h1><img class="ss-ava-h" src="games/_avatars/garden-defense.webp" alt="" decoding="async">Сад против зрителей</h1>
+    <p class="muted" style="max-width:62ch;font-size:18px">Фраза для эфира: «Сломаете мой сад за 150 секунд?»</p>
   </div>
-  <div class="game">
-    <div class="stage"><iframe src="games/garden-defense/index.html" title="Игра «Сад против зрителей», демо-режим" loading="lazy"></iframe></div>
-    <div class="controls">
-      <h3>Это настоящая игра</h3>
-      <p class="muted" style="font-size:15px">В окне игры есть пульт ведущего: дари подарки сам, как будто ты зритель. H прячет пульт.</p>
-      <a class="btn mg-btn ghost" href="games/garden-defense/index.html" target="_blank" rel="noopener">⛶ Открыть игру на весь экран</a>
-    </div>
-  </div>
+
+  <article data-spv="garden-defense"><a class="btn mg-btn ghost" href="games/garden-defense/index.html">🎮 Открыть игру</a></article>
+  <details class="spv-more"><summary><span>🎛 Пульт ведущего и клавиши</span></summary><p>На отдельной странице игры есть пульт ведущего: отправляй подарки сам, как будто ты зритель. H прячет пульт.</p><p><a class="btn mg-btn ghost" href="games/garden-defense/index.html" target="_blank" rel="noopener">⛶ Открыть игру на весь экран</a></p></details>
   <dl class="specs" data-reveal><div><dt>Команды</dt><dd>весь чат против сада</dd></div><div><dt>Раунд</dt><dd>150 сек</dd></div><div><dt>Монстров</dt><dd>10 видов</dd></div><div><dt>Формат</dt><dd>1080×1920</dd></div></dl>
   <div style="display:grid;gap:16px">
     <h2>Что делают зрители</h2>
@@ -1506,7 +1387,7 @@ img.ss-ic{width:1.2em;height:1.2em;vertical-align:-.25em;display:inline-block;ob
     <div class="row" style="justify-content:space-between"><h2>Запустить в эфире</h2><span class="price-tag"><b>$1.99</b> / месяц</span></div>
     <p class="muted">Нужна только бесплатная программа TikFinity. От нас ничего ставить не надо: игра открывается в браузере, а лаунчер выдаёт готовую ссылку для OBS или LIVE Studio.</p>
     <div class="row">
-      <a class="btn mg-btn hot" href="launcher/?game=garden-defense">⚡ Подключить через лаунчер</a>
+      <a class="btn mg-btn hot" href="launcher/?game=garden-defense&amp;go=1">⚡ Подключить через лаунчер</a>
       <a class="btn mg-btn ghost buy" data-buy="garden-defense" href="#pricing" hidden>💳 Оформить за $1.99/мес</a>
       <a class="btn mg-btn ghost" href="games/garden-defense/index.html" target="_blank" rel="noopener">▶ Играть демо</a>
     </div>
@@ -1517,17 +1398,12 @@ img.ss-ic{width:1.2em;height:1.2em;vertical-align:-.25em;display:inline-block;ob
 <section class="view" id="v-blades" hidden>
   <div style="display:grid;gap:12px">
     <p class="eyebrow">Игра №18</p>
-    <h1>Арена лезвий</h1>
-    <p class="muted" style="max-width:62ch;font-size:18px">Фраза для эфира: «Кто последним останется на арене?» Ниже работает настоящая игра в демо-режиме.</p>
+    <h1><img class="ss-ava-h" src="games/_avatars/blade-arena.webp" alt="" decoding="async">Арена лезвий</h1>
+    <p class="muted" style="max-width:62ch;font-size:18px">Фраза для эфира: «Кто последним останется на арене?»</p>
   </div>
-  <div class="game">
-    <div class="stage"><iframe src="games/blade-arena/index.html" title="Игра «Арена лезвий», демо-режим" loading="lazy"></iframe></div>
-    <div class="controls">
-      <h3>Это настоящая игра</h3>
-      <p class="muted" style="font-size:15px">В окне игры есть пульт ведущего: дари подарки сам, как будто ты зритель. H прячет пульт.</p>
-      <a class="btn mg-btn ghost" href="games/blade-arena/index.html" target="_blank" rel="noopener">⛶ Открыть игру на весь экран</a>
-    </div>
-  </div>
+
+  <article data-spv="blade-arena"><a class="btn mg-btn ghost" href="games/blade-arena/index.html">🎮 Открыть игру</a></article>
+  <details class="spv-more"><summary><span>🎛 Пульт ведущего и клавиши</span></summary><p>На отдельной странице игры есть пульт ведущего: отправляй подарки сам, как будто ты зритель. H прячет пульт.</p><p><a class="btn mg-btn ghost" href="games/blade-arena/index.html" target="_blank" rel="noopener">⛶ Открыть игру на весь экран</a></p></details>
   <dl class="specs" data-reveal><div><dt>Команды</dt><dd>все против всех</dd></div><div><dt>Раунд</dt><dd>120 сек</dd></div><div><dt>Вход</dt><dd>любой комментарий</dd></div><div><dt>Формат</dt><dd>1080×1920</dd></div></dl>
   <div style="display:grid;gap:16px">
     <h2>Что делают зрители</h2>
@@ -1538,7 +1414,7 @@ img.ss-ic{width:1.2em;height:1.2em;vertical-align:-.25em;display:inline-block;ob
     <div class="row" style="justify-content:space-between"><h2>Запустить в эфире</h2><span class="price-tag"><b>$1.99</b> / месяц</span></div>
     <p class="muted">Нужна только бесплатная программа TikFinity. От нас ничего ставить не надо: игра открывается в браузере, а лаунчер выдаёт готовую ссылку для OBS или LIVE Studio.</p>
     <div class="row">
-      <a class="btn mg-btn hot" href="launcher/?game=blade-arena">⚡ Подключить через лаунчер</a>
+      <a class="btn mg-btn hot" href="launcher/?game=blade-arena&amp;go=1">⚡ Подключить через лаунчер</a>
       <a class="btn mg-btn ghost buy" data-buy="blade-arena" href="#pricing" hidden>💳 Оформить за $1.99/мес</a>
       <a class="btn mg-btn ghost" href="games/blade-arena/index.html" target="_blank" rel="noopener">▶ Играть демо</a>
     </div>
@@ -1549,17 +1425,12 @@ img.ss-ic{width:1.2em;height:1.2em;vertical-align:-.25em;display:inline-block;ob
 <section class="view" id="v-car" hidden>
   <div style="display:grid;gap:12px">
     <p class="eyebrow">Игра №19</p>
-    <h1>Машина на подарках</h1>
-    <p class="muted" style="max-width:62ch;font-size:18px">Фраза для эфира: «Сможем побить рекорд дня?» Ниже работает настоящая игра в демо-режиме.</p>
+    <h1><img class="ss-ava-h" src="games/_avatars/gift-car.webp" alt="" decoding="async">Машина на подарках</h1>
+    <p class="muted" style="max-width:62ch;font-size:18px">Фраза для эфира: «Сможем побить рекорд дня?»</p>
   </div>
-  <div class="game">
-    <div class="stage"><iframe src="games/gift-car/index.html" title="Игра «Машина на подарках», демо-режим" loading="lazy"></iframe></div>
-    <div class="controls">
-      <h3>Это настоящая игра</h3>
-      <p class="muted" style="font-size:15px">В окне игры есть пульт ведущего: дари подарки сам, как будто ты зритель. H прячет пульт.</p>
-      <a class="btn mg-btn ghost" href="games/gift-car/index.html" target="_blank" rel="noopener">⛶ Открыть игру на весь экран</a>
-    </div>
-  </div>
+
+  <article data-spv="gift-car"><a class="btn mg-btn ghost" href="games/gift-car/index.html">🎮 Открыть игру</a></article>
+  <details class="spv-more"><summary><span>🎛 Пульт ведущего и клавиши</span></summary><p>На отдельной странице игры есть пульт ведущего: отправляй подарки сам, как будто ты зритель. H прячет пульт.</p><p><a class="btn mg-btn ghost" href="games/gift-car/index.html" target="_blank" rel="noopener">⛶ Открыть игру на весь экран</a></p></details>
   <dl class="specs" data-reveal><div><dt>Команды</dt><dd>весь чат вместе</dd></div><div><dt>Заезд</dt><dd>пока есть бензин</dd></div><div><dt>Цель</dt><dd>рекорд дня</dd></div><div><dt>Формат</dt><dd>1080×1920</dd></div></dl>
   <div style="display:grid;gap:16px">
     <h2>Что делают зрители</h2>
@@ -1570,7 +1441,7 @@ img.ss-ic{width:1.2em;height:1.2em;vertical-align:-.25em;display:inline-block;ob
     <div class="row" style="justify-content:space-between"><h2>Запустить в эфире</h2><span class="price-tag"><b>$1.99</b> / месяц</span></div>
     <p class="muted">Нужна только бесплатная программа TikFinity. От нас ничего ставить не надо: игра открывается в браузере, а лаунчер выдаёт готовую ссылку для OBS или LIVE Studio.</p>
     <div class="row">
-      <a class="btn mg-btn hot" href="launcher/?game=gift-car">⚡ Подключить через лаунчер</a>
+      <a class="btn mg-btn hot" href="launcher/?game=gift-car&amp;go=1">⚡ Подключить через лаунчер</a>
       <a class="btn mg-btn ghost buy" data-buy="gift-car" href="#pricing" hidden>💳 Оформить за $1.99/мес</a>
       <a class="btn mg-btn ghost" href="games/gift-car/index.html" target="_blank" rel="noopener">▶ Играть демо</a>
     </div>
@@ -1581,17 +1452,12 @@ img.ss-ic{width:1.2em;height:1.2em;vertical-align:-.25em;display:inline-block;ob
 <section class="view" id="v-hoh" hidden>
   <div style="display:grid;gap:12px">
     <p class="eyebrow">Игра №20</p>
-    <h1>Помоги или помешай</h1>
-    <p class="muted" style="max-width:62ch;font-size:18px">Фраза для эфира: «Поможете добежать или помешаете?» Ниже работает настоящая игра в демо-режиме.</p>
+    <h1><img class="ss-ava-h" src="games/_avatars/help-or-hinder.webp" alt="" decoding="async">Помоги или помешай</h1>
+    <p class="muted" style="max-width:62ch;font-size:18px">Фраза для эфира: «Поможете добежать или помешаете?»</p>
   </div>
-  <div class="game">
-    <div class="stage"><iframe src="games/help-or-hinder/index.html" title="Игра «Помоги или помешай», демо-режим" loading="lazy"></iframe></div>
-    <div class="controls">
-      <h3>Это настоящая игра</h3>
-      <p class="muted" style="font-size:15px">В окне игры есть пульт ведущего: дари подарки сам, как будто ты зритель. H прячет пульт.</p>
-      <a class="btn mg-btn ghost" href="games/help-or-hinder/index.html" target="_blank" rel="noopener">⛶ Открыть игру на весь экран</a>
-    </div>
-  </div>
+
+  <article data-spv="help-or-hinder"><a class="btn mg-btn ghost" href="games/help-or-hinder/index.html">🎮 Открыть игру</a></article>
+  <details class="spv-more"><summary><span>🎛 Пульт ведущего и клавиши</span></summary><p>На отдельной странице игры есть пульт ведущего: отправляй подарки сам, как будто ты зритель. H прячет пульт.</p><p><a class="btn mg-btn ghost" href="games/help-or-hinder/index.html" target="_blank" rel="noopener">⛶ Открыть игру на весь экран</a></p></details>
   <dl class="specs" data-reveal><div><dt>Команды</dt><dd>помочь и помешать</dd></div><div><dt>Забег</dt><dd>2000 м, ~110 сек</dd></div><div><dt>Старт</dt><dd>5 сердец</dd></div><div><dt>Формат</dt><dd>1080×1920</dd></div></dl>
   <div style="display:grid;gap:16px">
     <h2>Что делают зрители</h2>
@@ -1602,7 +1468,7 @@ img.ss-ic{width:1.2em;height:1.2em;vertical-align:-.25em;display:inline-block;ob
     <div class="row" style="justify-content:space-between"><h2>Запустить в эфире</h2><span class="price-tag"><b>$1.99</b> / месяц</span></div>
     <p class="muted">Нужна только бесплатная программа TikFinity. От нас ничего ставить не надо: игра открывается в браузере, а лаунчер выдаёт готовую ссылку для OBS или LIVE Studio.</p>
     <div class="row">
-      <a class="btn mg-btn hot" href="launcher/?game=help-or-hinder">⚡ Подключить через лаунчер</a>
+      <a class="btn mg-btn hot" href="launcher/?game=help-or-hinder&amp;go=1">⚡ Подключить через лаунчер</a>
       <a class="btn mg-btn ghost buy" data-buy="help-or-hinder" href="#pricing" hidden>💳 Оформить за $1.99/мес</a>
       <a class="btn mg-btn ghost" href="games/help-or-hinder/index.html" target="_blank" rel="noopener">▶ Играть демо</a>
     </div>
@@ -1618,17 +1484,12 @@ img.ss-ic{width:1.2em;height:1.2em;vertical-align:-.25em;display:inline-block;ob
 <section class="view" id="v-plinko" hidden>
   <div style="display:grid;gap:12px">
     <p class="eyebrow">Игра №21</p>
-    <h1>Плинко звёзд</h1>
-    <p class="muted" style="max-width:62ch;font-size:18px">Фраза для эфира: «Чей шарик упадёт в ×5?» Ниже работает настоящая игра в демо-режиме.</p>
+    <h1><img class="ss-ava-h" src="games/_avatars/plinko.webp" alt="" decoding="async">Плинко звёзд</h1>
+    <p class="muted" style="max-width:62ch;font-size:18px">Фраза для эфира: «Чей шарик упадёт в ×5?»</p>
   </div>
-  <div class="game">
-    <div class="stage"><iframe src="games/plinko/index.html" title="Игра «Плинко звёзд», демо-режим" loading="lazy"></iframe></div>
-    <div class="controls">
-      <h3>Это настоящая игра</h3>
-      <p class="muted" style="font-size:15px">В окне игры есть пульт ведущего: дари подарки сам, как будто ты зритель. H прячет пульт.</p>
-      <a class="btn mg-btn ghost" href="games/plinko/index.html" target="_blank" rel="noopener">⛶ Открыть игру на весь экран</a>
-    </div>
-  </div>
+
+  <article data-spv="plinko"><a class="btn mg-btn ghost" href="games/plinko/index.html">🎮 Открыть игру</a></article>
+  <details class="spv-more"><summary><span>🎛 Пульт ведущего и клавиши</span></summary><p>На отдельной странице игры есть пульт ведущего: отправляй подарки сам, как будто ты зритель. H прячет пульт.</p><p><a class="btn mg-btn ghost" href="games/plinko/index.html" target="_blank" rel="noopener">⛶ Открыть игру на весь экран</a></p></details>
   <dl class="specs" data-reveal><div><dt>Команды</dt><dd>все против всех</dd></div><div><dt>Раунд</dt><dd>180 сек</dd></div><div><dt>Вход</dt><dd>любой комментарий</dd></div><div><dt>Формат</dt><dd>1080×1920</dd></div></dl>
   <div style="display:grid;gap:16px">
     <h2>Что делают зрители</h2>
@@ -1639,7 +1500,7 @@ img.ss-ic{width:1.2em;height:1.2em;vertical-align:-.25em;display:inline-block;ob
     <div class="row" style="justify-content:space-between"><h2>Запустить в эфире</h2><span class="price-tag"><b>$1.99</b> / месяц</span></div>
     <p class="muted">Нужна только бесплатная программа TikFinity. От нас ничего ставить не надо: игра открывается в браузере, а лаунчер выдаёт готовую ссылку для OBS или LIVE Studio.</p>
     <div class="row">
-      <a class="btn mg-btn hot" href="launcher/?game=plinko">⚡ Подключить через лаунчер</a>
+      <a class="btn mg-btn hot" href="launcher/?game=plinko&amp;go=1">⚡ Подключить через лаунчер</a>
       <a class="btn mg-btn ghost buy" data-buy="plinko" href="#pricing" hidden>💳 Оформить за $1.99/мес</a>
       <a class="btn mg-btn ghost" href="games/plinko/index.html" target="_blank" rel="noopener">▶ Играть демо</a>
     </div>
@@ -1650,17 +1511,12 @@ img.ss-ic{width:1.2em;height:1.2em;vertical-align:-.25em;display:inline-block;ob
 <section class="view" id="v-pballs" hidden>
   <div style="display:grid;gap:12px">
     <p class="eyebrow">Игра №22</p>
-    <h1>Шарики-маляры</h1>
-    <p class="muted" style="max-width:62ch;font-size:18px">Фраза для эфира: «Чья команда закрасит больше поля?» Ниже работает настоящая игра в демо-режиме.</p>
+    <h1><img class="ss-ava-h" src="games/_avatars/paint-balls.webp" alt="" decoding="async">Шарики-маляры</h1>
+    <p class="muted" style="max-width:62ch;font-size:18px">Фраза для эфира: «Чья команда закрасит больше поля?»</p>
   </div>
-  <div class="game">
-    <div class="stage"><iframe src="games/paint-balls/index.html" title="Игра «Шарики-маляры», демо-режим" loading="lazy"></iframe></div>
-    <div class="controls">
-      <h3>Это настоящая игра</h3>
-      <p class="muted" style="font-size:15px">В окне игры есть пульт ведущего: дари подарки сам, как будто ты зритель. H прячет пульт.</p>
-      <a class="btn mg-btn ghost" href="games/paint-balls/index.html" target="_blank" rel="noopener">⛶ Открыть игру на весь экран</a>
-    </div>
-  </div>
+
+  <article data-spv="paint-balls"><a class="btn mg-btn ghost" href="games/paint-balls/index.html">🎮 Открыть игру</a></article>
+  <details class="spv-more"><summary><span>🎛 Пульт ведущего и клавиши</span></summary><p>На отдельной странице игры есть пульт ведущего: отправляй подарки сам, как будто ты зритель. H прячет пульт.</p><p><a class="btn mg-btn ghost" href="games/paint-balls/index.html" target="_blank" rel="noopener">⛶ Открыть игру на весь экран</a></p></details>
   <dl class="specs" data-reveal><div><dt>Команды</dt><dd>2–4 команды</dd></div><div><dt>Раунд</dt><dd>180 сек</dd></div><div><dt>Вход</dt><dd>номер 1–4</dd></div><div><dt>Формат</dt><dd>1080×1920</dd></div></dl>
   <div style="display:grid;gap:16px">
     <h2>Что делают зрители</h2>
@@ -1671,7 +1527,7 @@ img.ss-ic{width:1.2em;height:1.2em;vertical-align:-.25em;display:inline-block;ob
     <div class="row" style="justify-content:space-between"><h2>Запустить в эфире</h2><span class="price-tag"><b>$1.99</b> / месяц</span></div>
     <p class="muted">Нужна только бесплатная программа TikFinity. От нас ничего ставить не надо: игра открывается в браузере, а лаунчер выдаёт готовую ссылку для OBS или LIVE Studio.</p>
     <div class="row">
-      <a class="btn mg-btn hot" href="launcher/?game=paint-balls">⚡ Подключить через лаунчер</a>
+      <a class="btn mg-btn hot" href="launcher/?game=paint-balls&amp;go=1">⚡ Подключить через лаунчер</a>
       <a class="btn mg-btn ghost buy" data-buy="paint-balls" href="#pricing" hidden>💳 Оформить за $1.99/мес</a>
       <a class="btn mg-btn ghost" href="games/paint-balls/index.html" target="_blank" rel="noopener">▶ Играть демо</a>
     </div>
@@ -1682,17 +1538,12 @@ img.ss-ic{width:1.2em;height:1.2em;vertical-align:-.25em;display:inline-block;ob
 <section class="view" id="v-sumo" hidden>
   <div style="display:grid;gap:12px">
     <p class="eyebrow">Игра №23</p>
-    <h1>Сумо-шары</h1>
-    <p class="muted" style="max-width:62ch;font-size:18px">Фраза для эфира: «Кто последним устоит на ринге?» Ниже работает настоящая игра в демо-режиме.</p>
+    <h1><img class="ss-ava-h" src="games/_avatars/sumo-balls.webp" alt="" decoding="async">Сумо-шары</h1>
+    <p class="muted" style="max-width:62ch;font-size:18px">Фраза для эфира: «Кто последним устоит на ринге?»</p>
   </div>
-  <div class="game">
-    <div class="stage"><iframe src="games/sumo-balls/index.html" title="Игра «Сумо-шары», демо-режим" loading="lazy"></iframe></div>
-    <div class="controls">
-      <h3>Это настоящая игра</h3>
-      <p class="muted" style="font-size:15px">В окне игры есть пульт ведущего: дари подарки сам, как будто ты зритель. H прячет пульт.</p>
-      <a class="btn mg-btn ghost" href="games/sumo-balls/index.html" target="_blank" rel="noopener">⛶ Открыть игру на весь экран</a>
-    </div>
-  </div>
+
+  <article data-spv="sumo-balls"><a class="btn mg-btn ghost" href="games/sumo-balls/index.html">🎮 Открыть игру</a></article>
+  <details class="spv-more"><summary><span>🎛 Пульт ведущего и клавиши</span></summary><p>На отдельной странице игры есть пульт ведущего: отправляй подарки сам, как будто ты зритель. H прячет пульт.</p><p><a class="btn mg-btn ghost" href="games/sumo-balls/index.html" target="_blank" rel="noopener">⛶ Открыть игру на весь экран</a></p></details>
   <dl class="specs" data-reveal><div><dt>Команды</dt><dd>все против всех</dd></div><div><dt>Раунд</dt><dd>100 сек</dd></div><div><dt>Вход</dt><dd>любой комментарий</dd></div><div><dt>Формат</dt><dd>1080×1920</dd></div></dl>
   <div style="display:grid;gap:16px">
     <h2>Что делают зрители</h2>
@@ -1703,7 +1554,7 @@ img.ss-ic{width:1.2em;height:1.2em;vertical-align:-.25em;display:inline-block;ob
     <div class="row" style="justify-content:space-between"><h2>Запустить в эфире</h2><span class="price-tag"><b>$1.99</b> / месяц</span></div>
     <p class="muted">Нужна только бесплатная программа TikFinity. От нас ничего ставить не надо: игра открывается в браузере, а лаунчер выдаёт готовую ссылку для OBS или LIVE Studio.</p>
     <div class="row">
-      <a class="btn mg-btn hot" href="launcher/?game=sumo-balls">⚡ Подключить через лаунчер</a>
+      <a class="btn mg-btn hot" href="launcher/?game=sumo-balls&amp;go=1">⚡ Подключить через лаунчер</a>
       <a class="btn mg-btn ghost buy" data-buy="sumo-balls" href="#pricing" hidden>💳 Оформить за $1.99/мес</a>
       <a class="btn mg-btn ghost" href="games/sumo-balls/index.html" target="_blank" rel="noopener">▶ Играть демо</a>
     </div>
@@ -1714,17 +1565,12 @@ img.ss-ic{width:1.2em;height:1.2em;vertical-align:-.25em;display:inline-block;ob
 <section class="view" id="v-eaters" hidden>
   <div style="display:grid;gap:12px">
     <p class="eyebrow">Игра №24</p>
-    <h1>Обжорики</h1>
-    <p class="muted" style="max-width:62ch;font-size:18px">Фраза для эфира: «Кто станет главным обжорой эфира?» Ниже работает настоящая игра в демо-режиме.</p>
+    <h1><img class="ss-ava-h" src="games/_avatars/orb-eaters.webp" alt="" decoding="async">Обжорики</h1>
+    <p class="muted" style="max-width:62ch;font-size:18px">Фраза для эфира: «Кто станет главным обжорой эфира?»</p>
   </div>
-  <div class="game">
-    <div class="stage"><iframe src="games/orb-eaters/index.html" title="Игра «Обжорики», демо-режим" loading="lazy"></iframe></div>
-    <div class="controls">
-      <h3>Это настоящая игра</h3>
-      <p class="muted" style="font-size:15px">В окне игры есть пульт ведущего: дари подарки сам, как будто ты зритель. H прячет пульт.</p>
-      <a class="btn mg-btn ghost" href="games/orb-eaters/index.html" target="_blank" rel="noopener">⛶ Открыть игру на весь экран</a>
-    </div>
-  </div>
+
+  <article data-spv="orb-eaters"><a class="btn mg-btn ghost" href="games/orb-eaters/index.html">🎮 Открыть игру</a></article>
+  <details class="spv-more"><summary><span>🎛 Пульт ведущего и клавиши</span></summary><p>На отдельной странице игры есть пульт ведущего: отправляй подарки сам, как будто ты зритель. H прячет пульт.</p><p><a class="btn mg-btn ghost" href="games/orb-eaters/index.html" target="_blank" rel="noopener">⛶ Открыть игру на весь экран</a></p></details>
   <dl class="specs" data-reveal><div><dt>Команды</dt><dd>все против всех</dd></div><div><dt>Раунд</dt><dd>150 сек</dd></div><div><dt>Вход</dt><dd>любой комментарий</dd></div><div><dt>Формат</dt><dd>1080×1920</dd></div></dl>
   <div style="display:grid;gap:16px">
     <h2>Что делают зрители</h2>
@@ -1735,7 +1581,7 @@ img.ss-ic{width:1.2em;height:1.2em;vertical-align:-.25em;display:inline-block;ob
     <div class="row" style="justify-content:space-between"><h2>Запустить в эфире</h2><span class="price-tag"><b>$1.99</b> / месяц</span></div>
     <p class="muted">Нужна только бесплатная программа TikFinity. От нас ничего ставить не надо: игра открывается в браузере, а лаунчер выдаёт готовую ссылку для OBS или LIVE Studio.</p>
     <div class="row">
-      <a class="btn mg-btn hot" href="launcher/?game=orb-eaters">⚡ Подключить через лаунчер</a>
+      <a class="btn mg-btn hot" href="launcher/?game=orb-eaters&amp;go=1">⚡ Подключить через лаунчер</a>
       <a class="btn mg-btn ghost buy" data-buy="orb-eaters" href="#pricing" hidden>💳 Оформить за $1.99/мес</a>
       <a class="btn mg-btn ghost" href="games/orb-eaters/index.html" target="_blank" rel="noopener">▶ Играть демо</a>
     </div>
@@ -1746,17 +1592,12 @@ img.ss-ic{width:1.2em;height:1.2em;vertical-align:-.25em;display:inline-block;ob
 <section class="view" id="v-bubble" hidden>
   <div style="display:grid;gap:12px">
     <p class="eyebrow">Игра №25</p>
-    <h1>Бабл-бум</h1>
-    <p class="muted" style="max-width:62ch;font-size:18px">Фраза для эфира: «Чей вдох лопнет пузырь?» Ниже работает настоящая игра в демо-режиме.</p>
+    <h1><img class="ss-ava-h" src="games/_avatars/bubble-pop.webp" alt="" decoding="async">Бабл-бум</h1>
+    <p class="muted" style="max-width:62ch;font-size:18px">Фраза для эфира: «Чей вдох лопнет пузырь?»</p>
   </div>
-  <div class="game">
-    <div class="stage"><iframe src="games/bubble-pop/index.html" title="Игра «Бабл-бум», демо-режим" loading="lazy"></iframe></div>
-    <div class="controls">
-      <h3>Это настоящая игра</h3>
-      <p class="muted" style="font-size:15px">В окне игры есть пульт ведущего: дари подарки сам, как будто ты зритель. H прячет пульт.</p>
-      <a class="btn mg-btn ghost" href="games/bubble-pop/index.html" target="_blank" rel="noopener">⛶ Открыть игру на весь экран</a>
-    </div>
-  </div>
+
+  <article data-spv="bubble-pop"><a class="btn mg-btn ghost" href="games/bubble-pop/index.html">🎮 Открыть игру</a></article>
+  <details class="spv-more"><summary><span>🎛 Пульт ведущего и клавиши</span></summary><p>На отдельной странице игры есть пульт ведущего: отправляй подарки сам, как будто ты зритель. H прячет пульт.</p><p><a class="btn mg-btn ghost" href="games/bubble-pop/index.html" target="_blank" rel="noopener">⛶ Открыть игру на весь экран</a></p></details>
   <dl class="specs" data-reveal><div><dt>Команды</dt><dd>весь чат вместе</dd></div><div><dt>Раунд</dt><dd>до лопания</dd></div><div><dt>Вход</dt><dd>любой комментарий</dd></div><div><dt>Формат</dt><dd>1080×1920</dd></div></dl>
   <div style="display:grid;gap:16px">
     <h2>Что делают зрители</h2>
@@ -1767,7 +1608,7 @@ img.ss-ic{width:1.2em;height:1.2em;vertical-align:-.25em;display:inline-block;ob
     <div class="row" style="justify-content:space-between"><h2>Запустить в эфире</h2><span class="price-tag"><b>$1.99</b> / месяц</span></div>
     <p class="muted">Нужна только бесплатная программа TikFinity. От нас ничего ставить не надо: игра открывается в браузере, а лаунчер выдаёт готовую ссылку для OBS или LIVE Studio.</p>
     <div class="row">
-      <a class="btn mg-btn hot" href="launcher/?game=bubble-pop">⚡ Подключить через лаунчер</a>
+      <a class="btn mg-btn hot" href="launcher/?game=bubble-pop&amp;go=1">⚡ Подключить через лаунчер</a>
       <a class="btn mg-btn ghost buy" data-buy="bubble-pop" href="#pricing" hidden>💳 Оформить за $1.99/мес</a>
       <a class="btn mg-btn ghost" href="games/bubble-pop/index.html" target="_blank" rel="noopener">▶ Играть демо</a>
     </div>
@@ -1778,17 +1619,12 @@ img.ss-ic{width:1.2em;height:1.2em;vertical-align:-.25em;display:inline-block;ob
 <section class="view" id="v-snake" hidden>
   <div style="display:grid;gap:12px">
     <p class="eyebrow">Игра №26</p>
-    <h1>Змейка чата</h1>
-    <p class="muted" style="max-width:62ch;font-size:18px">Фраза для эфира: «Растим или взрываем?» Ниже работает настоящая игра в демо-режиме.</p>
+    <h1><img class="ss-ava-h" src="games/_avatars/chat-snake.webp" alt="" decoding="async">Змейка чата</h1>
+    <p class="muted" style="max-width:62ch;font-size:18px">Фраза для эфира: «Растим или взрываем?»</p>
   </div>
-  <div class="game">
-    <div class="stage"><iframe src="games/chat-snake/index.html" title="Игра «Змейка чата», демо-режим" loading="lazy"></iframe></div>
-    <div class="controls">
-      <h3>Это настоящая игра</h3>
-      <p class="muted" style="font-size:15px">В окне игры есть пульт ведущего: дари подарки сам, как будто ты зритель. H прячет пульт.</p>
-      <a class="btn mg-btn ghost" href="games/chat-snake/index.html" target="_blank" rel="noopener">⛶ Открыть игру на весь экран</a>
-    </div>
-  </div>
+
+  <article data-spv="chat-snake"><a class="btn mg-btn ghost" href="games/chat-snake/index.html">🎮 Открыть игру</a></article>
+  <details class="spv-more"><summary><span>🎛 Пульт ведущего и клавиши</span></summary><p>На отдельной странице игры есть пульт ведущего: отправляй подарки сам, как будто ты зритель. H прячет пульт.</p><p><a class="btn mg-btn ghost" href="games/chat-snake/index.html" target="_blank" rel="noopener">⛶ Открыть игру на весь экран</a></p></details>
   <dl class="specs" data-reveal><div><dt>Команды</dt><dd>🍏 растим и 💣 взрываем</dd></div><div><dt>Раунд</dt><dd>180 сек</dd></div><div><dt>Вход</dt><dd>1 или 2 в чат</dd></div><div><dt>Формат</dt><dd>1080×1920</dd></div></dl>
   <div style="display:grid;gap:16px">
     <h2>Что делают зрители</h2>
@@ -1799,7 +1635,7 @@ img.ss-ic{width:1.2em;height:1.2em;vertical-align:-.25em;display:inline-block;ob
     <div class="row" style="justify-content:space-between"><h2>Запустить в эфире</h2><span class="price-tag"><b>$1.99</b> / месяц</span></div>
     <p class="muted">Нужна только бесплатная программа TikFinity. От нас ничего ставить не надо: игра открывается в браузере, а лаунчер выдаёт готовую ссылку для OBS или LIVE Studio.</p>
     <div class="row">
-      <a class="btn mg-btn hot" href="launcher/?game=chat-snake">⚡ Подключить через лаунчер</a>
+      <a class="btn mg-btn hot" href="launcher/?game=chat-snake&amp;go=1">⚡ Подключить через лаунчер</a>
       <a class="btn mg-btn ghost buy" data-buy="chat-snake" href="#pricing" hidden>💳 Оформить за $1.99/мес</a>
       <a class="btn mg-btn ghost" href="games/chat-snake/index.html" target="_blank" rel="noopener">▶ Играть демо</a>
     </div>
@@ -1810,17 +1646,12 @@ img.ss-ic{width:1.2em;height:1.2em;vertical-align:-.25em;display:inline-block;ob
 <section class="view" id="v-flight" hidden>
   <div style="display:grid;gap:12px">
     <p class="eyebrow">Игра №27</p>
-    <h1>Рейс эфира</h1>
-    <p class="muted" style="max-width:62ch;font-size:18px">Фраза для эфира: «Кто сегодня летит первым классом?» Ниже работает настоящая игра в демо-режиме.</p>
+    <h1><img class="ss-ava-h" src="games/_avatars/boarding.webp" alt="" decoding="async">Рейс эфира</h1>
+    <p class="muted" style="max-width:62ch;font-size:18px">Фраза для эфира: «Кто сегодня летит первым классом?»</p>
   </div>
-  <div class="game">
-    <div class="stage"><iframe src="games/boarding/index.html" title="Игра «Рейс эфира», демо-режим" loading="lazy"></iframe></div>
-    <div class="controls">
-      <h3>Это настоящая игра</h3>
-      <p class="muted" style="font-size:15px">В окне игры есть пульт ведущего: дари подарки сам, как будто ты зритель. H прячет пульт.</p>
-      <a class="btn mg-btn ghost" href="games/boarding/index.html" target="_blank" rel="noopener">⛶ Открыть игру на весь экран</a>
-    </div>
-  </div>
+
+  <article data-spv="boarding"><a class="btn mg-btn ghost" href="games/boarding/index.html">🎮 Открыть игру</a></article>
+  <details class="spv-more"><summary><span>🎛 Пульт ведущего и клавиши</span></summary><p>На отдельной странице игры есть пульт ведущего: отправляй подарки сам, как будто ты зритель. H прячет пульт.</p><p><a class="btn mg-btn ghost" href="games/boarding/index.html" target="_blank" rel="noopener">⛶ Открыть игру на весь экран</a></p></details>
   <dl class="specs" data-reveal><div><dt>Команды</dt><dd>весь чат вместе</dd></div><div><dt>Рейс</dt><dd>49 мест или 150 сек</dd></div><div><dt>Вход</dt><dd>любой комментарий</dd></div><div><dt>Формат</dt><dd>1080×1920</dd></div></dl>
   <div style="display:grid;gap:16px">
     <h2>Что делают зрители</h2>
@@ -1831,7 +1662,7 @@ img.ss-ic{width:1.2em;height:1.2em;vertical-align:-.25em;display:inline-block;ob
     <div class="row" style="justify-content:space-between"><h2>Запустить в эфире</h2><span class="price-tag"><b>$1.99</b> / месяц</span></div>
     <p class="muted">Нужна только бесплатная программа TikFinity. От нас ничего ставить не надо: игра открывается в браузере, а лаунчер выдаёт готовую ссылку для OBS или LIVE Studio.</p>
     <div class="row">
-      <a class="btn mg-btn hot" href="launcher/?game=boarding">⚡ Подключить через лаунчер</a>
+      <a class="btn mg-btn hot" href="launcher/?game=boarding&amp;go=1">⚡ Подключить через лаунчер</a>
       <a class="btn mg-btn ghost buy" data-buy="boarding" href="#pricing" hidden>💳 Оформить за $1.99/мес</a>
       <a class="btn mg-btn ghost" href="games/boarding/index.html" target="_blank" rel="noopener">▶ Играть демо</a>
     </div>
@@ -2009,6 +1840,7 @@ window.MagmaFX=MagmaFX; window.StormFX=MagmaFX;
 })();
 
 </script>
+<script src="games/_preview/data.js?v=1"></script><script src="games/_preview/preview.js?v=1"></script>
 <script>
 (function(){
 /* ---------- routing ---------- */
@@ -2026,6 +1858,16 @@ function doRoute(){
   var v=document.getElementById("v-"+h);
   if(!document.startViewTransition){v.classList.remove("mg-enter");void v.offsetWidth;v.classList.add("mg-enter")}
   if(window.MagmaFX){navPill();tabPill();MagmaFX.reveal(v)}
+  preview(v);
+}
+/* страница игры начинается с предпросмотра (games/_preview): ролик раунда и правила, сама игра загружается только по кнопке */
+var pvs={};
+function preview(v){
+  var el=v.querySelector("[data-spv]"),p=el&&el.dataset.spv;
+  Object.keys(pvs).forEach(function(k){if(k!==p)pvs[k].hide()});
+  if(!p||!window.SSPreview)return;
+  if(!pvs[p])pvs[p]=SSPreview.mount(el,{paths:[p],path:p,live:function(){return "games/"+p+"/index.html?src=demo&obs=1"},href:function(){return "launcher/?game="+p+"&go=1"}});
+  pvs[p].show();
 }
 
 function toast(t){var el=document.getElementById("toast");el.textContent=t;el.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(function(){el.hidden=true},1600)}
@@ -2142,22 +1984,13 @@ if(PAY.url&&PAY.anon){
   document.querySelectorAll(".buy-on").forEach(function(e){e.hidden=false});
   document.querySelectorAll(".buy-off").forEach(function(e){e.hidden=true});
 }
-/* phones: start the demo with the host panel folded, with a toggle outside the game frame */
-function foldPanels(){document.querySelectorAll(".stage iframe").forEach(function(f){
-  function apply(){try{var d=f.contentDocument,pn=d&&d.getElementById("panel");if(!pn||pn.dataset.ssFold)return;pn.dataset.ssFold=1;
-    if(pn.style.display==="none")return;pn.style.display="none";
-    var b=f.parentNode.querySelector(".panel-toggle");if(!b){b=document.createElement("button");b.type="button";b.className="panel-toggle";f.parentNode.appendChild(b)}
-    b.textContent="🎛 Пульт ведущего";
-    b.onclick=function(){var hid=pn.style.display==="none";pn.style.display=hid?"":"none";b.textContent=hid?"✕ Скрыть пульт":"🎛 Пульт ведущего"}}catch(e){}}
-  if(f.contentDocument&&f.contentDocument.readyState==="complete")apply();f.addEventListener("load",apply)})}
-foldPanels();
 addEventListener("hashchange",route); route();
 if(document.fonts)document.fonts.ready.then(function(){navPill();tabPill()});
 })();
 </script>
 
 <script src="games/_avatars/avatars.js"></script>
-<script src="games/_tools/phone.js?v=1" defer></script>
+<script src="games/_tools/phone.js?v=2" defer></script>
 <script src="games/_tools/uifx.js" defer></script>
 <script id="ss-freeze">
 /* SMOOTH LAYER (2026-11-25): live game iframes that are off-screen or in a hidden view stop drawing

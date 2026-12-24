@@ -1073,13 +1073,61 @@ img.ss-ic{width:1.2em;height:1.2em;vertical-align:-.25em;display:inline-block;ob
 .vmode{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0 4px}.vmode-l{font:700 13px Manrope,system-ui,sans-serif;color:#cbb7ff;margin-right:2px}.vmode button{padding:10px 16px;border-radius:999px;border:2px solid rgba(192,132,252,.4);background:rgba(46,18,100,.5);color:#fff;font:800 15px Manrope,system-ui,sans-serif;cursor:pointer;transition:border-color .15s,box-shadow .15s}.vmode button:hover{border-color:#e879f9}.vmode button[aria-checked="true"]{background:linear-gradient(90deg,#8b5cf6,#ec4899);border-color:transparent;box-shadow:0 0 18px rgba(236,72,153,.45)}.vmode .vmode-e{padding:10px 12px}
 .pick-v{display:flex;gap:8px;align-items:center;color:#e9d5ff;font-size:14px}.pick-tip{margin:0;padding:10px 12px;border-radius:12px;background:rgba(34,211,238,.1);border:1px solid rgba(34,211,238,.4);color:#cffafe;font-size:13px;line-height:1.4}.pick-yt input:disabled{opacity:.45}.pick-go{justify-content:center;background:linear-gradient(90deg,#8b5cf6,#ec4899)!important;color:#fff!important;border:0!important;font-weight:800}
 @keyframes pkIn{from{opacity:0}to{opacity:1}}@media (prefers-reduced-motion:reduce){.pick-dlg{animation:none}}</style>
-<link rel="stylesheet" href="../games/_tools/phone.css?v=1">
+<link rel="stylesheet" href="../games/_tools/phone.css?v=2">
+<link rel="stylesheet" href="../games/_preview/preview.css?v=1">
+<style id="view-css">
+/* Два раздела лаунчера: «Предпросмотр» (ролик и правила режима, ничего не запускается) и «Запуск в эфир» (настройки, демо, ссылка для OBS) */
+.vt{display:flex;gap:4px;padding:4px;border-radius:999px;background:#120530;box-shadow:0 0 0 1px rgba(190,155,255,.36)}
+.vt button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:42px;padding:0 18px;border:0;border-radius:999px;background:none;color:#d9ccff;font:800 14.5px/1 Manrope,system-ui,sans-serif;white-space:nowrap;cursor:pointer;transition:background .2s,color .2s}
+.vt button:hover{color:#fff;background:rgba(255,255,255,.08)}
+.vt button[aria-selected="true"]{color:#fff;background:linear-gradient(97deg,#6d3bff,#d61fb4);box-shadow:0 8px 22px -8px rgba(255,43,214,.8)}
+.top .vt{margin-inline:auto}.top .vt~.win-dl{margin-left:0}
+body[data-view="launch"] #pre{display:none}
+body[data-view="preview"] #main,body[data-view="preview"] .preview-col,body[data-view="preview"] .ph-tabs{display:none!important}
+body[data-view="preview"] .grid{grid-template-columns:260px minmax(0,1fr)}
+#pre{min-width:0}
+@media (max-width:1100px){body[data-view="preview"] .grid{grid-template-columns:220px minmax(0,1fr)}}
+@media (max-width:1180px){.ss-l .brand small,.ss-l .brand h1 .sub{display:none}}
+@media (max-width:1000px){.ss-l .top .win-dl{display:none!important}}
+@media (max-width:860px){.vt-x{display:none}}
+/* планшет и телефон боком: ролик с правилами на всю ширину, список режимов под ними */
+@media (min-width:761px) and (max-width:1000px){
+  body[data-view="preview"] .grid{grid-template-columns:minmax(0,1fr)}
+  body[data-view="preview"] .grid>nav{order:1;position:static;max-height:none;overflow:visible}
+  body[data-view="preview"] .lib{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px 10px}
+  body[data-view="preview"] .lib .lib-group:not([hidden]){grid-column:1/-1}
+}
+@media (max-width:760px){
+  .vt{flex:1;min-width:0}.vt button{flex:1 1 auto;min-height:44px;padding:0 10px;font-size:14px}.vt-x{display:none}
+  @media (max-width:350px){.vt button{padding:0 6px;gap:4px;font-size:13px}}
+  .top .vt{margin:0}
+  .ss-l header.top{padding:7px!important;gap:9px;border-radius:999px}
+  .ss-l .brand{flex:none}.ss-l .brand .logo{flex:none;width:44px;height:44px;border-radius:50%}
+  .ss-l .brand>div:last-child{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .ss-l .top .live-pill{display:none}
+  body[data-view="preview"] header.top{position:sticky;top:calc(8px + env(safe-area-inset-top,0px))}
+  body[data-view="preview"]{padding-block:4px calc(104px + env(safe-area-inset-bottom,0px))}
+  body[data-view="preview"] .grid{grid-template-columns:minmax(0,1fr);gap:34px}
+  body[data-view="preview"] .grid>nav{order:1}
+  body[data-view="launch"] .grid>nav{display:none}
+  /* все режимы плиткой под предпросмотром */
+  body[data-view="preview"] .lib{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px 8px!important;margin-inline:0;padding:0!important;overflow:visible}
+  body[data-view="preview"] .lib .lib-group:not([hidden]){display:block;grid-column:1/-1;margin:6px 2px -6px;font-size:13px;letter-spacing:0;text-transform:none;color:#cdbff0}
+  body[data-view="preview"] .lib .game{padding:0!important;gap:8px;min-height:0;background:none!important;box-shadow:none}
+  body[data-view="preview"] .lib .game[hidden]{display:none!important}
+  body[data-view="preview"] .lib .game .ico{width:100%!important;max-width:78px;height:auto!important;aspect-ratio:1;border-radius:24%!important}
+  body[data-view="preview"] .lib .game[aria-current="true"] .ico{box-shadow:0 0 0 3px #fff,0 10px 26px -8px rgba(255,43,214,.9)}
+  body[data-view="preview"] .lib .tag{display:none}
+  body[data-view="preview"] .lib .game b{-webkit-line-clamp:3}
+}
+</style>
 </head>
-<body>
+<body data-view="preview">
 <canvas id="bg" class="mg-embers" aria-hidden="true"></canvas><div class="aura" aria-hidden="true"></div><div id="storm" aria-hidden="true" style="position:fixed;inset:0;pointer-events:none;z-index:0"></div>
 <div class="wrap">
   <header class="top">
     <div class="brand"><div class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M13.5 2 5 13.2h5.6L9.4 22 19 9.8h-5.7z" fill="url(#bolt)"/><defs><linearGradient id="bolt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF6D6"/><stop offset=".55" stop-color="#F5C542"/><stop offset="1" stop-color="#B8860B"/></linearGradient></defs></svg></div><div><h1><span class="mg-molten">Stream</span><span class="storm">Storm</span> <span class="sub">Launcher</span></h1><small>интерактивные игры для TikTok LIVE · без установки</small></div></div>
+    <div class="vt" id="vt" role="tablist" aria-label="Раздел лаунчера"><button type="button" role="tab" id="vtP" data-to="preview" aria-controls="pre" aria-selected="true">👀 Предпросмотр</button><button type="button" role="tab" id="vtL" data-to="launch" aria-controls="main" aria-selected="false" tabindex="-1"><span>🚀 Запуск<span class="vt-x"> в эфир</span></span></button></div>
     <a class="win-dl" data-win-dl href="../download/StreamStorm-Windows.zip" download rel="nofollow" title="Приложение StreamStorm для Windows 10/11 (по желанию)">💻 <span>Скачать для Windows</span></a>
     <div class="live-pill" id="pill"><span class="dot" id="pillDot"></span><span id="pillText">Не подключено</span></div>
   </header>
@@ -1095,9 +1143,11 @@ img.ss-ic{width:1.2em;height:1.2em;vertical-align:-.25em;display:inline-block;ob
       <p class="lib-note">Новые режимы появляются здесь сами. Скачивать и обновлять ничего не нужно.</p>
     </nav>
 
-    <main class="main" id="main"></main>
+    <section id="pre" role="tabpanel" aria-labelledby="vtP"><div id="spv"></div></section>
 
-    <aside class="preview-col" aria-label="Превью">
+    <main class="main" id="main" aria-labelledby="vtL"></main>
+
+    <aside class="preview-col" aria-label="Проверка с ботами">
       <div class="phone" id="phone"><div class="screen" id="screen"><iframe id="pv" title="Превью игры" scrolling="no"></iframe></div><span class="badge" id="pvBadge">ПРЕВЬЮ</span></div>
       <div class="tester">
         <div class="label">Проверить без эфира</div>
@@ -1266,6 +1316,7 @@ window.MagmaFX=MagmaFX; window.StormFX=MagmaFX;
 
 </script>
 <!--ss-tools-v1--><script src="../games/_tools/streamtools.js"></script><script src="../games/_tools/phrases.js"></script><script src="../games/_tools/voicepack.js"></script><script src="tools.js"></script><!--ss-remote-v1--><script src="../games/_tools/tasks.js"></script><script src="qrcode.min.js"></script><script src="plus.js"></script><script src="../games/_tools/fxpack.js"></script><script src="fx.js"></script><script src="multi.js"></script>
+<script src="../games/_preview/data.js?v=1"></script><script src="../games/_preview/preview.js?v=1"></script>
 <script>
 // ---------- data ----------
 const GIFTS=[
@@ -1417,6 +1468,7 @@ const PREVIEW_BASE=HOSTED?GAME_HOST:location.protocol==="file:"?"../games/":"gam
 // ---------- state ----------
 const store={get(k,d){try{const v=localStorage.getItem("ml:"+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem("ml:"+k,JSON.stringify(v))}catch(e){}}};
 let cur=store.get("game","lava");
+let VIEW="preview"; // раздел: "preview" (ролик и правила) или "launch" (настройки, демо, ссылка для OBS)
 let lkey=(window.SSLicense&&SSLicense.saved())||store.get("lkey","");let lres=null,lTimer=0;
 let source="tikfinity"; // ссылка для OBS всегда для живого эфира; демо только в превью
 let user=store.get("user","");
@@ -1623,10 +1675,10 @@ function renderLib(){
   $("#lib").innerHTML=GAMES.map(g=>{const head=g.group!==last?`<div class="label lib-group">${esc(g.group)}</div>`:"";last=g.group;
     return head+`<button class="game" data-id="${g.id}" aria-current="${g.id===cur}"><span class="ico">${g.icon}</span><span><b>${esc(g.name)}</b>${g.isNew?`<span class="tag beta">новая</span>`:""}</span></button>`}).join("");
   $("#lib").querySelectorAll(".game,.lib-group").forEach((b,i)=>b.style.setProperty("--i",i));
-  $("#lib").querySelectorAll(".game").forEach(b=>b.onclick=()=>pickMode(b.dataset.id));libFilter();
+  $("#lib").querySelectorAll(".game").forEach(b=>b.onclick=()=>openPreview(b.dataset.id));libFilter();
   const act=$("#lib").querySelector('.game[aria-current="true"]');if(act&&matchMedia("(max-width:760px)").matches){const l=$("#lib");l.scrollTo({left:act.offsetLeft-l.offsetLeft-8,behavior:REDUCED?"auto":"smooth"})}
 }
-// ---------- выбор при клике на игру: обычный эфир или с окном видео YouTube ----------
+// ---------- кнопка «Запустить»: обычный эфир или с окном видео YouTube ----------
 function pickMode(id,preYt){const g=GAMES.find(x=>x.id===id);if(!g)return;const c=cfg(g),bg=bgOf(c),yt=bg.mode==="youtube",ok=bgOk();
   let d=document.getElementById("pickDlg");if(d)d.remove();d=document.createElement("div");d.id="pickDlg";d.className="pick-dlg";d.setAttribute("role","dialog");d.setAttribute("aria-modal","true");d.setAttribute("aria-label","Как запустить игру");
   d.innerHTML=`<div class="pick-card"><button type="button" class="pick-x" aria-label="Закрыть">✕</button>
@@ -1641,7 +1693,7 @@ function pickMode(id,preYt){const g=GAMES.find(x=>x.id===id);if(!g)return;const 
   document.body.appendChild(d);
   const close=()=>{d.remove();document.removeEventListener("keydown",esck)},esck=e=>{if(e.key==="Escape")close()};document.addEventListener("keydown",esck);
   d.onclick=e=>{if(e.target===d)close()};d.querySelector(".pick-x").onclick=close;
-  const open=()=>{if(id===cur)renderAll();else switchGame(id)};
+  const open=()=>{if(id!==cur)choose(id);if(VIEW==="launch")renderAll();else toLaunch()};
   d.querySelector('[data-pm="plain"]').onclick=()=>{const c2=cfg(g);if(c2.bg&&c2.bg.mode==="youtube"){c2.bg.mode="off";saveCfg(g,c2)}close();open()};
   const ytb=d.querySelector('[data-pm="yt"]'),box=d.querySelector(".pick-yt"),inp=d.querySelector("#pick_url");
   ytb.onclick=()=>{box.hidden=false;ytb.setAttribute("aria-pressed","true");d.querySelector('[data-pm="plain"]').setAttribute("aria-pressed","false");inp.focus()};
@@ -1783,7 +1835,8 @@ function renderMain(){
   if(renderMain.last!==g.id){renderMain.last=g.id;checkLicense(g)}
 }
 let pvTimer=0,pvLast="";
-function loadPreview(g,c,delay){clearTimeout(pvTimer);pvTimer=setTimeout(()=>{const u=previewURL(g,c);if(u!==pvLast){pvLast=u;$("#pv").src=u;const sc=$("#screen");sc.classList.remove("swap");void sc.offsetWidth;sc.classList.add("swap")}},delay||0)}
+function pvGo(u){try{$("#pv").contentWindow.location.replace(u)}catch(e){$("#pv").src=u}} // без записи в историю: «Назад» в браузере не должен листать демо
+function loadPreview(g,c,delay){clearTimeout(pvTimer);if(VIEW!=="launch")return;pvTimer=setTimeout(()=>{const u=previewURL(g,c);if(u!==pvLast){pvLast=u;pvGo(u);const sc=$("#screen");sc.classList.remove("swap");void sc.offsetWidth;sc.classList.add("swap")}},delay||0)}
 function fitPreview(){const ph=$("#phone");$("#pv").style.transform=`scale(${ph.clientWidth/1080})`}
 new ResizeObserver(fitPreview).observe(document.getElementById("phone"));
 
@@ -1946,7 +1999,7 @@ const FLAG=cc=>cc.replace(/./g,ch=>String.fromCodePoint(127397+ch.charCodeAt(0))
 const REDUCED=matchMedia("(prefers-reduced-motion: reduce)").matches;
 function switchGame(id){
   if(id===cur) return;
-  const go=()=>{cur=id;store.set("game",cur);history.replaceState(null,"","#"+id);renderAll();enter()};
+  const go=()=>{cur=id;store.set("game",cur);history.replaceState(history.state,"","#"+id);renderAll();enter()};
   if(document.startViewTransition&&!REDUCED) document.startViewTransition(go); else go();
 }
 function enter(){const m=$("#main");m.classList.remove("enter");void m.offsetWidth;m.classList.add("enter");clearTimeout(enter.t);enter.t=setTimeout(()=>m.classList.remove("enter"),1100)}
@@ -1978,16 +2031,49 @@ function libFilter(){const q=document.getElementById("libq");if(!q)return;const 
   document.addEventListener("keydown",e=>{const t=document.activeElement,typing=t&&/INPUT|TEXTAREA|SELECT/.test(t.tagName);
     if(((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k")||(e.key==="/"&&!typing)){e.preventDefault();q.focus();q.select()}})})();
 function renderAll(){renderLib();renderMain();renderTestBtns();renderPill()}
+// ---------- разделы: предпросмотр режима ничего не запускает, демо и ссылка для OBS живут в «Запуске в эфир» ----------
+let PV=null;
+const gameBy=(k,v)=>GAMES.find(g=>g[k]===v);
+function choose(id){cur=id;store.set("game",cur);history.replaceState(history.state,"","#"+id);let on=null;$("#lib").querySelectorAll(".game").forEach(b=>{const is=b.dataset.id===cur;b.setAttribute("aria-current",is);if(is)on=b});
+  const nav=$("#lib").parentElement;if(!on||nav.scrollHeight<=nav.clientHeight+4)return;const r=on.getBoundingClientRect(),n=nav.getBoundingClientRect(); // список слева сам показывает выбранный режим
+  if(r.top<n.top+20||r.bottom>n.bottom-20)nav.scrollTo({top:nav.scrollTop+r.top-n.top-n.height/2,behavior:REDUCED?"auto":"smooth"})}
+function setView(v,instant){
+  if(!PV) v="launch";
+  const run=()=>{const tab=$("#vt").contains(document.activeElement);VIEW=v;document.body.dataset.view=v;
+    document.querySelectorAll("#vt [data-to]").forEach(b=>{const on=b.dataset.to===v;b.setAttribute("aria-selected",on);b.tabIndex=on?0:-1;if(on&&tab)b.focus()});
+    if(v==="launch"){if(PV)PV.hide();renderAll();fitPreview()}else{clearTimeout(pvTimer);pvLast="";pvGo("about:blank");PV.go(gameBy("id",cur).path,true);PV.show()}
+    scrollTo({top:0,behavior:"instant"})};
+  if(v===VIEW&&document.body.dataset.ready) return;
+  if(document.startViewTransition&&!REDUCED&&!instant&&document.body.dataset.ready) document.startViewTransition(run); else run();
+  document.body.dataset.ready="1";
+}
+// запуск открывается поверх предпросмотра: «Назад» в браузере и жест на телефоне возвращают к ролику, а не уводят со страницы
+let under="";
+const inLaunch=()=>!!history.state&&history.state.ml==="launch";
+function toLaunch(){if(VIEW==="launch")return;under=cur;history.pushState({ml:"launch"},"",location.href);setView("launch")}
+function toPreview(){if(VIEW==="preview")return;if(under===cur&&inLaunch())return history.back();history.replaceState(null,"",location.href);setView("preview")}
+window.addEventListener("popstate",e=>setView(inLaunch()?"launch":"preview",e.hasUAVisualTransition));
+function openPreview(id){if(!PV)return pickMode(id);if(id!==cur)choose(id);if(VIEW!=="preview")return toPreview();PV.go(gameBy("id",id).path,true);scrollTo({top:0,behavior:REDUCED?"auto":"smooth"})}
+$("#vt").onclick=e=>{const b=e.target.closest("[data-to]");if(b)(b.dataset.to==="launch"?toLaunch:toPreview)()};
+$("#vt").onkeydown=e=>{if(e.key!=="ArrowLeft"&&e.key!=="ArrowRight")return;e.preventDefault();e.stopPropagation();(VIEW==="preview"?toLaunch:toPreview)()};
 const h=location.hash.slice(1); if(GAMES.some(g=>g.id===h)) cur=h;
-// ?game=<папка или id> с сайта (например launcher/?game=hot-bomb) выбирает игру
-try{const q=new URLSearchParams(location.search).get("game");const hit=q&&GAMES.find(g=>g.path===q||g.id===q);if(hit){cur=hit.id;store.set("game",cur)}}catch(e){}
-window.addEventListener("hashchange",()=>{const h=location.hash.slice(1);if(GAMES.some(g=>g.id===h)&&h!==cur){cur=h;renderAll()}});
+// ?game=<папка или id> с сайта (например launcher/?game=hot-bomb) выбирает игру, &go=1 сразу открывает её запуск: предпросмотр человек уже видел на сайте
+let goNow=false;
+try{const u=new URLSearchParams(location.search),q=u.get("game"),hit=q&&GAMES.find(g=>g.path===q||g.id===q);if(hit){cur=hit.id;store.set("game",cur)}
+  goNow=!!hit&&u.get("go")==="1";if(q||u.has("go")){u.delete("game");u.delete("go");const r=u.toString();history.replaceState(goNow?{ml:"launch"}:null,"",location.pathname+(r?"?"+r:"")+"#"+cur)}}catch(e){}
+if(!GAMES.some(g=>g.id===cur)) cur=GAMES[0].id;
+window.addEventListener("hashchange",()=>{const h=location.hash.slice(1);if(!GAMES.some(g=>g.id===h)||h===cur)return;if(VIEW==="preview")openPreview(h);else{cur=h;renderAll()}});
+if(window.SSPreview) PV=SSPreview.mount($("#spv"),{paths:GAMES.map(g=>g.path),path:(gameBy("id",cur)||GAMES[0]).path,head:true,dock:true,
+  live:p=>{const g=gameBy("path",p);return previewURL(g,cfg(g))},start:p=>pickMode(gameBy("path",p).id),change:p=>choose(gameBy("path",p).id),nick:()=>user.replace(/^@/,"")});
 renderAll();
+// новое открытие всегда начинается с предпросмотра, обновление страницы оставляет тот раздел, что был открыт
+if(!PV)$("#vt").style.display="none";
+setView(inLaunch()?"launch":"preview");if(goNow)pickMode(cur);
 if(HOSTED||location.protocol==="file:") openWS();
 </script>
 
 <script src="../games/_avatars/avatars.js"></script>
-<script src="../games/_tools/phone.js?v=1" defer></script>
+<script src="../games/_tools/phone.js?v=2" defer></script>
 <script src="../games/_tools/uifx.js" defer></script>
 <script id="ss-freeze">
 /* SMOOTH LAYER (2026-11-25): live game iframes that are off-screen or in a hidden view stop drawing
