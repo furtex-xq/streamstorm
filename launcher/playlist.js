@@ -88,10 +88,9 @@ function paintNow(){ eds.forEach(e=>e.draw()); const n=$i("vnow"); if(!n) return
   tick(); }
 function tick(){ const e=$i("vn_t"); if(!e||!air) return; const s=air.s, t=s.t+(s.st==="play"?(Date.now()-air.at)/1000*(s.rate||1):0); e.textContent=(s.i+1)+" из "+s.n+" · "+(s.st==="load"?(s.wait>4?"загружается или идёт реклама":"загружается…"):s.st==="err"?s.err:clock(s.d?Math.min(s.d,t):t)+(s.d?" / "+clock(s.d):""))+(air.from==="live"?" · в эфире":" · в превью"); const u=$i("vnow").querySelector("u"); if(u) u.style.width=s.d?Math.min(100,t/s.d*100)+"%":"0"; }
 setInterval(tick,500);
-setTimeout(()=>{ if(window.SSPlus) SSPlus.rt.on(hear); },0);
 document.addEventListener("ss-lic",()=>{ const c=$i("vcard"); if(c&&!!c.querySelector("[data-lock]")===okKey()){ c.outerHTML=card(); bind(); } window.SSPlus&&SSPlus.rt.open(); });
 
-window.SSPlaylist={params,card,bind,mount,phone,snap,edit,setMode,setVert,css,get list(){ return PL; },get vert(){ return vert; },onAir(){ try{ const b=bg(); return isOn(b)&&okKey(); }catch(e){ return false; } },XY,
+window.SSPlaylist={params,card,bind,mount,phone,snap,edit,setMode,setVert,css,hear,get list(){ return PL; },get vert(){ return vert; },onAir(){ try{ const b=bg(); return isOn(b)&&okKey(); }catch(e){ return false; } },XY,
   // «С видео YouTube» над настройками игры
   turnOn(){ const b=bg(); if(!isOn(b)||own(b)||!$i("vcard")){ setMode(true); renderAll(); } const c=$i("vcard"); if(!c) return; c.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth",block:"center"}); if(!PL.items.length&&eds[0]) eds[0].focus(); }};
 })();
