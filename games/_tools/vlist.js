@@ -39,9 +39,10 @@ function mount(el,o){
   let extra=0, edit=-1, last="", moving=false, drafts={};
   const say=m=>{ if(m) (o.say||alert)(t(m)); return m; }, act=(c,a)=>{ const m=o.act(c,a)||""; say(m); return !m; };
   const get=()=>{ const g=o.get()||{}; return {items:g.items||[],i:g.i==null?-1:g.i,st:g.st||""}; };
-  const meta=x=>{ if(x.k!=="y"||x.n&&!warn[x.id]) return; if(asked[x.id]) return; asked[x.id]=1; V.info(x.id).then(m=>{ if(!m) return; if(m.bad) warn[x.id]=m.bad; else if(m.n){ x.n=m.n; x.a=m.a; o.name&&o.name(x.id,m.n); } last=""; draw(); }); };
+  // имя и автор по ссылке; список приходит от игры заново без имён, поэтому ответ помним по id
+  const meta=x=>{ if(x.k!=="y"||x.n) return; const got=asked[x.id]; if(got){ if(got.n){ x.n=got.n; x.a=got.a; } return; } asked[x.id]={}; V.info(x.id).then(m=>{ if(!m) return; if(m.bad) warn[x.id]=m.bad; else if(m.n){ asked[x.id]=m; get().items.forEach(meta); o.name&&o.name(x.id,m.n); } last=""; draw(); }); };
   const sub=x=>{ const w=x.bad||(x.k==="y"&&warn[x.id]); if(w) return "⚠ "+t(w); const a=[x.k==="f"?t("Свой ролик"):x.v?"YouTube Shorts":"YouTube"]; if(x.t){ const m=Math.floor(x.t/60); a.push(t("со старта")+" "+m+":"+String(x.t%60).padStart(2,"0")); } return a.join(" · "); };
-  function draw(){ if(moving) return; const g=get(), n=g.items.length, free=Math.min(V.MAX-n,Math.max(0,(o.slots||0)-n)+extra);
+  function draw(){ if(moving) return; const g=get(); g.items.forEach(meta); const n=g.items.length, free=Math.min(V.MAX-n,Math.max(0,(o.slots||0)-n)+extra);
     const key=JSON.stringify([g.items.map(x=>[V.keyOf(x),x.n,x.bad,x.t]),g.i,g.st,free,edit,Object.keys(warn).length]); if(key===last) return; last=key;
     const f=document.activeElement, foc=ul.contains(f)&&f.tagName==="INPUT"?[f.dataset.free!=null?"free":"put",f.dataset.free||f.dataset.put,f.selectionStart,f.selectionEnd]:null;
     ul.querySelectorAll("input[data-free]").forEach(x=>{ drafts[x.dataset.free]=x.value; });
@@ -53,7 +54,7 @@ function mount(el,o){
         <button type="button" class="b ed" data-ed="${i}" aria-label="${t("Изменить ссылку")}" title="${t("Изменить ссылку")}">${ic(IC.ed,18)}</button><button type="button" class="b" data-del="${i}" aria-label="${t("Удалить")}" title="${t("Удалить")}">${ic(IC.x)}</button></li>`; }).join("")+
       Array.from({length:free},(_,k)=>`<li class="free"><span class="n">${n+k+1}</span><input data-free="${k}" value="${E(drafts[k]||"")}" inputmode="url" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="${n+k?t("Ещё одно видео"):t("Ссылка YouTube")}" aria-label="${(EN?"Video ":"Видео ")+(n+k+1)}"><button type="button" class="ps" data-ps="${k}">${ic(IC.paste,17)}<span>${t("Вставить")}</span></button></li>`).join("");
     if(foc){ const x=ul.querySelector(`input[data-${foc[0]}="${foc[1]}"]`)||ul.querySelector("input[data-free]"); if(x){ x.focus({preventScroll:true}); try{ x.setSelectionRange(foc[2],foc[3]); }catch(e){} } }
-    cnt.textContent=n?n+" "+MANY(n,"видео","видео","видео")+(n>=V.MAX?" · "+t("Плейлист заполнен"):""):""; addB.disabled=n+free>=V.MAX; g.items.forEach(meta); }
+    cnt.textContent=n?n+" "+MANY(n,"видео","видео","видео")+(n>=V.MAX?" · "+t("Плейлист заполнен"):""):""; addB.disabled=n+free>=V.MAX; }
   // одна или сразу много ссылок; ссылка на целый плейлист разбирается отдельно
   function add(text){ text=String(text||"").trim(); if(!text) return false; const l=V.parseAll(text); if(!l.length){ say("Не понял ссылку. Нужна ссылка на видео YouTube"); return false; }
     const vids=l.filter(x=>x.k!=="l"), whole=l.find(x=>x.k==="l"), was=get().items.length; if(vids.length){ if(!act("add",{items:vids})) return false; const over=was+vids.length-Math.max(was,o.slots||0); if(over>0) extra=Math.max(0,extra-over); }
