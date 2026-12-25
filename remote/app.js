@@ -50,15 +50,25 @@ function rx(ev,p){ const now=Date.now();
   if(ev==="s"&&p.w){ const id=String(p.w), old=W.get(id), w=old||{id,L:V.core(),feed:[],max:0}; if(busy&&(!busy.ok||busy.ok(p))) busy=null; w.s=p; w.at=now; w.bye=0; W.set(id,w);
     const sec=(p.tot||[])[5]||0; if(sec<(w.sec||0)-3) w.max=0; w.sec=sec; (p.ev||[]).forEach(e=>{ if(e[0]>w.max){ w.max=e[0]; w.feed.unshift([now].concat(e)); } }); w.feed.length=Math.min(40,w.feed.length);
     if(p.vid){ w.L.i=p.vid.i; if(!w.set||p.vid.at!==w.sat){ w.L.set=V.fixSet(p.vid,w.L.set); w.sat=p.vid.at; } } paint(); }
-  else if(ev==="vl"&&p.w){ const w=W.get(String(p.w)); if(w){ const i=w.s.vid?w.s.vid.i:w.L.i; w.L.load(p.items,p.set,p.at); w.L.i=i; LS.set("list",{items:w.L.items,set:w.L.set}); paint(); } }
+  else if(ev==="vl"&&p.w){ const w=W.get(String(p.w)); if(w&&ow&&!ow.to&&ow.w===w.id) ow.late=p; else if(w){ take(w,p); paint(); } }
   else if(ev==="lv"){ LA=Object.assign({},p,{at:now}); if(Array.isArray(p.items)&&(p.lat||0)>=(DR.at||0)){ DR.load(p.items,p.set,p.lat); vert=!!p.vert; } paint(); }
   else if(ev==="hi"&&p.f==="g") setTimeout(()=>hello(1),80);
   else if(ev==="bye"&&p.w){ const w=W.get(String(p.w)); if(w){ w.bye=now; paint(); } }
-  else if(ev==="ack"){ const x=pend.get(p.id); if(!x) return; pend.delete(p.id); clearTimeout(x.tm); if(p.msg){ toast(p.msg,1); busy=null; } else if(x.el&&x.el.isConnected){ x.el.classList.remove("ok-fl"); void x.el.offsetWidth; x.el.classList.add("ok-fl"); setTimeout(()=>x.el.classList.remove("ok-fl"),720); } } }
-// команда в игру (или лаунчеру: o.to="l")
-function cmd(c,arg,o){ o=o||{}; const w=cur(), id=Math.random().toString(36).slice(2,10); buzz(); if(!up||!room.send("c",{cmd:c,arg,id,by:"p",w:o.to?undefined:w&&w.s.w,to:o.to})){ toast("Нет связи с интернетом, пробую снова",1); room.wake(); return false; }
-  if(!o.to&&!w){ toast("Игра не на связи. Открой её в OBS",1); return false; }
-  pend.set(id,{el:o.el,tm:setTimeout(()=>{ if(pend.delete(id)&&!o.quiet) toast(o.to?"Лаунчер не ответил":"Игра не ответила. Она открыта в OBS?",1); },4500)}); if(!o.to) setTimeout(paint,30); return true; }
+  else if(ev==="ack"){ const x=pend.get(p.id); if(!x) return; pend.delete(p.id); clearTimeout(x.tm); x.done&&x.done(true,p.msg); if(p.msg){ toast(p.msg,1); busy=null; } else if(x.el&&x.el.isConnected){ x.el.classList.remove("ok-fl"); void x.el.offsetWidth; x.el.classList.add("ok-fl"); setTimeout(()=>x.el.classList.remove("ok-fl"),720); } } }
+const take=(w,p)=>{ const i=w.s.vid?w.s.vid.i:w.L.i; w.L.load(p.items,p.set,p.at); w.L.i=i; LS.set("list",{items:w.L.items,set:w.L.set}); };
+// команда в игру (или лаунчеру: o.to="l"); o.done(ответила ли, текст ошибки) вызывается один раз
+const mute=o=>o.to?"Лаунчер не ответил":"Игра не ответила. Она открыта в OBS?";
+function cmd(c,arg,o){ o=o||{}; const w=cur(), id=Math.random().toString(36).slice(2,10), no=m=>{ if(!o.hush) toast(m,1); if(o.done) setTimeout(()=>o.done(false),0); return false; }; if(!o.hush) buzz();
+  if(!up||!room.send("c",{cmd:c,arg,id,by:"p",w:o.to?undefined:w&&w.s.w,to:o.to})){ room.wake(); return no("Нет связи с интернетом, пробую снова"); }
+  if(!o.to&&!w) return no("Игра не на связи. Открой её в OBS");
+  pend.set(id,{el:o.el,done:o.done,tm:setTimeout(()=>{ if(!pend.delete(id)) return; if(o.done) o.done(false); else if(!o.quiet) toast(mute(o),1); },o.done?3000:4500)}); if(!o.to) setTimeout(paint,30); return true; }
+// Правка плейлиста не теряется. Пока ответа нет, помним весь список: при молчании или обрыве шлём его целиком, порядок прежних правок тогда не важен
+let ow=null, owN=0, owBad=false, owT=0;   // ow = список без подтверждения, owN = сколько правок ждут ответа, owBad = хоть одна пропала
+const owEnd=()=>{ const o=ow, w=o&&W.get(o.w), p=o&&o.late; ow=null; owBad=false; clearTimeout(owT); if(p&&w&&V.encode(p.items)===V.encode(o.a.items)){ take(w,p); paint(); } };
+function owe(c,a,to){ const L=list(); ow={to,w:to?"":cur().id,n:0,a:JSON.parse(JSON.stringify({items:L.items,set:L.set}))}; owN++;
+  cmd("v."+c,a,{to,quiet:1,done:(ok,msg)=>{ owN--; if(!ow) return; if(msg){ owEnd(); hello(1); return; } if(!ok) owBad=true; if(owBad){ clearTimeout(owT); owT=setTimeout(owAgain,300); } else if(!owN) owEnd(); }}); }
+function owAgain(){ const o=ow; if(!o) return; if(o.n++>9){ owEnd(); toast(mute(o),1); hello(1); return; }
+  cmd("v.load",o.a,{to:o.to,quiet:1,hush:1,done:ok=>{ if(ok&&ow===o){ owEnd(); return; } if(!ow) return; clearTimeout(owT); owT=setTimeout(owAgain,ok?50:Math.min(8000,o.n*1000)); }}); }
 const wait=(text,ok)=>{ const t0=Date.now(); busy={text,ok:p=>ok(p)&&((p.tot||[])[5]||0)<(Date.now()-t0)/1000+1,end:t0+15000}; paint(); };   // готово, когда игра перезапустилась и стала такой, как просили
 // экран не гаснет, пока пульт открыт
 let wl=null; async function awake(){ try{ if(navigator.wakeLock&&!document.hidden&&(!wl||wl.released)) wl=await navigator.wakeLock.request("screen"); }catch(e){} } awake(); addEventListener("pointerdown",awake,{passive:true});
@@ -118,9 +128,9 @@ const pos=(s,w)=>{ const v=s.vid; if(!v) return 0; const p=v.t+(v.st==="play"?(D
 function vact(c,a){ const v=vid();
   if(c==="go"){ if(!v){ toast("Сначала включи видео в эфире"); return ""; } v.i=a; v.st="load"; v.t=0; v.title=""; v.id=(list().items[a]||{}).id||""; cur().at=Date.now(); cmd("v.go",a); return ""; }
   const L=list(), r=L.op(c,a); if(r&&r.why) return r.why==="full"?"Плейлист заполнен":"Не понял ссылку. Нужна ссылка на видео YouTube"; if(v) v.i=L.i;
-  if(v) cmd("v."+c,a,{quiet:1}); else { LS.set("list",{items:L.items,set:L.set}); if(lOn()) cmd("v."+c,a,{to:"l",quiet:1}); } setTimeout(paint,0); return ""; }
+  if(v) owe(c,a); else { LS.set("list",{items:L.items,set:L.set}); if(lOn()) owe(c,a,"l"); } setTimeout(paint,0); return ""; }
 const ed=SSVList.mount($("#vList"),{get:()=>{ const v=vid(), L=list(); return {items:L.items,i:v?v.i:-1,st:v?v.st:""}; },act:vact,slots:1,say:m=>toast(m,1)});
-function vset(k,a){ const w=cur(), v=vid(); if(!v) return; v[k]=a; w.L.set[k]=a; cmd("v.set",{[k]:a},{quiet:1}); paint(); }
+function vset(k,a){ const w=cur(), v=vid(); if(!v) return; v[k]=a; w.L.set[k]=a; owe("set",{[k]:a}); paint(); }
 $$("[data-v]").forEach(b=>b.onclick=()=>{ const v=vid(); if(!v) return; const w=cur(), c=b.dataset.v, a=b.dataset.a==null?undefined:+b.dataset.a; if(c==="rel"){ v.t=Math.max(0,pos(w.s,w)+a); w.at=Date.now(); } else { v.st="load"; w.at=Date.now(); } cmd("v."+c,a,{el:b}); });
 const pp=()=>{ const w=cur(), v=vid(); if(!v) return; const on=v.st!=="pause"; v.t=pos(w.s,w); w.at=Date.now(); v.st=on?"pause":"play"; cmd(on?"v.pause":"v.play",undefined,{quiet:1}); paint(); }; $("#vPP").onclick=pp; $("#mP").onclick=pp;
 const fill=x=>x.style.setProperty("--p",(x.value-x.min)/(x.max-x.min)*100+"%"); let hold=null, volT=0, volAt=0;
