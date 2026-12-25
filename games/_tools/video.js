@@ -32,7 +32,7 @@ function parseAll(text){ const w=String(text||"").split(/\s+/).filter(Boolean); 
 const keyOf=x=>x.k==="f"?x.url:x.id;
 const urlOf=x=>x.k==="f"?x.url:"https://"+(x.v?"www.youtube.com/shorts/"+x.id:"youtu.be/"+x.id)+(x.t?"?t="+x.t:"");
 const thumb=x=>x&&x.k==="y"?"https://i.ytimg.com/vi/"+x.id+"/mqdefault.jpg":"";
-function nameOf(x,i){ if(x.n) return x.n; if(x.k==="f"){ try{ return decodeURIComponent(new URL(x.url).pathname.split("/").pop()).replace(/\.\w+$/,"").replace(/[_+]+/g," ").slice(0,80)||"Свой ролик"; }catch(e){ return "Свой ролик"; } } return "Видео "+(i==null?x.id:i+1); }
+function nameOf(x,i){ const en=/^en/.test(document.documentElement.lang), own=en?"Own file":"Свой ролик"; if(x.n) return x.n; if(x.k==="f"){ try{ return decodeURIComponent(new URL(x.url).pathname.split("/").pop()).replace(/\.\w+$/,"").replace(/[_+]+/g," ").slice(0,80)||own; }catch(e){ return own; } } return (en?"Video ":"Видео ")+(i==null?x.id:i+1); }
 function fixItem(x){ if(!x||typeof x!=="object") return null; const t=Math.max(0,Math.min(864e2,Math.round(+x.t||0))), v=x.v?1:0, o=x.k==="f"?{k:"f",url:fileUrl(x.url),t,v}:{k:"y",id:String(x.id||""),t,v};
   if(o.k==="f"?!o.url:!YT_ID.test(o.id)) return null; const n=String(x.n||"").replace(/[\u0000-\u001f]/g," ").trim().slice(0,90); if(n) o.n=n; if(x.bad) o.bad=String(x.bad).slice(0,60); return o; }
 function encode(items){ return (items||[]).slice(0,MAX).map(x=>{ const o=(x.t?Math.round(x.t):"")+(x.v?"v":""); return (x.k==="f"?"*"+b64e(x.url):x.id)+(o?"~"+o:""); }).join("."); }
@@ -93,7 +93,7 @@ const VERT=/[?&]bgo=v/.test(location.search)||(()=>{ try{ return /\/shorts\//i.t
 const LS="ss_vid_v1"+(Q.get("slot")?":"+Q.get("slot"):"");
 const L=core(), ERR={2:"Ошибка в ссылке",5:"Видео не открылось в плеере",100:"Видео удалено или закрыто",101:"Автор запретил показ на других сайтах",150:"Автор запретил показ на других сайтах",153:"YouTube не видит адрес сайта"};
 let on=false, box=null, yp=null, ypHost="", vid=null, plain=null, tok=0;   // yp = плеер YouTube, vid = свой файл, plain = простой плеер, если программа YouTube не загрузилась
-let st="off", pause=false, blocked=false, listen=false, used=false, over=false, armed=false, kicked=false, rate=1, err="", started=0, lastT=0, lastMove=0, seen=0, hist=[], left=[], sent="";
+let gone=false, st="off", pause=false, blocked=false, listen=false, used=false, over=false, armed=false, kicked=false, rate=1, err="", started=0, lastT=0, lastMove=0, seen=0, hist=[], left=[], sent="";
 const hash=s=>{ let h=5381; for(const c of s) h=(h*33^c.charCodeAt(0))>>>0; return h.toString(36); };
 const sig=hash(["yl","bgu","bgs","ylv","ylr","yls","ylf","ylp"].map(k=>Q.get(k)||"").join("|"));
 const cur=()=>L.items[L.i], sound=()=>!!L.set.snd&&!blocked&&(!PV||listen), ok=x=>x&&!x.bad;
@@ -102,7 +102,7 @@ const cur=()=>L.items[L.i], sound=()=>!!L.set.snd&&!blocked&&(!PV||listen), ok=x
   if(!L.items.length){ const x=parse(Q.get("bgu")); if(x&&x.k!=="l") L.load([x]); }
   // та же ссылка в OBS: список, который правили в эфире, и место в ролике сохраняются после перезапуска и смены игры
   try{ const s=JSON.parse(localStorage.getItem(LS)||"null"); if(s&&s.sig===sig){ L.load(s.items,s.set,s.lat); L.items.forEach(x=>delete x.bad); L.i=Math.max(0,Math.min(L.items.length-1,+s.i||0)); if(Date.now()-s.at<15*6e4){ seen=Math.max(0,+s.t||0); pause=!!s.p; } } }catch(e){} })();
-function save(){ try{ localStorage.setItem(LS,JSON.stringify({sig,items:L.items,set:L.set,lat:L.at,i:L.i,t:Math.floor(time()),p:pause?1:0,at:Date.now()})); }catch(e){} }
+function save(){ if(gone) return; try{ localStorage.setItem(LS,JSON.stringify({sig,items:L.items,set:L.set,lat:L.at,i:L.i,t:Math.floor(time()),p:pause?1:0,at:Date.now()})); }catch(e){} }
 
 // ---------- окно ----------
 function css(){ if(document.getElementById("ss-yt-css")) return; const s=document.createElement("style"); s.id="ss-yt-css";
@@ -176,7 +176,7 @@ function dur(){ try{ if(yp&&yp.getDuration) return yp.getDuration()||0; if(vid) 
 function isLive(){ try{ const d=yp&&yp.getVideoData&&yp.getVideoData(); return !!(d&&d.isLive); }catch(e){ return false; } }
 function seek(t){ const d=dur(); t=Math.max(0,d?Math.min(d-1.5,+t||0):+t||0); try{ if(yp&&yp.seekTo) yp.seekTo(t,true); else if(vid) vid.currentTime=t; }catch(e){} lastT=t; lastMove=Date.now(); push(); }
 // раз в четверть секунды: дальше чуть раньше конца, чтобы YouTube не успел показать сетку «Ещё видео»; зависший ролик перезапускаем
-setInterval(()=>{ if(!on||!box||plain) return; const x=cur(), now=Date.now(); if(!x||pause||st==="err"||st==="empty") return; const t=time(), d=dur(); if(Math.abs(t-lastT)>.05){ lastT=t; lastMove=now; }
+setInterval(()=>{ if(!on||!box||plain||gone) return; const x=cur(), now=Date.now(); if(!x||pause||st==="err"||st==="empty") return; const t=time(), d=dur(); if(Math.abs(t-lastT)>.05){ lastT=t; lastMove=now; }
   if(st==="play"&&d>4&&now-started>500&&d-t>1.5*rate) armed=true;   // время уже от нового ролика, а не от прошлого
   if(armed&&st==="play"&&!isLive()&&d-t<=.85*rate&&d-t>0){ after(); return; }
   const idle=now-lastMove; if(yp&&st!=="play"&&idle>14000&&!kicked){ kicked=true; try{ yp.playVideo(); }catch(e){} }
@@ -203,10 +203,12 @@ function cmd(c,a){ const r=L.op(c,a);
   save(); sent=""; push(); return ""; }
 function state(){ const x=cur(); return {on:on?1:0,st,i:L.i,n:L.items.length,k:x?x.k:"",id:x&&x.k==="y"?x.id:"",title:x?nameOf(x,L.i):"",t:Math.round(time()*10)/10,d:Math.round(dur()),live:isLive()?1:0,rate,
   snd:L.set.snd,vol:L.set.vol,rep:L.set.rep,shf:L.set.shf,fit:L.set.fit,prem:L.set.prem,block:blocked?1:0,listen:listen?1:0,err,wait:st==="load"?Math.round((Date.now()-started)/1000):0,vert:VERT?1:0,rev:L.rev,at:L.at}; }
+// страницу сейчас уберут (плейлист игр меняет игру): запоминаем место и отпускаем плеер, чтобы два ролика не звучали вместе
+function leave(){ if(!on||!box||gone) return; save(); gone=true; tok++; kill(); card(""); }
 // зовёт сцена игры раз в секунду: включить окно (режим «С видео» и ключ в порядке) или убрать
-function sync(want,bg){ if(window.SS_BLOCKED) want=false; if(!want||(!L.items.length&&!used)){ if(on){ on=false; close(); hear.forEach(f=>f(true)); } if(want&&bg&&bg.url&&!L.items.length){ const x=parse(bg.url); if(x&&x.k!=="l"){ L.load([x],{snd:bg.snd}); } } return; }
+function sync(want,bg){ if(gone) return; if(window.SS_BLOCKED) want=false; if(!want||(!L.items.length&&!used)){ if(on){ on=false; close(); hear.forEach(f=>f(true)); } if(want&&bg&&bg.url&&!L.items.length){ const x=parse(bg.url); if(x&&x.k!=="l"){ L.load([x],{snd:bg.snd}); } } return; }
   used=true; if(!on){ on=true; open(); play(null,seen||null); hear.forEach(f=>f(true)); } place(); }
-Object.assign(V,{sync,cmd,state,list:()=>L.items.map(x=>Object.assign({},x)),onChange:f=>hear.push(f),vertical:VERT});
+Object.assign(V,{sync,cmd,state,leave,list:()=>L.items.map(x=>Object.assign({},x)),onChange:f=>hear.push(f),vertical:VERT});
 Object.defineProperty(V,"rev",{get:()=>L.rev}); Object.defineProperty(V,"active",{get:()=>on});
 // правки из лаунчера в превью
 addEventListener("message",e=>{ const d=e.data; if(!d||d.type!=="ss-video"||e.source!==window.parent) return; if(d.set&&JSON.stringify(fixSet(d.set,L.set))!==JSON.stringify(L.set)) cmd("set",d.set); if(Array.isArray(d.items)&&encode(d.items)!==encode(L.items)) cmd("items",d.items); if(+d.at) L.at=+d.at; if(Array.isArray(d.items)) d.items.forEach((x,i)=>{ if(x&&x.n&&L.items[i]&&!L.items[i].n) L.items[i].n=String(x.n).slice(0,90); }); if(d.cmd) cmd(String(d.cmd),d.arg); });

@@ -197,17 +197,19 @@ const FIN={"lava-rising":"endRound()","throne":"endRound()","duel-summit":LEAD,"
 function finish(){ const ph=String(G("phase")||""), play=!/^(lobby|end|pause|roundEnd|matchEnd)$/.test(ph); if(T.hud.paused) T.setPause(false); if(play&&FIN[game]) (0,eval)(FIN[game]); else if(typeof G("phaseT")==="number") (0,eval)("phaseT=.1"); else return "В этой игре раунд кончается сам"; return ""; }
 // another game in the same OBS source: exact link from the launcher when it is open, otherwise only the common settings
 const KEEP=["src","user","key","ws","q","obs","slot","st","ax"], VID=["bg","yl","ylv","ylr","yls","ylf","ylp","bgs","bgo","bgu"]; let gt=0;
-function go(id,url,vid){ if(!/^[a-z0-9-]{3,30}$/.test(id)) return "Нет такой игры"; const to=new URL("../"+id+"/",location.href); let n=null; if(url){ try{ const u=new URL(url,location.href); if(u.pathname.replace(/index\.html$/,"")===to.pathname) n=u.searchParams; }catch(e){} }
+function go(id,url,vid,look){ if(!/^[a-z0-9-]{3,30}$/.test(id)) return "Нет такой игры"; const to=new URL("../"+id+"/",location.href); let n=null; if(url){ try{ const u=new URL(url,location.href); if(u.pathname.replace(/index\.html$/,"")===to.pathname) n=u.searchParams; }catch(e){} }
   const had=n; n=n||new URLSearchParams(); KEEP.forEach(k=>{ if(Q.has(k)&&(!had||!/^(q|st|ax)$/.test(k)||!n.has(k))) n.set(k,Q.get(k)); });
   const v=vid||(Q.get("bg")==="youtube"?Object.fromEntries(VID.filter(k=>Q.has(k)).map(k=>[k,Q.get(k)])):null); if(v||n.get("bg")==="youtube") VID.forEach(k=>n.delete(k)); if(v) for(const k in v) n.set(k,v[k]);
-  to.search=n.toString(); to.hash=location.hash; if(inPlaylist){ try{ window.parent.postMessage({type:"ss-goto",id,q:n.toString()},"*"); }catch(e){} } else location.replace(to.href); return ""; }
+  to.search=n.toString(); to.hash=location.hash; jump(id,n,to,look,!!had); return ""; }
+// inside the playlist of games the page around us changes the game, look=1: same game, only the video window is switched on or off
+function jump(id,n,to,look,full){ if(inPlaylist){ try{ window.parent.postMessage({type:"ss-goto",id,q:n.toString(),look:look?1:0,full:full?1:0},"*"); }catch(e){} } else location.replace(to.href); }
 function run(c,arg){
   if(c==="next"){ if(inPlaylist) try{ parent.postMessage({type:"ss-next"},"*"); }catch(_){} else return "Следующая игра работает в плейлисте игр"; return; }
   if(c==="game"){ const id=String(arg||""); if(!/^[a-z0-9-]{3,30}$/.test(id)) return "Нет такой игры"; clearTimeout(gt); gt=setTimeout(()=>go(id),PV?60:1400); return; } // the launcher answers with «goto» and the full link
   if(c==="goto"){ clearTimeout(gt); return arg&&arg.id?go(String(arg.id),arg.url,arg.vid):""; }
   if(c==="video"){ // switch the stream layout: with the video window or without it
-    if(arg&&arg.on){ const M=arg.p&&typeof arg.p==="object"?arg.p:{}, v={bg:"youtube"}; VID.forEach(k=>{ if(k!=="bg"&&M[k]!=null) v[k]=String(M[k]).slice(0,4000); }); return go(game,location.href,v); }
-    const n=new URLSearchParams(Q); VID.forEach(k=>n.delete(k)); const u=new URL(location.href); u.search=n.toString(); if(inPlaylist){ parent.postMessage({type:"ss-goto",id:game,q:n.toString()},"*"); } else location.replace(u.href); return; }
+    if(arg&&arg.on){ const M=arg.p&&typeof arg.p==="object"?arg.p:{}, v={bg:"youtube"}; VID.forEach(k=>{ if(k!=="bg"&&M[k]!=null) v[k]=String(M[k]).slice(0,4000); }); return go(game,location.href,v,1); }
+    const n=new URLSearchParams(Q); VID.forEach(k=>n.delete(k)); const u=new URL(location.href); u.search=n.toString(); jump(game,n,u,1); return; }
   if(c.startsWith("v.")){ const v=video(); return v?v.cmd(c.slice(2),arg):"Окно с видео выключено"; }
   if(c==="end") return finish();
   if(c==="round"&&!(h.battle&&h.battle.room)&&!(h.goal&&h.goal.type==="svc")) return "Батл и «Стример против чата» выключены в лаунчере";
@@ -223,14 +225,16 @@ function run(c,arg){
   T.cmd(c,arg);
 }
 P.run=run; P.snap=snap;
+// the playlist takes this page away: the next game keeps our name in the room, so go quiet and do not say «bye»
+P.leave=()=>{ R.off=1; try{ window.SSVideo&&SSVideo.leave&&SSVideo.leave(); }catch(e){} try{ R.room&&R.room.leave(); }catch(e){} R.room=null; };
 // counters and the feed of the phone; in a demo the bots call the game's own onGift / onLike, so listen there
 function feed(e){ const t=R.tot, u=e.u||{}, nm=String(u.name||"").slice(0,24); if(e.type==="gift"){ const c=Math.round(e.coins||0), n=e.count||1; t.c+=c; t.g+=n; R.ev.push([++R.evN,"g",nm,String(e.gift||"").slice(0,24),c,n]); if(nm){ const r=R.top[u.id||nm]||(R.top[u.id||nm]={n:nm,c:0}); r.c+=c; } }
   else if(e.type==="like") t.l+=e.n||1; else if(e.type==="follow"){ t.f++; R.ev.push([++R.evN,"f",nm]); } else if(e.type==="chat") t.m++; if(R.ev.length>20) R.ev.shift(); }
 function rcInit(){ R.w=wid(); T.on(e=>{ if(!DEMO||!/^(gift|like)$/.test(e.type)) feed(e); });
   if(DEMO) setTimeout(()=>{ const g=window.onGift, l=window.onLike; if(typeof g==="function") window.onGift=function(u,unit,count,name){ try{ if(!window.__giftReplay) feed({type:"gift",u,coins:(+unit||1)*Math.max(1,+count||1),count:Math.max(1,+count||1),gift:name}); }catch(e){} return g.apply(this,arguments); }; if(typeof l==="function") window.onLike=function(u,n){ try{ feed({type:"like",u,n:+n||1}); }catch(e){} return l.apply(this,arguments); }; },300);
-  if(PV) addEventListener("message",e=>{ const d=e.data; if(d&&d.type==="ss-rt"&&e.source===window.parent) rx(String(d.ev),d.p||{}); });
+  if(PV){ addEventListener("message",e=>{ const d=e.data; if(d&&d.type==="ss-rt"&&e.source===window.parent) rx(String(d.ev),d.p||{}); }); tx("hi",{f:"g",w:R.w}); }
   else { const start=()=>{ R.room=SSRoom.join(h.rc,{on:rx,state:ok=>{ if(ok){ R.last=""; tx("hi",{f:"g",w:R.w}); } }}); };
-    if(window.SSRoom) start(); else { const s=document.createElement("script"); s.src=ME.replace(/ssplus\.js.*$/,"room.js?v=1"); s.onload=start; document.head.appendChild(s); } addEventListener("pagehide",()=>tx("bye",{w:R.w})); }
+    if(window.SSRoom) start(); else { const s=document.createElement("script"); s.src=ME.replace(/ssplus\.js.*$/,"room.js?v=1"); s.onload=start; document.head.appendChild(s); } addEventListener("pagehide",()=>{ if(!R.off) tx("bye",{w:R.w}); }); }
   setInterval(()=>tell(),500); const hook=setInterval(()=>{ if(window.SSVideo&&SSVideo.onChange){ clearInterval(hook); SSVideo.onChange(()=>tell(true)); } },1000);
 }
 

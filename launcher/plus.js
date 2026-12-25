@@ -1,5 +1,5 @@
 /* StreamStorm launcher: card «Пульт, сабатон и продвижение».
- * Phone remote (QR + room code), voice commands of the streamer, subathon timer, task templates for «Стример против чата»,
+ * Phone remote (QR + room code, page /remote/, room.js), voice commands of the streamer, subathon timer, task templates for «Стример против чата»,
  * viewer achievements, skins (logo, mascot, name banner, frame), go-live notifications (Telegram, Discord), auto clips (OBS WebSocket),
  * stream history charts (injected into the «Статистика» tab).
  * Games get: h.rc / h.sub / h.ach through &st= (streamtools.js) and skins through #sk= (games/_tools/ssplus.js).
@@ -23,6 +23,8 @@ const DEF={tab:"rc",
   clip:{on:0,host:"localhost",port:4455,pass:"",big:500,burst:1000,cd:60}};
 function load(){ const s=S("plus1")||{}, o=JSON.parse(JSON.stringify(DEF)); for(const k in s){ if(o[k]&&typeof o[k]==="object"&&s[k]&&typeof s[k]==="object") Object.assign(o[k],s[k]); else if(s[k]!==undefined) o[k]=s[k]; } return o; }
 let C=load(); if(C.tab!=="rc"&&C.tab!=="vc") C.tab="rc";
+// since 2026-12-25 the phone remote is on for everyone: its code is part of the OBS link, so the QR works without extra steps
+if(!C.rc.v2){ C.rc.v2=1; C.rc.on=1; if(!C.rc.code) C.rc.code=rid(8); W("plus1",C); }
 function save(url){ W("plus1",C); if(url) L.refresh(); }
 let moments=S("moments1")||[];
 
@@ -39,30 +41,47 @@ function hash(obs){ if(!skinOn()) return ""; if(obs){ let ok=false; try{ ok=bgOk
   const k=C.sk, o={}; if(k.logo){ o.logo=k.logo; o.lp=k.lp; o.ls=k.ls; if(+k.lo<1) o.lo=k.lo; } if(k.mas){ o.mas=k.mas; o.mp=k.mp; o.ms=k.ms; } if(k.nm) o.nm=k.nm; if(k.fc) o.fc=k.fc; if(k.fr) o.fr=1;
   return "#sk="+b64(JSON.stringify(o)); }
 
-// ---------- realtime: the launcher joins the remote room to send voice commands and hear the game ----------
-const RT_URL="https://bxkdvddbjusbcjnzktry.supabase.co", RT_KEY="sb_publishable_loLJqmab1TolWXLIdIrgHA_AlyghDQF";
-const R={ws:null,ref:0,hb:0,topic:"",st:null,at:0,want:false};
-function rtSend(event,payload){ try{ if(R.ws&&R.ws.readyState===1){ R.ws.send(JSON.stringify({topic:R.topic,event,payload,ref:String(++R.ref)})); return true; } }catch(e){} return false; }
-function rtOpen(){
-  const code=C.rc.on&&C.rc.code; const topic=code?"realtime:ssremote-"+code:"";
-  if(R.topic===topic&&R.ws) return; rtClose(); if(!topic) return; R.topic=topic; R.want=true;
-  try{ R.ws=new WebSocket(RT_URL.replace(/^http/,"ws")+"/realtime/v1/websocket?apikey="+encodeURIComponent(RT_KEY)+"&vsn=1.0.0"); }catch(e){ return; }
-  const ws=R.ws;
-  ws.onopen=()=>{ rtSend("phx_join",{config:{broadcast:{self:false,ack:false},presence:{key:""},private:false}}); clearInterval(R.hb); R.hb=setInterval(()=>{ try{ ws.send(JSON.stringify({topic:"phoenix",event:"heartbeat",payload:{},ref:String(++R.ref)})); }catch(e){} },25000); };
-  ws.onmessage=e=>{ try{ const m=JSON.parse(e.data); if(m.event!=="broadcast"||!m.payload) return; const p=m.payload.payload||{};
-    if(m.payload.event==="s"){ R.st=p; R.at=Date.now(); paintLive(); }
-    if(m.payload.event==="c"&&p.cmd==="clip") clip("с телефона"); }catch(_){} };
-  ws.onclose=()=>{ clearInterval(R.hb); if(R.ws===ws){ R.ws=null; if(R.want) setTimeout(()=>{ if(!R.ws) { const t=R.topic; R.topic=""; if(t) rtOpen(); } },3000); } };
-  ws.onerror=()=>{ try{ ws.close(); }catch(_){} };
-}
-function rtClose(){ R.want=false; clearInterval(R.hb); if(R.ws){ const w=R.ws; R.ws=null; try{ w.close(); }catch(e){} } R.topic=""; }
+// ---------- phone remote: the launcher sits in the same room (games/_tools/room.js) as the game in OBS and the phone ----------
+// It answers the phone when no game is open, sends the full link when the phone changes the game, passes the words of the preview (PV) both ways.
+// Connected only while there is a reason: free Supabase allows 200 connections at once.
+const R={room:null,code:"",up:false,phone:0,live:new Map(),pv:null,ears:[]};
+const FRESH=45000, now=()=>Date.now(), pvWin=()=>{ const f=$i("pv"); return f&&f.contentWindow; };
+const phoneOn=()=>now()-R.phone<30000;
+function live(){ let b=null; R.live.forEach((x,w)=>{ if(now()-x.at>FRESH) R.live.delete(w); else if(!b||x.at>b.at) b=x; }); return b; }
+const pvS=()=>R.pv&&now()-R.pv.at<FRESH?R.pv:null;
+const rtSend=(ev,p)=>!!(R.room&&R.room.send(ev,p)), pvSend=(ev,p)=>{ try{ const w=pvWin(); w&&w.postMessage({type:"ss-rt",ev,p},"*"); }catch(e){} };
+const why=()=>!!$i("rcDlg")||VC.on||now()-(C.rc.seen||0)<7*864e5||!!(window.SSPlaylist&&SSPlaylist.onAir());
+function rtOpen(){ const want=C.rc.on&&C.rc.code&&window.SSRoom&&why()?C.rc.code:""; if(R.code===want) return; if(R.room) R.room.leave(); R.room=null; R.code=want; R.up=false; R.live.clear(); R.phone=0; paintLive(); if(!want) return;
+  R.room=SSRoom.join(want,{on:roomGot,state:ok=>{ R.up=ok; if(ok) hi(1); paintLive(); }}); }
+function hi(need){ rtSend("hi",{f:"l",need:need?1:0}); if(phoneOn()) lv(); }
+// what the launcher itself knows: the playlist and the chosen game
+let lvT=0; function lv(){ clearTimeout(lvT); lvT=setTimeout(()=>{ let g=null; try{ g=GAMES.find(x=>x.id===cur); }catch(e){} rtSend("lv",Object.assign({game:g?g.path:""},window.SSPlaylist?SSPlaylist.snap():{})); },120); }
+const tellEars=(ev,p,from)=>R.ears.forEach(f=>{ try{ f(ev,p,from); }catch(e){} });
+function roomGot(ev,p){
+  if(ev==="hi"&&p.f==="p"){ const first=!phoneOn(); R.phone=now(); if(now()-(C.rc.seen||0)>36e5){ C.rc.seen=now(); save(); } if(first||p.need){ rtSend("hi",{f:"l"}); lv(); } if(!live()) pvSend("hi",{f:"p",need:p.need||first}); if(first) paintLive(); }
+  else if(ev==="hi"&&p.f==="g") setTimeout(()=>hi(1),60);
+  else if(ev==="s"&&p.w){ const was=!!live(); R.live.set(String(p.w),{s:p,at:now()}); if(C.rc.link!==C.rc.code){ C.rc.link=C.rc.code; save(); } tellEars(ev,p,"live"); if(!was) paintLive(); }
+  else if(ev==="vl"&&p.w) tellEars(ev,p,"live");
+  else if(ev==="bye"){ if(p.w==="phone") R.phone=0; else R.live.delete(String(p.w)); tellEars(ev,p,"live"); paintLive(); }
+  else if(ev==="c") phoneCmd(p); }
+// a command from the phone: some are for the launcher itself, the rest goes to the preview when no game is open in OBS
+function phoneCmd(p){ if(p.by==="l") return; const L=live(), pv=pvS(), mine=pv&&(p.w?p.w===pv.s.w:!L), ack=msg=>rtSend("ack",{id:p.id,cmd:p.cmd,w:p.w||"l",msg:msg||""}), c=String(p.cmd||"");
+  if(c==="clip"){ clip("с телефона"); ack(); return; }
+  if(p.to==="l"||mine&&c==="video"){ const m=c==="game"?chooseGame(p.arg):window.SSPlaylist?SSPlaylist.phone(c,p.arg):"Обнови страницу лаунчера"; ack(m); lv(); return; }
+  if(c==="game"){ if(mine){ ack(chooseGame(p.arg)); return; } const g=gameOf(p.arg); if(g&&L) try{ if(window.SSPlaylist) SSPlaylist.setMode(!!L.s.yt,!!L.s.yt&&!L.s.vid,g); rtSend("c",{cmd:"goto",arg:{id:g.path,url:overlayURL(g,cfg(g))},w:p.w,by:"l",id:rid(8)}); }catch(e){} return; }
+  if(c==="video"&&window.SSPlaylist) SSPlaylist.phone(c,p.arg,true);
+  if(mine) pvSend("c",p); }
+const gameOf=path=>{ try{ return GAMES.find(x=>x.path===String(path)); }catch(e){ return null; } };
+function chooseGame(path){ const g=gameOf(path); if(!g) return "Нет такой игры"; try{ choose(g.id); if(VIEW==="launch") renderAll(); else toLaunch(); }catch(e){ return "Не получилось"; } return ""; }
+addEventListener("message",e=>{ const d=e.data; if(!d||d.type!=="ss-rt"||e.source!==pvWin()) return; const p=d.p||{};
+  if(d.ev==="hi"){ pvSend("hi",{f:phoneOn()?"p":"l",need:1}); return; } if(d.ev==="s") R.pv={s:p,at:now()}; if(d.ev==="bye") R.pv=null; tellEars(d.ev,p,"pv"); if(phoneOn()&&!live()) rtSend(d.ev,p); });
+setInterval(()=>{ rtOpen(); if(!document.hidden||phoneOn()){ if(!live()||!phoneOn()) pvSend("hi",{f:phoneOn()?"p":"l"}); } if(R.up&&!phoneOn()&&!document.hidden) rtSend("hi",{f:"l"}); paintLive(); },15000);
+document.addEventListener("visibilitychange",()=>{ if(!document.hidden&&R.room){ R.room.wake(); setTimeout(()=>hi(1),250); } });
 // a command goes to the game in OBS (room) and to the preview in the launcher
-function send(cmd,arg){
-  const id=Math.random().toString(36).slice(2,10); let ok=false;
-  if(C.rc.on&&C.rc.code) ok=rtSend("broadcast",{type:"broadcast",event:"c",payload:{cmd,arg,id}});
-  try{ const pv=document.getElementById("pv"); if(pv&&pv.contentWindow){ pv.contentWindow.postMessage({type:"ss-cmd",cmd,arg},"*"); } }catch(e){}
+function send(cmd,arg){ const p={cmd,arg,id:rid(8),by:"l"}, ok=rtSend("c",p);
+  try{ const w=pvWin(); w&&w.postMessage({type:"ss-cmd",cmd,arg},"*"); }catch(e){}
   return ok; }
-function remoteURL(){ return (typeof PUBLIC_BASE!=="undefined"?PUBLIC_BASE:"https://streamstorm.fun/")+"remote/?r="+C.rc.code+(window.SSI18N&&SSI18N.lang!=="ru"?"&lang="+SSI18N.lang:""); }
+function remoteURL(){ return (typeof HOSTED!=="undefined"&&HOSTED?new URL("../",location.href).href:typeof PUBLIC_BASE!=="undefined"?PUBLIC_BASE:"https://streamstorm.fun/")+"remote/?r="+C.rc.code; }
 
 // ---------- voice commands (Web Speech API, Chrome / Edge) ----------
 const VC_RU=[["пауза","pause",true],["стоп игра","pause",true],["продолж","pause",false],["поехали","pause",false],["бонус","boost",60],["викторин","quiz"],["приз","prize"],["таблиц","table"],["новый раунд","round"],["следующ","next"],["сброс","reset"]];
@@ -187,7 +206,7 @@ function shrink(file,max,limit){ return new Promise((res,rej)=>{ const u=URL.cre
 // ---------- UI ----------
 const css=`
 .spl-qr{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
-.spl-qr .qr{width:168px;height:168px;border-radius:16px;background:#fff;padding:8px;flex:none;display:grid;place-items:center}
+.spl-qr .qr{appearance:none;border:0;cursor:zoom-in;width:168px;height:168px;border-radius:16px;background:#fff;padding:8px;flex:none;display:grid;place-items:center}
 .spl-qr .qr svg,.spl-qr .qr img{width:100%;height:100%;display:block}
 .spl-qr .code{font:800 26px Unbounded,Manrope,system-ui,sans-serif;letter-spacing:.12em;background:linear-gradient(90deg,#22d3ee,#c084fc,#ff2bd6);-webkit-background-clip:text;background-clip:text;color:transparent}
 .spl-live{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;font-weight:700;color:#a99fd0}
@@ -215,6 +234,13 @@ const css=`
 .spl-mom{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px;max-height:220px;overflow:auto}
 .spl-mom li{display:flex;gap:10px;padding:7px 10px;border-radius:10px;background:rgba(10,7,24,.45);font-size:13px}.spl-mom li b{font-variant-numeric:tabular-nums;color:#67e8f9;flex:none}
 .spl-cmds{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:4px 14px;font-size:12.5px;color:#a99fd0}.spl-cmds b{color:#efeaff}
+.rc-top{display:inline-flex;align-items:center;gap:7px;min-height:38px;padding:0 15px;border:0;border-radius:999px;background:linear-gradient(97deg,#0891b2,#7c3aed 55%,#d61fb4);color:#fff;font:800 14px/1 Manrope,system-ui,sans-serif;cursor:pointer;position:relative;box-shadow:0 8px 22px -8px rgba(124,58,237,.9);margin-left:auto;transition:transform .15s,filter .15s}.rc-top:hover{filter:brightness(1.12)}.rc-top:active{transform:scale(.96)}.rc-top b{font:inherit}.rc-top span{font-size:16px}
+.rc-top i{position:absolute;right:-1px;top:-1px;width:12px;height:12px;border-radius:50%;border:2px solid #120530;background:#64748b;display:none}.rc-top[data-on="p"] i,.rc-top[data-on="g"] i{display:block;background:#34d399;box-shadow:0 0 10px #34d399}.top .rc-top~.win-dl{margin-left:0!important}.top .vt~.rc-top{margin-left:0}
+@media (max-width:760px){.rc-top{flex:none;width:44px;height:44px;min-height:44px;padding:0;justify-content:center}.rc-top b{display:none}.rc-top span{font-size:20px}.ss-l .top .vt button{padding:0 7px;font-size:13.5px;gap:4px}}
+.rcd{text-align:center;max-height:calc(100dvh - 24px);overflow-y:auto}.rcd .pick-h{justify-content:center;padding:0 30px}@media (max-width:480px){.rcd .pick-h{font-size:17px}.rcd .pick-ico{font-size:24px}}.rcd .pick-q{margin:6px 0 12px}.rcd-qr{width:min(248px,62vw);aspect-ratio:1;margin:0 auto;padding:14px;border-radius:24px;background:#fff;box-shadow:0 0 0 5px rgba(232,121,249,.35),0 0 50px rgba(168,85,247,.6)}.rcd-qr svg{width:100%;height:100%;display:block}
+.rcd-code{margin:14px 0 8px;font:800 25px Unbounded,Manrope,system-ui,sans-serif;letter-spacing:.14em;background:linear-gradient(90deg,#22d3ee,#c084fc,#ff2bd6);-webkit-background-clip:text;background-clip:text;color:transparent}.rcd-st{display:flex;flex-direction:column;align-items:center;gap:5px;margin-bottom:12px}
+.rcd-l{display:flex;align-items:center;gap:12px;text-align:left;margin:0 0 12px;padding:11px 13px;border-radius:15px;background:rgba(34,211,238,.12);box-shadow:inset 0 0 0 1.5px rgba(34,211,238,.45);color:#d9fbff;font:600 13.5px/1.35 Manrope,system-ui,sans-serif}.rcd-l[hidden]{display:none}.rcd-l span{flex:1}.rcd-l button{appearance:none;border:0;min-height:40px;padding:0 14px;border-radius:12px;background:linear-gradient(100deg,#0891b2,#7c3aed);color:#fff;font:800 13px Manrope,system-ui,sans-serif;cursor:pointer}
+.rcd .spl-btns{justify-content:center}.rcd .hint{margin:12px 0 0}.rcd-go{display:flex;align-items:center;justify-content:center;min-height:52px;border-radius:16px;background:linear-gradient(97deg,#7c3aed,#db2777)!important;color:#fff!important;font:800 15.5px Manrope,system-ui,sans-serif!important;text-decoration:none;margin:0 0 14px;border:0!important}
 `;
 function injectCss(){ if($i("spl-ui")) return; const s=document.createElement("style"); s.id="spl-ui"; s.textContent=css; document.head.appendChild(s); }
 const sw=(id,label,on,sub)=>`<label class="sst-sw"><span>${label}${sub?`<small>${sub}</small>`:""}</span><input type="checkbox" id="${id}" ${on?"checked":""}></label>`;
@@ -230,13 +256,13 @@ function qrSVG(text){ try{ const q=qrcode(0,"M"); q.addData(text); q.make(); ret
 function body(){
   const t=C.tab;
   if(t==="rc"){ const r=C.rc;
-    return `<div class="adv-grid">${sw("pr_on","Пульт с телефона",r.on,"пауза, бонус x2, викторина, приз и задания прямо со смартфона")}</div>
-    ${r.on&&r.code?`<div class="spl-qr" style="margin-top:12px"><div class="qr">${qrSVG(remoteURL())}</div><div style="flex:1;min-width:220px"><p class="hint" style="margin:0 0 6px">Наведите камеру телефона на QR или откройте <b>streamstorm.fun/remote</b> и введите код:</p><div class="code">${E(r.code)}</div>
-      <p style="margin:8px 0"><span class="spl-live" id="pr_live">игра в OBS пока не на связи</span></p>
-      <div class="spl-btns"><button type="button" id="pr_copy">📋 Скопировать ссылку</button><button type="button" id="pr_open">↗ Открыть пульт здесь</button><button type="button" id="pr_new">🔁 Новый код</button></div></div></div>
-      <p class="hint">После включения пульта скопируйте ссылку для OBS ещё раз: в неё добавился код. Пульт работает через интернет, телефон может быть в мобильной сети. Код не показывайте в эфире: с ним можно управлять игрой. Если код попал в чужие руки, нажмите «Новый код».</p>
-      <p class="sst-h4" style="margin-top:10px">Проверить прямо сейчас</p><div class="spl-btns">${[["pause","⏸ Пауза"],["boost","⚡ Бонус x2"],["quiz","🧠 Викторина"],["prize","🏆 Приз"],["round","⚔️ Новый раунд"]].map(([c,l])=>`<button type="button" data-splc="${c}">${l}</button>`).join("")}</div>`
-    :`<p class="hint">Включите пульт, и здесь появится QR-код для телефона. Управлять можно паузой, бонусом x2, викториной, призом эфира, таблицей, новым раундом, следующей игрой плейлиста и заданиями.</p>`}`; }
+    return `<div class="adv-grid">${sw("pr_on","Пульт с телефона",r.on,"видео и плейлист, смена игры, пауза, бонус x2, 160 эффектов, перерыв, сообщения и задания")}</div>
+    ${r.on&&r.code?`<div class="spl-qr" style="margin-top:12px"><button type="button" class="qr" id="pr_big" aria-label="Показать QR-код крупно">${qrSVG(remoteURL())}</button><div style="flex:1;min-width:220px"><p class="hint" style="margin:0 0 6px">Наведите камеру телефона на QR или откройте <b>streamstorm.fun/remote</b> и введите код:</p><div class="code">${E(r.code)}</div>
+      <p style="margin:8px 0;display:grid;gap:5px"><span class="spl-live" data-rcs="p"></span><span class="spl-live" data-rcs="g"></span></p>
+      <div class="spl-btns"><button type="button" id="pr_dlg">📱 Показать крупно</button><button type="button" id="pr_copy">📋 Скопировать ссылку</button><button type="button" id="pr_open">↗ Открыть пульт здесь</button><button type="button" id="pr_new">🔁 Новый код</button></div></div></div>
+      <p class="hint">Ссылка для OBS хранит код пульта. Если вы скопировали её раньше, чем появился пульт, скопируйте ещё раз. Пульт работает через интернет, телефон может быть в мобильной сети. Код не показывайте в эфире: с ним можно управлять игрой. Если код попал в чужие руки, нажмите «Новый код».</p>
+      <p class="sst-h4" style="margin-top:10px">Проверить прямо сейчас</p><div class="spl-btns">${[["pause","⏸ Пауза"],["boost","⚡ Бонус x2"],["quiz","🧠 Викторина"],["prize","🏆 Приз"],["fx","🎆 Эффект"]].map(([c,l])=>`<button type="button" data-splc="${c}">${l}</button>`).join("")}</div>`
+    :`<p class="hint">Включите пульт, и здесь появится QR-код для телефона.</p>`}`; }
   if(t==="vc"){ const v=C.vc;
     return `${vcSupported()?"":`<p class="sst-warn">Этот браузер не распознаёт речь. Откройте лаунчер в Chrome или Edge.</p>`}
     <div class="adv-grid">${sw("pv_on","Слушать голосовые команды",VC.on,"микрофон этой вкладки, держите её открытой в эфире")}
@@ -295,8 +321,30 @@ function body(){
     <p class="sst-h4" style="margin-top:10px">🔥 Горячие моменты</p><ul class="spl-mom" id="pc_list">${momHTML()}</ul>`; }
   return ""; }
 function momHTML(){ return moments.length?moments.slice(0,40).map(m=>`<li><b>${Math.floor(m.at/3600)}:${String(Math.floor(m.at%3600/60)).padStart(2,"0")}:${String(m.at%60).padStart(2,"0")}</b><span>${m.saved?"🎬":"📍"} ${E(m.why)}</span><span style="margin-left:auto;color:#8f86b5">${new Date(m.t).toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"})}</span></li>`).join(""):`<li><span>Пока пусто. Моменты появятся во время эфира.</span></li>`; }
-function paintLive(){ const el=$i("pr_live"); if(!el) return; const on=R.st&&Date.now()-R.at<7000; el.classList.toggle("on",!!on); el.textContent=on?"игра на связи: "+(R.st.game||"")+(R.st.pl?" (плейлист)":""):"игра в OBS пока не на связи"; }
+// lights «телефон» and «игра»: on the header button, in the card and in the big QR window
+function paintLive(){ const ph=phoneOn(), L=live(), pv=!L&&pvS(), nm=x=>{ const g=gameOf(x); return g?g.name:x; };
+  document.querySelectorAll("[data-rcs]").forEach(el=>{ const k=el.dataset.rcs, on=k==="p"?ph:!!(L||pv); el.classList.toggle("on",on);
+    el.textContent=k==="p"?(ph?"телефон подключён":"телефон пока не подключён"):L?"игра в OBS на связи: "+nm(L.s.game):pv?"на связи превью: "+nm(pv.s.game)+", игра в OBS не открыта":"игра в OBS пока не на связи"; });
+  const b=$i("rcTop"); if(b){ b.dataset.on=ph?"p":L?"g":""; b.title=ph?"Телефон подключён":"Пульт с телефона по QR-коду"; b.hidden=!C.rc.on; }
+  const st=$i("rcLink"); if(st) st.hidden=C.rc.link===C.rc.code; }
 setInterval(paintLive,3000);
+// ---------- big QR window ----------
+function openQR(){ let d=$i("rcDlg"); if(d) d.remove(); injectCss(); if(!C.rc.on||!C.rc.code){ C.rc.on=1; if(!C.rc.code) C.rc.code=rid(8); save(1); repaint(); }
+  const touch=matchMedia("(pointer:coarse)").matches&&innerWidth<900; d=document.createElement("div"); d.id="rcDlg"; d.className="pick-dlg"; d.setAttribute("role","dialog"); d.setAttribute("aria-modal","true"); d.setAttribute("aria-label","Пульт на телефоне");
+  const draw=()=>{ d.innerHTML=`<div class="pick-card rcd"><button type="button" class="pick-x" aria-label="Закрыть">✕</button><div class="pick-h"><span class="pick-ico">📱</span><b>Пульт на телефоне</b></div>
+    <p class="pick-q">${touch?"Открой пульт прямо здесь или наведи на код камеру другого телефона":"Наведи камеру телефона на код, пульт откроется сам"}</p>
+    ${touch?`<a class="btn rcd-go" href="${E(remoteURL())}" target="_blank" rel="noopener">📱 Открыть пульт на этом телефоне</a>`:""}
+    <div class="rcd-qr">${qrSVG(remoteURL())}</div><div class="rcd-code" aria-label="Код пульта">${E(C.rc.code)}</div>
+    <div class="rcd-st"><span class="spl-live" data-rcs="p"></span><span class="spl-live" data-rcs="g"></span></div>
+    <div class="rcd-l" id="rcLink"><span><b>Один раз:</b> скопируй ссылку для OBS заново, в неё добавился код пульта</span><button type="button" data-q="obs">Скопировать</button></div>
+    <div class="spl-btns"><button type="button" data-q="copy">🔗 Ссылка на пульт</button>${touch?"":`<button type="button" data-q="open">↗ Открыть здесь</button>`}<button type="button" data-q="new">🔁 Новый код</button></div>
+    <p class="hint">С пульта: видео и плейлист, смена игры, пауза, бонус x2, 160 эффектов, перерыв, сообщения на экран. Код не показывай в эфире.</p></div>`;
+    d.querySelector(".pick-x").onclick=close; d.querySelectorAll("[data-q]").forEach(b=>b.onclick=()=>{ const q=b.dataset.q; if(q==="new"){ newCode(); draw(); paintLive(); return; } if(q==="open"){ window.open(remoteURL(),"_blank","noopener"); return; }
+      const obs=q==="obs"; let u=remoteURL(); if(obs) try{ const g=GAMES.find(x=>x.id===cur); u=overlayURL(g,cfg(g)); }catch(e){} const done=()=>{ say(obs?"Ссылка для OBS скопирована":"Ссылка на пульт скопирована"); b.textContent="✓ Готово"; }; navigator.clipboard?navigator.clipboard.writeText(u).then(done,()=>say(u)):say(u); }); };
+  const esck=e=>{ if(e.key==="Escape") close(); }, close=()=>{ d.remove(); document.removeEventListener("keydown",esck); const t=$i("rcTop"); t&&t.focus(); };
+  document.addEventListener("keydown",esck); d.onclick=e=>{ if(e.target===d) close(); }; draw(); document.body.appendChild(d); d.querySelector(".pick-x").focus({preventScroll:true}); rtOpen(); hi(1); paintLive(); }
+function newCode(){ C.rc.code=rid(8); C.rc.link=""; C.rc.seen=0; save(1); rtOpen(); repaint(); say("Новый код пульта. Скопируйте ссылку для OBS ещё раз"); }
+(function top(){ const h=document.querySelector("header.top"); if(!h||$i("rcTop")) return; injectCss(); const b=document.createElement("button"); b.type="button"; b.id="rcTop"; b.className="rc-top"; b.setAttribute("aria-haspopup","dialog"); b.innerHTML='<span aria-hidden="true">📱</span><b>Пульт</b><i></i>'; b.setAttribute("aria-label","Пульт с телефона по QR-коду"); b.onclick=openQR; const w=h.querySelector(".win-dl"); w?h.insertBefore(b,w):h.appendChild(b); })();
 function paintClip(){ const el=$i("pc_live"); if(el){ el.classList.toggle("on",OB.ok); el.textContent=C.clip.on?(OB.ok?"OBS на связи":OB.err||"не подключено"):"выключено"; } const l=$i("pc_list"); if(l) l.innerHTML=momHTML(); }
 function badge(){ const el=$i("splN"); if(!el) return; const on=[C.rc.on,VC.on,C.sub.on,C.ach.on,skinOn(),C.nt.tg||C.nt.dc,C.clip.on].filter(Boolean).length; el.textContent=on?on+" вкл.":"выключено"; el.classList.toggle("on",!!on); }
 function repaint(){ const b=$i("splBody"); if(b){ b.innerHTML=body(); bindBody(); } badge(); }
@@ -305,11 +353,11 @@ function bindBody(){
   const val=(id,fn,url,ev)=>{ const el=$i(id); if(el) el[ev||"onchange"]=()=>{ fn(el.value); save(url); badge(); }; };
   const on=(id,fn)=>{ const el=$i(id); if(el) el.onclick=fn; };
   // remote
-  chk("pr_on",x=>{ C.rc.on=x; if(x&&!C.rc.code) C.rc.code=rid(8); rtOpen(); setTimeout(repaint,0); },1);
+  chk("pr_on",x=>{ C.rc.on=x; if(x&&!C.rc.code) C.rc.code=rid(8); rtOpen(); setTimeout(()=>{ repaint(); paintLive(); },0); },1); on("pr_big",openQR); on("pr_dlg",openQR); paintLive();
   on("pr_copy",()=>{ navigator.clipboard&&navigator.clipboard.writeText(remoteURL()).then(()=>say("Ссылка на пульт скопирована"),()=>say(remoteURL())); });
   on("pr_open",()=>window.open(remoteURL(),"_blank","noopener"));
-  on("pr_new",()=>{ C.rc.code=rid(8); save(1); rtOpen(); repaint(); say("Новый код пульта. Скопируйте ссылку для OBS ещё раз"); });
-  document.querySelectorAll("[data-splc]").forEach(b=>b.onclick=()=>{ const c=b.dataset.splc; send(c,c==="boost"?60:c==="sub+"?300:undefined); say("Отправлено: "+b.textContent); });
+  on("pr_new",newCode);
+  document.querySelectorAll("[data-splc]").forEach(b=>b.onclick=()=>{ const c=b.dataset.splc; send(c,c==="boost"?60:c==="sub+"?300:c==="fx"?"rnd":undefined); say("Отправлено: "+b.textContent); });
   // voice
   chk("pv_on",x=>{ C.vc.on=x; if(x) vcStart(); else vcStop(); paintVC(); });
   val("pv_lang",x=>{ C.vc.lang=x; if(VC.on) vcStart(); repaint(); }); val("pv_wake",x=>C.vc.wake=x.trim().toLowerCase(),false,"oninput");
@@ -352,7 +400,8 @@ function bind(g,cb){ onCh=cb; const d=$i("spl"); if(!d) return; d.addEventListen
 const origUi=L.ui, origBind=L.bind;
 L.ui=function(){ return origUi.apply(this,arguments)+ui(); };
 L.bind=function(g,cb){ origBind.apply(this,arguments); bind(g,cb); };
-window.SSPlus={h,hash,history,send,clip,notify,get cfg(){ return C; }};
+window.SSPlus={h,hash,history,send,clip,notify,openQR,get cfg(){ return C; },
+  rt:{on:f=>{ R.ears.push(f); },live,pv:pvS,room:rtSend,toPv:pvSend,open:rtOpen,lv:()=>{ if(phoneOn()) lv(); },get phone(){ return phoneOn(); }}};
 // tools.js already pushed its config to the engine; push again with ours
 try{ T.setConfig(Object.assign({},T.config,{h:Object.assign({},T.config.h,h())})); }catch(e){}
 rtOpen(); if(C.clip.on) obsConnect();
