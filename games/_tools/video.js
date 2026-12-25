@@ -2,8 +2,8 @@
    Файл общий: игра показывает видео (режим bg=youtube), лаунчер и пульт /remote/ берут отсюда разбор ссылок и работу со списком.
    Ссылка игры: yl=<список> ylv=громкость ylr=one|off ylf=whole yls=1 ylp=1, плюс прежние bgs=1 (звук), bgo=v (вертикальное окно), bgu (первое видео).
    Список yl: видео через точку. Видео YouTube = его ID, свой файл = "*" + base64url(ссылка). После "~": секунда старта и "v" для вертикального.
-   Реклама. Её ставит сам YouTube, и только в плеер, который запустили нажатием. Поэтому каждое видео здесь запускает программа (autoplay,
-   loadVideoById), нажать на плеер нельзя. Ничего поверх плеера не рисуем и рекламу не режем: это запрещено правилами YouTube.
+   Реклама. Её ставит сам YouTube, и только в плеер, который запустили нажатием. Поэтому каждое видео здесь запускает программа
+   (cueVideoById и playVideo), нажать на плеер нельзя. Ничего поверх плеера не рисуем и рекламу не режем: это запрещено правилами YouTube.
    Команды: SSVideo.cmd("next"), см. function cmd. Состояние для пульта: SSVideo.state(), список: SSVideo.list(). */
 (function(){
 "use strict";
@@ -67,8 +67,8 @@ function core(){
 
 // названия роликов: YouTube отдаёт их по ссылке без ключа; не ответил — название придёт из самого плеера, когда видео включится
 const meta={}, metaQ={};
-function info(id){ if(meta[id]) return Promise.resolve(meta[id]); if(metaQ[id]) return metaQ[id];
-  try{ const c=JSON.parse(localStorage.getItem("ml:ytmeta")||"{}")[id]; if(c) return Promise.resolve(meta[id]=c); }catch(e){}
+function info(id,fresh){ if(meta[id]&&!fresh) return Promise.resolve(meta[id]); if(metaQ[id]) return metaQ[id];
+  if(!fresh) try{ const c=JSON.parse(localStorage.getItem("ml:ytmeta")||"{}")[id]; if(c) return Promise.resolve(meta[id]=c); }catch(e){}
   return metaQ[id]=fetch("https://www.youtube.com/oembed?format=json&url="+encodeURIComponent("https://www.youtube.com/watch?v="+id)).then(r=>r.ok?r.json():Promise.reject(r.status))
     .then(d=>learn(id,{n:String(d.title||"").slice(0,90),a:String(d.author_name||"").slice(0,60)}))
     .catch(e=>e===401||e===403?meta[id]={bad:"Автор запретил показ на других сайтах"}:e===400||e===404?meta[id]={bad:"Такого видео нет"}:null).finally(()=>{ delete metaQ[id]; }); }
@@ -127,17 +127,22 @@ function place(){ if(!box) return; const el=document.getElementById("stagebg")||
   const f=(whole?Math.min:Math.max)(R.w/ar,R.h), w=f*ar, p=box.querySelector(".vp").style, o=whole?0:1; p.width=w*k+o*2+"px"; p.height=f*k+o*2+"px"; p.left=(R.w-w)/2*k-o+"px"; p.top=(R.h-f)/2*k-o+"px"; }
 
 // ---------- программа YouTube ----------
+/* Почему без рекламы. Плеер, запущенный командой playVideo(), сам пишет в запросе к YouTube autoplay+splay («запущен программой»), и YouTube не присылает план рекламы.
+   Проверено 2026-12-25 на 13 роликах крупных каналов: после нажатия YouTube планирует 7–20 вставок, после playVideo() ни одной.
+   А вот loadVideoById() такой пометки не ставит, и реклама возвращается; autoplay=1 в ссылке срабатывает не всегда. Поэтому здесь только cueVideoById() и playVideo(). */
 const host=()=>L.set.prem?"https://www.youtube.com":"https://www.youtube-nocookie.com";
 const holder=()=>{ const d=document.createElement("div"); box.querySelector(".vp").appendChild(d); return d; };
-function playYt(x,t){ const my=tok; if(yp&&yp.loadVideoById&&ypHost===host()){ try{ if(sound()){ yp.unMute(); yp.setVolume(L.set.vol); } else yp.mute(); yp.loadVideoById({videoId:x.id,startSeconds:t||0}); return; }catch(e){} }
-  kill(); const pv={autoplay:1,mute:sound()?0:1,controls:0,disablekb:1,fs:0,iv_load_policy:3,playsinline:1,rel:0,origin:location.origin}; if(t) pv.start=Math.floor(t);
+function playYt(x,t){ const my=tok; if(yp&&yp.cueVideoById&&ypHost===host()){ try{ if(sound()){ yp.unMute(); yp.setVolume(L.set.vol); } else yp.mute(); yp.cueVideoById({videoId:x.id,startSeconds:t||0}); nudge(); return; }catch(e){} }
+  kill(); const pv={autoplay:0,mute:sound()?0:1,controls:0,disablekb:1,fs:0,iv_load_policy:3,playsinline:1,rel:0,origin:location.origin}; if(t) pv.start=Math.floor(t);
   ytApi().then(()=>{ if(my!==tok||!box) return; ypHost=host(); let p=null; const mine=f=>e=>{ if(yp===p) f(e); };
     p=yp=new YT.Player(holder(),{host:ypHost,width:"100%",height:"100%",videoId:x.id,playerVars:pv,events:{
-      onReady:mine(()=>{ try{ if(sound()){ p.unMute(); p.setVolume(L.set.vol); } else p.mute(); const c=cur(); if(c&&c.k==="y"&&c.id!==x.id) p.loadVideoById({videoId:c.id,startSeconds:c.t||0}); else if(!pause) p.playVideo(); }catch(e){} }),
+      onReady:mine(()=>{ try{ if(sound()){ p.unMute(); p.setVolume(L.set.vol); } else p.mute(); const c=cur(); if(c&&c.k==="y"&&c.id!==x.id){ p.cueVideoById({videoId:c.id,startSeconds:c.t||0}); nudge(); } else if(!pause) p.playVideo(); }catch(e){} }),
       onStateChange:mine(e=>ytState(e.data)), onError:mine(e=>fail(+e.data||0)), onAutoplayBlocked:mine(()=>muted())}}); })
   .catch(()=>{ if(my!==tok||!box) return; api=null; ypHost=""; const f=document.createElement("iframe"), rest=L.items.filter(y=>y.k==="y"&&ok(y)).map(y=>y.id), i=Math.max(0,rest.indexOf(x.id));   // запасной плеер: список по кругу без управления
     f.src=host()+"/embed/"+x.id+"?autoplay=1&mute="+(sound()?0:1)+"&controls=0&loop=1&playlist="+rest.slice(i).concat(rest.slice(0,i)).join(",")+"&playsinline=1&rel=0&iv_load_policy=3&disablekb=1&fs=0"+(t?"&start="+Math.floor(t):"");
     f.allow="autoplay; encrypted-media; picture-in-picture"; f.referrerPolicy="strict-origin-when-cross-origin"; f.title="Видео"; f.tabIndex=-1; box.querySelector(".vp").appendChild(f); plain=f; st="play"; card(""); push(); }); }
+// ролик поставлен (состояние 5), дальше его запускает ytState; если YouTube промолчал, запускаем сами
+function nudge(){ const my=tok; setTimeout(()=>{ if(my===tok&&yp&&!pause&&/^(5|-1)$/.test(ytS())) try{ yp.playVideo(); }catch(e){} },1500); }
 function ytState(s){ if(!cur()||cur().k!=="y") return;
   if(s===1){ st="play"; lastMove=Date.now(); err=""; if(pause){ yp.pauseVideo(); return; } card(""); try{ if(rate!==1) yp.setPlaybackRate(rate); const d=yp.getVideoData(), x=cur(); if(d&&d.title&&(!d.video_id||d.video_id===x.id)&&x.n!==d.title){ x.n=String(d.title).slice(0,90); L.rev++; learn(x.id,{n:x.n,a:String(d.author||"")}); } }catch(e){} }
   else if(s===2){ if(!pause){ st="load"; const my=tok; setTimeout(()=>{ if(my===tok&&yp&&!pause&&ytS()===2){ if(sound()&&Date.now()-started<8000) muted(); else yp.playVideo(); } },900); } else st="pause"; }   // пауза не наша: браузер не дал звук или YouTube спросил «Вы ещё смотрите?»
@@ -167,7 +172,9 @@ function follow(d,auto){ const it=L.items, n=it.length; if(!n) return -1;
   for(let k=1;k<=n;k++){ const j=L.i+k; if(j>=n&&auto&&L.set.rep==="off") return -1; if(ok(it[j%n])) return j%n; } return -1; }
 function after(){ if(L.set.rep==="one"&&ok(cur())) return again(); const n=follow(1,true); if(n===L.i) return again(); if(n<0){ pause=over=true; st="pause"; hold(); card("Видео закончились","Спасибо, что смотрите"); push(); return; } play(n); }
 function again(){ const x=cur(); armed=false; started=lastMove=Date.now(); try{ if(yp){ yp.seekTo(x.t||0,true); yp.playVideo(); } else if(vid){ vid.currentTime=x.t||0; vid.play().catch(()=>{}); } }catch(e){} }
-function fail(code){ const x=cur(); if(!x) return; x.bad=ERR[code]||"Видео не открылось"; L.rev++; err=x.bad; const my=++tok; push(); setTimeout(()=>{ if(my!==tok||!on) return; const n=follow(1); if(n>=0) play(n,null,true); else { kill(); st="err"; card("Видео не открылось",err); push(); } },700); }
+function fail(code){ const x=cur(); if(!x) return; const why=t=>{ x.bad=t; L.rev++; if(cur()===x){ err=t; if(st==="err") card("Видео не открылось",t); } push(); };
+  why(ERR[code]||"Видео не открылось"); if(x.k==="y"&&(code===101||code===150)) info(x.id,true).then(m=>{ if(!x.bad) return; const t=m&&m.bad||(m?"Закрыто для этой страны или по возрасту":""); if(t&&t!==x.bad) why(t); });   // на всё закрытое YouTube отвечает одним кодом 150, причину уточняем по ссылке
+  const my=++tok; setTimeout(()=>{ if(my!==tok||!on) return; const n=follow(1); if(n>=0) play(n,null,true); else { kill(); st="err"; card("Видео не открылось",err); push(); } },700); }
 function hold(){ try{ if(yp&&yp.pauseVideo) yp.pauseVideo(); if(vid) vid.pause(); if(plain) plain.contentWindow.postMessage('{"event":"command","func":"pauseVideo","args":[]}',"*"); }catch(e){} }
 function setPause(p){ p=!!p; if(p===pause) return; pause=p; const x=cur(); if(p){ st="pause"; hold(); card("Видео на паузе",x&&x.n||"Скоро продолжим"); }
   else if(over){ play(0); return; } else if(!x||!ok(x)||(!yp&&!vid&&!plain)){ play(null); return; } else { st="load"; started=lastMove=Date.now(); card(""); try{ if(yp) yp.playVideo(); if(vid) vid.play().catch(()=>muted()); if(plain) plain.contentWindow.postMessage('{"event":"command","func":"playVideo","args":[]}',"*"); }catch(e){} } save(); push(); }
