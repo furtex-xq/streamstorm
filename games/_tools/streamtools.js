@@ -303,6 +303,8 @@ function hudStore(){ try{ return JSON.parse(localStorage.getItem("sst_hud_v1")||
 function hudSave(){ try{ localStorage.setItem("sst_hud_v1",JSON.stringify(HUD.st)); }catch(e){} }
 function hudSig(){ let g=(location.pathname.match(/games\/([^/]+)/)||[])[1]||""; try{ if(new URLSearchParams(location.search).has("plist")) g="playlist"; }catch(e){} return JSON.stringify([C.h.goal,g]); }
 function hudReset(){ HUD.st={sig:hudSig(),t:Date.now(),v:0,lvl:0,done:0,top:{},chat:{},quiz:{},king:""}; hudSave(); hudDraw(); }
+// video window of this page: "h" on top (1036×432 at y 116), "v" on the right, "" none
+function ytLayout(){ const q=location.search; if(!/[?&]bg=youtube/.test(q)) return ""; let d=q; try{ d=decodeURIComponent(q); }catch(e){} return /[?&]bgo=v/.test(q)||/\/shorts\//i.test(d)?"v":"h"; }
 function hudInit(){
   const h=C.h; if(!h.goal&&!h.top&&!h.fol&&!h.keys&&!h.quiz&&!h.ev&&!h.season&&!h.battle&&!h.rc&&!h.sub&&!h.ach) return;
   const old=hudStore(); HUD.st=(old&&old.sig===hudSig()&&Date.now()-old.t<6*3600e3)?old:null; if(!HUD.st) hudReset();
@@ -369,9 +371,21 @@ function hudInit(){
 #sst .pause b{font-size:88px;font-weight:900;letter-spacing:.06em;text-shadow:0 0 40px rgba(255,43,214,.8)}
 #sst .pause.on{display:grid}
 #sst canvas{position:absolute;inset:0;width:1080px;height:1920px}
+/* stream with a video window (bg=youtube): nothing may lie on the player, so the HUD moves to the title row under it (yh) or stays left of the vertical window (yv) */
+#sst.yh .bar,#sst.yh .bat{top:571px;height:92px;border-radius:46px;gap:18px;padding:0 28px 0 18px;background:linear-gradient(180deg,#2a1560,#12082e)}
+#sst.yh .bat{left:70px;width:940px}
+#sst.yh .goal .ic{width:62px;height:62px;font-size:36px}#sst.yh .goal .tx{font-size:28px}#sst.yh .goal .nm{font-size:26px}#sst.yh .goal .tr{height:24px;border-radius:12px}#sst.yh .goal .fl{border-radius:12px}
+#sst.yh .top .md{font-size:34px}#sst.yh .top .av{width:50px;height:50px;font-size:24px}#sst.yh .top .nn,#sst.yh .top.king .nn{font-size:25px}#sst.yh .top .cc{font-size:22px}#sst.yh .top .em,#sst.yh .top .bt{font-size:24px}
+#sst.yh .bat .me,#sst.yh .bat .op{font-size:26px;max-width:230px}#sst.yh .bat .sc{font-size:32px;min-width:80px}#sst.yh .bat .tr{height:28px;border-radius:14px}#sst.yh .bat .tm{font-size:20px}
+#sst.yh.two .bar{height:49px;border-radius:25px;padding:0 18px 0 8px;gap:12px}#sst.yh.two .goal{top:566px}#sst.yh.two .top{top:619px}
+#sst.yh.two .goal .ic{width:37px;height:37px;font-size:22px}#sst.yh.two .goal .tx{font-size:22px}#sst.yh.two .goal .nm{font-size:21px}#sst.yh.two .goal .tr{height:18px}
+#sst.yh.two .top .md{font-size:24px}#sst.yh.two .top .av{width:34px;height:34px;font-size:17px}#sst.yh.two .top .nn,#sst.yh.two .top.king .nn{font-size:20px}#sst.yh.two .top .cc{font-size:18px}#sst.yh.two .top .em,#sst.yh.two .top .bt{font-size:19px}
+#sst.yh .toast{top:566px;left:66px;right:66px;height:102px;border-radius:51px;font-size:30px;white-space:normal;text-align:center;line-height:1.15;padding:0 40px;box-sizing:border-box}
+#sst.yh .quiz{top:674px;left:22px;right:22px}#sst.yh .crit{top:676px}#sst.yh .pause{top:556px}
+#sst.yv .quiz{right:270px}#sst.yv .prize{left:60px;right:266px}
 #sst [hidden]{display:none!important}`;
   document.head.appendChild(css);
-  const el=document.createElement("div"); el.id="sst"; el.setAttribute("aria-hidden","true");
+  const el=document.createElement("div"); el.id="sst"; el.setAttribute("aria-hidden","true"); HUD.yt=ytLayout(); if(HUD.yt) el.classList.add("y"+HUD.yt);
   el.innerHTML=`<canvas class="fxl" hidden></canvas><div class="bar goal" hidden><span class="ic"></span><span class="tx"></span><span class="tr"><span class="fl"></span></span><span class="nm"></span></div><div class="bar top" hidden></div><div class="bat" hidden><span class="me"></span><span class="sc s1">0</span><span class="tr"><i></i></span><span class="sc s2">0</span><span class="op"></span><span class="tm"></span></div><div class="toast"></div><div class="quiz" hidden><div class="lb"></div><div class="q"></div><div class="ft"><span class="tm"><i></i></span><span class="hn"></span></div></div><div class="prize" hidden></div><div class="pause"><b>ПАУЗА</b></div>`;
   (document.body||document.documentElement).appendChild(el); HUD.el=el;
   const fit=()=>{ const sc=Math.min(innerWidth/1080,innerHeight/1920); el.style.transform=`translate(${(innerWidth-1080*sc)/2}px,${(innerHeight-1920*sc)/2}px) scale(${sc})`; };
@@ -421,7 +435,7 @@ function hit(crit){ const g=HUD.el&&HUD.el.querySelector(".goal"); if(!g) return
 const setT=(el,v)=>{ if(el.__v!==v){ el.__v=v; el.textContent=v; } };
 function hudDraw(){
   const el=HUD.el; if(!el) return; const st=HUD.st, g=C.h.goal, goal=el.querySelector(".goal"), top=el.querySelector(".top");
-  const tm=+C.h.top||0, both=!!(g&&tm), L=24, R=960, mid=both?600:R;
+  const tm=+C.h.top||0, yh=HUD.yt==="h", both=!!(g&&tm)&&!yh, L=yh?70:24, R=yh?1010:960, mid=both?600:R; if(yh) el.classList.toggle("two",!!(g&&tm));
   if(g){ goal.hidden=false; goal.style.left=L+"px"; goal.style.width=(mid-L)+"px";
     const G=GOALS[g.type]||GOALS.likes, tgt=goalTarget(), boss=g.type==="boss", svc=g.type==="svc";
     goal.classList.toggle("boss",boss); goal.classList.toggle("svc",svc); setT(goal.querySelector(".ic"),G.ic);

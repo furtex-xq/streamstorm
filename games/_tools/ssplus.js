@@ -1,6 +1,6 @@
 /* StreamStorm Plus — loaded by streamtools.js only when needed.
- * - Phone remote (h.rc = room code): Supabase Realtime broadcast channel "ssremote-<code>".
- *   The phone page /remote/ and the launcher's voice commands send {cmd,arg}; the game answers with its state every 2 s.
+ * - Phone remote (h.rc = room code): room.js, Supabase Realtime broadcast channel "ssremote-<code>".
+ *   The phone page /remote/ and the launcher send «c» {cmd,arg,id,w}; the game answers «ack» and, while somebody listens, its state «s» and the video list «vl».
  * - Subathon timer (h.sub {m:start minutes, c:sec per coin, l:sec per 100 likes, f:sec per follow, cap:max hours, pos:"top"|"bottom"}).
  * - Viewer achievements (h.ach=1): badges stored in this OBS source, shown in the top and as a toast when earned.
  * - Skins (location.hash sk=<base64url JSON {logo,lp,ls,mas,mp,nm,fc}>): logo, mascot that thanks for gifts, name banner, frame colour.
@@ -11,6 +11,7 @@
 const T=window.SSTools; if(!T||T.plus) return;
 const C=T.config, h=C.h, esc=T.escH, fmt=T.fmt;
 const P={}; T.plus=P;
+const ME=(document.currentScript&&document.currentScript.src)||"../_tools/ssplus.js";
 
 // ---------- own layer, scaled like the HUD (1080×1920) ----------
 const lay=document.createElement("div"); lay.id="ssp"; lay.setAttribute("aria-hidden","true");
@@ -44,6 +45,10 @@ css.textContent=`#ssp{position:fixed;left:0;top:0;width:1080px;height:1920px;tra
 #ssp .end.on{opacity:1;transform:none}
 #ssp .end b{display:block;font-size:46px;font-weight:900;margin:12px 0 8px}
 #ssp .end span{font-size:22px;font-weight:700;color:#c4b5fd}
+#ssp .brk{position:absolute;left:110px;right:110px;top:560px;padding:44px 30px 40px;border-radius:44px;display:flex;flex-direction:column;align-items:center;text-align:center;background:linear-gradient(170deg,rgba(46,22,110,.97),rgba(12,8,30,.97));box-shadow:0 24px 70px rgba(0,0,0,.6),inset 0 0 0 3px #a855f7,0 0 60px rgba(168,85,247,.5);opacity:0;transform:scale(.86);transition:.4s cubic-bezier(.2,.9,.3,1.2)}
+#ssp .brk.on{opacity:1;transform:none}#ssp .brk span{font-size:84px;line-height:1}#ssp .brk b{font-size:48px;font-weight:900;margin-top:10px}#ssp .brk i{font-style:normal;font-size:132px;font-weight:900;line-height:1.1;font-variant-numeric:tabular-nums;background:linear-gradient(90deg,#22d3ee,#a855f7 50%,#ff2bd6);-webkit-background-clip:text;background-clip:text;color:transparent}#ssp .brk em{font-style:normal;font-size:28px;font-weight:700;color:#d8ccff}
+#ssp .brk.yh{top:818px;left:22px;right:22px;padding:26px 30px;border-radius:26px}#ssp .brk.yv{left:60px;right:262px}
+#ssp .boost.yh{top:838px;right:44px}
 #ssp [hidden]{display:none!important}`;
 document.head.appendChild(css);
 (document.body||document.documentElement).appendChild(lay);
@@ -56,7 +61,7 @@ const game=(location.pathname.match(/games\/([^/]+)/)||[])[1]||"";
 const inPlaylist=/[?&]plist=1/.test(location.search);
 
 // ---------- x2 bonus pill ----------
-const bo=add(`<div class="boost" hidden></div>`);
+const bo=add(`<div class="boost${T.hud.yt==="h"?" yh":""}" hidden></div>`);
 setInterval(()=>{ const l=T.boostLeft; bo.hidden=!l; if(l) bo.textContent=`⚡ x2 · ${Math.ceil(l/1000)}`; },250);
 
 // ---------- subathon ----------
@@ -142,46 +147,102 @@ function skinInit(sk){
   }
 }
 
-// ---------- phone remote (Supabase Realtime broadcast) ----------
-const RT_URL="https://bxkdvddbjusbcjnzktry.supabase.co", RT_KEY="sb_publishable_loLJqmab1TolWXLIdIrgHA_AlyghDQF";
-const R={ws:null,ref:0,hb:0,topic:"",seen:new Set()};
-function rtSend(event,payload){ try{ if(R.ws&&R.ws.readyState===1) R.ws.send(JSON.stringify({topic:R.topic,event,payload,ref:String(++R.ref)})); }catch(e){} }
-function bc(ev,payload){ rtSend("broadcast",{type:"broadcast",event:ev,payload}); }
-function rtConnect(){
-  try{ R.ws=new WebSocket(RT_URL.replace(/^http/,"ws")+"/realtime/v1/websocket?apikey="+encodeURIComponent(RT_KEY)+"&vsn=1.0.0"); }catch(e){ return; }
-  R.ws.onopen=()=>{ rtSend("phx_join",{config:{broadcast:{self:false,ack:false},presence:{key:""},private:false}}); clearInterval(R.hb); R.hb=setInterval(()=>{ try{ R.ws.send(JSON.stringify({topic:"phoenix",event:"heartbeat",payload:{},ref:String(++R.ref)})); }catch(e){} },25000); setTimeout(state,300); };
-  R.ws.onmessage=e=>{ try{ const m=JSON.parse(e.data); if(m.event!=="broadcast"||!m.payload||m.payload.event!=="c") return; onCmd(m.payload.payload||{}); }catch(_){} };
-  R.ws.onclose=()=>{ clearInterval(R.hb); setTimeout(rtConnect,3000); };
-  R.ws.onerror=()=>{ try{ R.ws.close(); }catch(_){} };
-}
+// ---------- break card: «Перерыв 5:00», the game stands still and goes on by itself ----------
+const BRK={el:null,end:0,iv:0,was:false};
+function brk(min){ min=Math.max(0,Math.min(60,+min||0)); clearInterval(BRK.iv);
+  if(!min){ if(!BRK.end) return; BRK.end=0; if(BRK.el){ const e=BRK.el; BRK.el=null; e.classList.remove("on"); setTimeout(()=>e.remove(),500); } if(!BRK.was) T.setPause(false); return; }
+  if(!BRK.end) BRK.was=!!T.hud.paused; BRK.end=Date.now()+min*60e3; if(T.hud.raf) T.setPause(true);
+  if(!BRK.el){ BRK.el=add(`<div class="brk${T.hud.yt==="h"?" yh":T.hud.yt==="v"?" yv":""}"><span>☕</span><b>Перерыв</b><i></i><em>Скоро продолжим</em></div>`); lay.classList.add("brkon"); requestAnimationFrame(()=>BRK.el&&BRK.el.classList.add("on")); }
+  const tick=()=>{ const l=Math.ceil((BRK.end-Date.now())/1000); if(l<=0){ brk(0); T.toast("▶ Продолжаем"); tell(); return; } if(BRK.el) BRK.el.querySelector("i").textContent=clock(l); }; BRK.iv=setInterval(tick,500); tick(); }
+
+// ---------- phone remote: room «ssremote-<code>» (room.js), the page /remote/ and the launcher ----------
+// Our window answers only while somebody listens (fresh «hi»): state «s» on change, at most every 1.5 s, and every 8 s when nothing moves.
+const Q=new URLSearchParams(location.search), DEMO=(Q.get("src")||"demo").toLowerCase()==="demo", PV=DEMO&&window.parent!==window; // PV: preview inside the launcher, the launcher passes the words both ways
+const R={room:null,w:"",ears:{p:0,l:0},seen:new Set(),ev:[],evN:0,evOut:0,top:{},tot:{c:0,g:0,l:0,f:0,m:0,t:Date.now()},last:"",at:0,rev:-1,busy:0};
+const G=n=>{ try{ return (0,eval)(n); }catch(e){ return undefined; } }; // games keep their round in top-level variables
+const tx=(ev,p)=>{ if(PV){ try{ window.parent.postMessage({type:"ss-rt",ev,p},"*"); }catch(e){} return true; } return !!(R.room&&R.room.send(ev,p)); };
+function rx(ev,p){ if(ev==="hi"){ const k=p.f==="p"?"p":"l", fresh=Date.now()-R.ears[k]>25000; R.ears[k]=Date.now(); if(fresh||p.need){ R.last=""; R.rev=-1; R.evOut=Math.max(0,R.evN-12); tell(); } }
+  else if(ev==="c") onCmd(p);
+  else if(ev==="s"&&p.w===R.w&&!PV){ R.w=wid(true); R.last=""; } } // two windows got one name (a copied tab): take another
+function wid(anew){ const slot=Q.get("slot")||""; let id=""; try{ id=!anew&&!DEMO&&sessionStorage.getItem("ssr_w")||""; }catch(e){} if(!id){ id=(slot?"n"+slot+"-":"")+Math.random().toString(36).slice(2,8); if(!DEMO) try{ sessionStorage.setItem("ssr_w",id); }catch(e){} } return id; }
+const video=()=>window.SSVideo&&SSVideo.state&&SSVideo.active?SSVideo:null;
+function round(){ const n=[G("roundN"),G("round"),G("gameN"),G("matchN"),G("raceN"),G("flightN"),G("runN")].find(v=>typeof v==="number"&&v>0), t=G("phaseT"), ph=G("phase"), b=G("banner");
+  return {n:n||0,t:typeof t==="number"&&t>0&&t<3600?Math.ceil(t):0,ph:typeof ph==="string"?ph.slice(0,10):"",b:b&&b.title?String(b.title).slice(0,40):""}; }
+const VAL=["floors","score","pts","points","power","dist","progress","coins","army","cells","total","size","len","hp","h","v"];
+function teams(){ const t=[G("teams"),G("sides")].find(x=>Array.isArray(x)&&x.length>1&&x.length<9&&x[0]&&typeof x[0]==="object"&&(x[0].name||x[0].n)); if(!t) return [];
+  return t.map(o=>{ const k=VAL.find(f=>typeof o[f]==="number"&&isFinite(o[f])); return [String(o.name||o.n||"").slice(0,16),String(o.color||o.c||"#a78bfa").slice(0,24),k?Math.round(o[k]*10)/10:0]; }); }
+function snap(){ const st=T.hud.st||{}, g=h.goal, F=window.SSFX, v=video();
+  return {v:2,w:R.w,game,demo:DEMO?1:0,pl:inPlaylist?1:0,slot:+Q.get("slot")||0,user:String(Q.get("user")||"").slice(0,30),yt:T.hud.yt||"",paused:T.hud.paused?1:0,boost:Math.ceil(T.boostLeft/1000),brk:BRK.end?Math.max(0,Math.ceil((BRK.end-Date.now())/1000)):0,
+    sub:SUB.st?{left:Math.round(subLeft()),paused:SUB.st.paused?1:0,over:SUB.st.over?1:0,added:Math.round(SUB.st.added)}:null,
+    goal:g?{type:g.type,v:Math.round(st.v||0),n:Math.round(+g.n||0),lvl:st.lvl||0,title:String(g.title||"").slice(0,90),svc:st.svc||""}:null,bat:h.battle&&h.battle.room?1:0,
+    top:Object.values(DEMO?R.top:st.top||{}).sort((a,b)=>b.c-a.c).slice(0,5).map(r=>[String(r.n||"").slice(0,24),Math.round(r.c)]),rnd:round(),tm:teams(),tot:[R.tot.c,R.tot.g,R.tot.l,R.tot.f,R.tot.m,Math.round((Date.now()-R.tot.t)/1000)],
+    fx:F?{on:+F.cfg.on?1:0,int:+F.cfg.int||1}:null,vid:v?v.state():null,vk:window.SS_BG&&SS_BG.licensed&&SS_BG.licensed()?1:0,sc:String((window.SS_LICENSE||{}).scope||"").slice(0,30),keys:h.keys?1:0,t:Date.now()}; }
+// what counts as a change: clocks and the video position run on the phone by themselves
+function sign(s){ const v=s.vid; return JSON.stringify([s.paused,s.boost>0,s.brk>0,s.goal,s.top,s.tot.slice(0,5),s.rnd.n,s.rnd.ph,s.rnd.b,s.tm,s.fx,v&&[v.st,v.i,v.n,v.id,v.title,v.d>0,v.rate,v.snd,v.vol,v.rep,v.shf,v.fit,v.err,v.block],s.sub&&[s.sub.paused,s.sub.over]]); }
+const heard=ms=>Date.now()-R.ears.p<ms||Date.now()-R.ears.l<ms*1.8;
+function tell(quick){ if(!h.rc||!heard(25000)) return; const now=Date.now(), s=snap(), k=sign(s), phone=now-R.ears.p<25000;
+  if(!quick&&k===R.last&&now-R.at<(phone?8000:20000)) return; if(!quick&&k!==R.last&&now-R.at<(phone?1500:6000)) return;
+  s.ev=R.ev.filter(e=>e[0]>R.evOut).slice(-8); if(!tx("s",s)) return; R.evOut=R.evN; R.last=k; R.at=now;
+  const v=video(); if(v&&v.rev!==R.rev){ R.rev=v.rev; tx("vl",{w:R.w,rev:v.rev,items:v.list(),set:{snd:s.vid.snd,vol:s.vid.vol,rep:s.vid.rep,shf:s.vid.shf,fit:s.vid.fit,prem:s.vid.prem},at:s.vid.at,by:R.by||""}); R.by=""; } }
 function onCmd(p){
-  if(!p.cmd) return; if(p.id){ if(R.seen.has(p.id)) return; R.seen.add(p.id); if(R.seen.size>200) R.seen.clear(); }
-  if(p.to&&p.to!==game&&!(p.to==="playlist"&&inPlaylist)) return;
-  run(String(p.cmd),p.arg); bc("ack",{id:p.id||"",cmd:p.cmd,game}); setTimeout(state,150);
-}
+  if(!p.cmd) return; if(p.id){ if(R.seen.has(p.id)) return; R.seen.add(p.id); if(R.seen.size>300) R.seen=new Set([...R.seen].slice(-100)); }
+  if(p.w&&p.w!==R.w) return; if(p.to&&p.to!==game&&!(p.to==="playlist"&&inPlaylist)) return;
+  let msg=""; R.by=p.by||"p"; try{ msg=run(String(p.cmd),p.arg)||""; }catch(e){ msg="Не получилось"; } tx("ack",{id:p.id||"",cmd:p.cmd,w:R.w,game,msg}); setTimeout(()=>tell(true),120); }
+// finish the round now: most games by their own clock, some by their own rule
+const LEAD="finishDuel(sides[0].score===sides[1].score?-1:sides[0].score>sides[1].score?0:1)";
+const FIN={"lava-rising":"endRound()","throne":"endRound()","duel-summit":LEAD,"help-or-hinder":"dist=CONFIG.distance-1","bubble-pop":"pop(topList(round,1)[0]||{id:'chat',name:'Чат'})",
+  "gift-car":"fuel=0;bankF=0;V=0;backQ=0;rocket=0;stopT=2",
+  "hot-bomb":"flying=null;for(let i=0;i<20&&phase==='play';i++){teams[holder].lives=1;explode()}",
+  "boarding":"if(phase==='board'){if(!onboard()&&queue[0])place(queue[0],'eco');for(const p of walkers){p.x=p.seat.x;p.y=p.seat.y;p.wp=[]}}phaseT=.1"};
+function finish(){ const ph=String(G("phase")||""), play=!/^(lobby|end|pause|roundEnd|matchEnd)$/.test(ph); if(T.hud.paused) T.setPause(false); if(play&&FIN[game]) (0,eval)(FIN[game]); else if(typeof G("phaseT")==="number") (0,eval)("phaseT=.1"); else return "В этой игре раунд кончается сам"; return ""; }
+// another game in the same OBS source: exact link from the launcher when it is open, otherwise only the common settings
+const KEEP=["src","user","key","ws","q","obs","slot","st","ax"], VID=["bg","yl","ylv","ylr","yls","ylf","ylp","bgs","bgo","bgu"]; let gt=0;
+function go(id,url,vid,look){ if(!/^[a-z0-9-]{3,30}$/.test(id)) return "Нет такой игры"; const to=new URL("../"+id+"/",location.href); let n=null; if(url){ try{ const u=new URL(url,location.href); if(u.pathname.replace(/index\.html$/,"")===to.pathname) n=u.searchParams; }catch(e){} }
+  const had=n; n=n||new URLSearchParams(); KEEP.forEach(k=>{ if(Q.has(k)&&(!had||!/^(q|st|ax)$/.test(k)||!n.has(k))) n.set(k,Q.get(k)); });
+  const v=vid||(Q.get("bg")==="youtube"?Object.fromEntries(VID.filter(k=>Q.has(k)).map(k=>[k,Q.get(k)])):null); if(v||n.get("bg")==="youtube") VID.forEach(k=>n.delete(k)); if(v) for(const k in v) n.set(k,v[k]);
+  to.search=n.toString(); to.hash=location.hash; jump(id,n,to,look,!!had); return ""; }
+// inside the playlist of games the page around us changes the game, look=1: same game, only the video window is switched on or off
+function jump(id,n,to,look,full){ if(inPlaylist){ try{ window.parent.postMessage({type:"ss-goto",id,q:n.toString(),look:look?1:0,full:full?1:0},"*"); }catch(e){} } else location.replace(to.href); }
 function run(c,arg){
-  if(c==="next"){ if(inPlaylist) try{ parent.postMessage({type:"ss-next"},"*"); }catch(_){} else T.toast("Следующая игра работает в плейлисте"); return; }
+  if(c==="next"){ if(inPlaylist) try{ parent.postMessage({type:"ss-next"},"*"); }catch(_){} else return "Следующая игра работает в плейлисте игр"; return; }
+  if(c==="game"){ const id=String(arg||""); if(!/^[a-z0-9-]{3,30}$/.test(id)) return "Нет такой игры"; clearTimeout(gt); gt=setTimeout(()=>go(id),PV?60:1400); return; } // the launcher answers with «goto» and the full link
+  if(c==="goto"){ clearTimeout(gt); return arg&&arg.id?go(String(arg.id),arg.url,arg.vid):""; }
+  if(c==="video"){ // switch the stream layout: with the video window or without it
+    if(arg&&arg.on){ const M=arg.p&&typeof arg.p==="object"?arg.p:{}, v={bg:"youtube"}; VID.forEach(k=>{ if(k!=="bg"&&M[k]!=null) v[k]=String(M[k]).slice(0,4000); }); return go(game,location.href,v,1); }
+    const n=new URLSearchParams(Q); VID.forEach(k=>n.delete(k)); const u=new URL(location.href); u.search=n.toString(); jump(game,n,u,1); return; }
+  if(c.startsWith("v.")){ const v=video(); return v?v.cmd(c.slice(2),arg):"Окно с видео выключено"; }
+  if(c==="end") return finish();
+  if(c==="round"&&!(h.battle&&h.battle.room)&&!(h.goal&&h.goal.type==="svc")) return "Батл и «Стример против чата» выключены в лаунчере";
+  if(c==="brk"){ brk(arg); return; }
+  if(c==="fx"){ const F=window.SSFX; if(!F) return "Эффекты не загрузились"; if(!document.getElementById("ssfx")) F.mount(); let id=String(arg||""); if(id==="rnd"){ const l=F.list.filter(e=>e.tier!=="s"); id=l[Math.floor(Math.random()*l.length)].id; } F.play(id,{name:""}); return; }
+  if(c==="fxset"){ const F=window.SSFX; if(!F||!arg) return ""; F.setConfig({on:arg.on===undefined?F.cfg.on:arg.on?1:0,int:arg.int===undefined?F.cfg.int:+arg.int}); if(+F.cfg.on&&!document.getElementById("ssfx")) F.mount(); return; }
+  if(c==="fxclear"){ window.SSFX&&SSFX.clear(); return; }
+  if(c==="pause"&&BRK.end){ brk(0); return; }
   if(c==="sub+"){ if(SUB.st){ SUB.st.over=0; subAdd(Math.max(1,+arg||300)); } else T.toast("Сабатон выключен в лаунчере"); return; }
   if(c==="sub-"){ if(SUB.st&&!SUB.st.over){ const s=Math.max(1,+arg||300); if(SUB.st.paused) SUB.st.left=Math.max(1,SUB.st.left-s); SUB.st.end-=s*1000; subSave(); subDraw(); } return; }
   if(c==="subpause"){ subPause(arg); return; }
   if(c==="subreset"){ if(h.sub){ subReset(); T.toast("⏱ Сабатон начат заново"); } return; }
   T.cmd(c,arg);
 }
-P.run=run;
-function state(){
-  if(!h.rc) return; const st=T.hud.st||{}, g=h.goal;
-  const top=Object.values(st.top||{}).sort((a,b)=>b.c-a.c).slice(0,3).map(r=>[r.n,Math.round(r.c)]);
-  bc("s",{game,pl:inPlaylist?1:0,paused:T.hud.paused?1:0,boost:Math.ceil(T.boostLeft/1000),
-    sub:SUB.st?{left:Math.round(subLeft()),paused:SUB.st.paused?1:0,over:SUB.st.over?1:0,added:Math.round(SUB.st.added)}:null,
-    goal:g?{type:g.type,v:Math.round(st.v||0),lvl:st.lvl||0,title:g.title||"",svc:st.svc||""}:null,top,keys:C.h.keys?1:0,t:Date.now()});
+P.run=run; P.snap=snap;
+// the playlist takes this page away: the next game keeps our name in the room, so go quiet and do not say «bye»
+P.leave=()=>{ R.off=1; try{ window.SSVideo&&SSVideo.leave&&SSVideo.leave(); }catch(e){} try{ R.room&&R.room.leave(); }catch(e){} R.room=null; };
+// counters and the feed of the phone; in a demo the bots call the game's own onGift / onLike, so listen there
+function feed(e){ const t=R.tot, u=e.u||{}, nm=String(u.name||"").slice(0,24); if(e.type==="gift"){ const c=Math.round(e.coins||0), n=e.count||1; t.c+=c; t.g+=n; R.ev.push([++R.evN,"g",nm,String(e.gift||"").slice(0,24),c,n]); if(nm){ const r=R.top[u.id||nm]||(R.top[u.id||nm]={n:nm,c:0}); r.c+=c; } }
+  else if(e.type==="like") t.l+=e.n||1; else if(e.type==="follow"){ t.f++; R.ev.push([++R.evN,"f",nm]); } else if(e.type==="chat") t.m++; if(R.ev.length>20) R.ev.shift(); }
+function rcInit(){ R.w=wid(); T.on(e=>{ if(!DEMO||!/^(gift|like)$/.test(e.type)) feed(e); });
+  if(DEMO) setTimeout(()=>{ const g=window.onGift, l=window.onLike; if(typeof g==="function") window.onGift=function(u,unit,count,name){ try{ if(!window.__giftReplay) feed({type:"gift",u,coins:(+unit||1)*Math.max(1,+count||1),count:Math.max(1,+count||1),gift:name}); }catch(e){} return g.apply(this,arguments); }; if(typeof l==="function") window.onLike=function(u,n){ try{ feed({type:"like",u,n:+n||1}); }catch(e){} return l.apply(this,arguments); }; },300);
+  if(PV){ addEventListener("message",e=>{ const d=e.data; if(d&&d.type==="ss-rt"&&e.source===window.parent) rx(String(d.ev),d.p||{}); }); tx("hi",{f:"g",w:R.w}); }
+  else { const start=()=>{ R.room=SSRoom.join(h.rc,{on:rx,state:ok=>{ if(ok){ R.last=""; tx("hi",{f:"g",w:R.w}); } }}); };
+    if(window.SSRoom) start(); else { const s=document.createElement("script"); s.src=ME.replace(/ssplus\.js.*$/,"room.js?v=1"); s.onload=start; document.head.appendChild(s); } addEventListener("pagehide",()=>{ if(!R.off) tx("bye",{w:R.w}); }); }
+  setInterval(()=>tell(),500); const hook=setInterval(()=>{ if(window.SSVideo&&SSVideo.onChange){ clearInterval(hook); SSVideo.onChange(()=>tell(true)); } },1000);
 }
-function rcInit(){ R.topic="realtime:ssremote-"+String(h.rc).toLowerCase().replace(/[^a-z0-9]/g,""); rtConnect(); setInterval(state,2000);
-  addEventListener("message",e=>{ const d=e.data; if(d&&d.type==="ss-cmd"&&d.cmd) run(String(d.cmd),d.arg); }); }
 
 // ---------- boot ----------
 try{ if(h.sub) subInit(); }catch(e){}
 try{ if(h.ach) achInit(); }catch(e){}
 try{ skinInit(skinCfg()); }catch(e){}
-try{ if(h.rc) rcInit(); else addEventListener("message",e=>{ const d=e.data; if(d&&d.type==="ss-cmd"&&d.cmd) run(String(d.cmd),d.arg); }); }catch(e){}
+try{ if(h.rc) rcInit(); }catch(e){}
+addEventListener("message",e=>{ const d=e.data; if(d&&d.type==="ss-cmd"&&d.cmd) try{ run(String(d.cmd),d.arg); }catch(_){} });
 try{ T.hudDraw(); }catch(e){}
 })();

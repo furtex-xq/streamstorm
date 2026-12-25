@@ -13,6 +13,8 @@ iframe.off{opacity:0;pointer-events:none}
 #ui{position:fixed;left:0;top:0;width:1080px;height:1920px;transform-origin:0 0;pointer-events:none;z-index:10}
 .vote{position:absolute;left:60px;right:150px;top:212px;padding:20px 24px;border-radius:26px;background:linear-gradient(160deg,rgba(40,22,92,.96),rgba(12,8,30,.96));box-shadow:0 16px 50px rgba(0,0,0,.6),inset 0 0 0 2px rgba(255,43,214,.6);opacity:0;transform:translateY(-30px);transition:opacity .4s,transform .45s cubic-bezier(.2,.9,.3,1.25)}
 .vote.on{opacity:1;transform:none}
+/* окно с видео не закрываем: сверху оно стоит до 548, справа с 830 по ширине */
+.vote.yh{top:572px}.vote.yv{right:270px}
 .vote .lb{font-size:16px;font-weight:800;letter-spacing:.12em;color:var(--pk)}
 .vote .tt{font-size:30px;font-weight:900;margin:6px 0 14px}
 .vote .op{display:flex;align-items:center;gap:14px;margin-top:10px;position:relative;padding:10px 14px;border-radius:16px;background:rgba(255,255,255,.06);overflow:hidden}
@@ -23,8 +25,9 @@ iframe.off{opacity:0;pointer-events:none}
 .vote .op .c{position:relative;font-size:22px;font-weight:900;color:var(--am);font-variant-numeric:tabular-nums}
 .vote .ft{display:flex;align-items:center;gap:12px;margin-top:14px;font-size:16px;font-weight:700;color:var(--mut)}
 .vote .tm{flex:1;height:10px;border-radius:5px;background:rgba(255,255,255,.12);overflow:hidden}.vote .tm i{display:block;height:100%;background:linear-gradient(90deg,var(--cy),var(--vi),var(--pk));transform-origin:0 50%}
-.next{position:absolute;inset:0;display:grid;place-items:center;background:radial-gradient(80% 50% at 50% 45%,rgba(139,92,246,.45),rgba(10,7,24,.96));opacity:0;transition:opacity .45s}
+.next{position:absolute;inset:0;display:grid;place-items:center;background:radial-gradient(80% 50% at 50% 45%,rgba(139,92,246,.45),rgba(10,7,24,.6)),rgba(10,7,24,.93);opacity:0;transition:opacity .45s}
 .next.on{opacity:1}
+.next.yh{top:560px;border-radius:44px 44px 0 0}.next.yv{top:856px;border-radius:44px 44px 0 0}.next.yh img{width:560px;height:560px}.next.yv img{width:460px;height:460px}
 .next .box{text-align:center;transform:scale(.85);transition:transform .6s cubic-bezier(.2,.9,.3,1.3)}.next.on .box{transform:none}
 .next .lb{font-size:28px;font-weight:800;letter-spacing:.14em;color:var(--cy)}
 .next img{display:block;width:620px;height:620px;object-fit:cover;border-radius:44px;margin:30px auto;box-shadow:0 0 0 6px rgba(255,255,255,.08),0 0 80px rgba(255,43,214,.5)}
@@ -41,7 +44,8 @@ iframe.off{opacity:0;pointer-events:none}
    URL: ?pl=<base64url JSON {g:[{p:path,n:name,q:query}],t:seconds,v:vote 0|1,s:shuffle}>
    - switches only between rounds (game's __game.phase is "end"/"lobby"/"pause"), at most 75 s late;
    - chat vote for the next game (letters А Б В, so it never clashes with team commands 1/2);
-   - keys (OBS → Interact): 6 next game now, everything else is passed to the game. */
+   - keys (OBS → Interact): 6 next game now, everything else is passed to the game;
+   - phone remote: the game asks for another game or for the video window with «ss-goto» (ssplus.js). */
 (function(){
 "use strict";
 function b64d(s){ s=String(s).replace(/-/g,"+").replace(/_/g,"/"); while(s.length%4) s+="="; const x=atob(s), b=new Uint8Array(x.length); for(let i=0;i<x.length;i++) b[i]=x.charCodeAt(i); return new TextDecoder().decode(b); }
@@ -52,25 +56,37 @@ const G=P.g.filter(x=>x&&/^[a-z0-9-]+$/.test(x.p)), T=Math.max(45,Math.min(1800,
 const ui=document.getElementById("ui"), vote=document.getElementById("vote"), next=document.getElementById("next"), pill=document.getElementById("pill");
 const fit=()=>{ const sc=Math.min(innerWidth/1080,innerHeight/1920); ui.style.transform=`translate(${(innerWidth-1080*sc)/2}px,${(innerHeight-1920*sc)/2}px) scale(${sc})`; }; addEventListener("resize",fit); fit();
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const src=g=>`../${g.p}/?${g.q||"src=tikfinity&obs=1"}${KEY&&!/(^|&)key=/.test(g.q||"")?"&key="+encodeURIComponent(KEY):""}&plist=1${location.hash||""}`;
-let idx=P.s?Math.floor(Math.random()*G.length):0, frame=null, started=Date.now(), forced=null, votes=null, switching=false;
-function show(i){
-  const f=document.createElement("iframe"); f.className="off"; f.allow="autoplay"; f.src=src(G[i]); document.body.insertBefore(f,ui);
+// VO: video window switched on the phone, holds for every next game. null = as each game's link says, {} = off, {bg:"youtube",yl:…} = on
+const VID=["bg","yl","ylv","ylr","yls","ylf","ylp","bgs","bgo","bgu"]; let VO=null;
+const look=q=>{ if(!VO) return q; const n=new URLSearchParams(q); if(!VO.bg&&n.get("bg")!=="youtube") return q; VID.forEach(k=>n.delete(k)); for(const k in VO) n.set(k,VO[k]); return n.toString(); };
+const query=g=>look(g.q||"src=tikfinity&obs=1"), src=g=>{ const q=query(g); return `../${g.p}/?${q}${KEY&&!/(^|&)key=/.test(q)?"&key="+encodeURIComponent(KEY):""}&plist=1${location.hash||""}`; };
+const yt=g=>{ const n=new URLSearchParams(g?query(g):""); return n.get("bg")!=="youtube"?"":n.get("bgo")==="v"?"yv":"yh"; };
+let idx=P.s?Math.floor(Math.random()*G.length):0, now=null, frame=null, started=Date.now(), votes=null, switching=false;   // now = игра на экране, её может не быть в списке: выбрали на телефоне
+function show(g){
+  try{ const w=frame.contentWindow, T=w.SSTools; if(T&&T.plus) T.plus.leave(); else w.SSVideo.leave(); }catch(e){}   // старая игра отпускает видео и связь с телефоном до того, как придёт новая
+  const f=document.createElement("iframe"); f.className="off"; f.allow="autoplay; encrypted-media; picture-in-picture"; f.src=src(g); document.body.insertBefore(f,ui);
   f.addEventListener("load",()=>{ setTimeout(()=>{ f.classList.remove("off"); const old=frame; frame=f; if(old) setTimeout(()=>old.remove(),700); },400); },{once:true});
-  idx=i; started=Date.now(); forced=null;
+  const i=G.indexOf(g); if(i>=0) idx=i; now=g; started=Date.now(); vote.classList.remove("yh","yv"); if(yt(g)) vote.classList.add(yt(g));
 }
 function phase(){ try{ const g=frame&&frame.contentWindow&&frame.contentWindow.__game; return g?String(g.phase||""):""; }catch(e){ return ""; } }
 function pickNext(){
   if(votes){ const best=votes.opts.map((o,k)=>[o,votes.n[k]]).sort((a,b)=>b[1]-a[1])[0]; if(best&&best[1]>0) return best[0]; }
-  if(forced!=null) return forced;
   return P.s&&G.length>2?((idx+1+Math.floor(Math.random()*(G.length-1)))%G.length):(idx+1)%G.length;
 }
-function goNext(){
-  if(switching||G.length<2) return; switching=true; const i=pickNext(); endVote();
-  document.getElementById("nImg").src=`../_covers/${G[i].p}.jpg`; document.getElementById("nName").textContent=G[i].n||G[i].p;
-  next.hidden=false; void next.offsetWidth; next.classList.add("on");
-  setTimeout(()=>show(i),900);
+function goNext(to){
+  if(switching||(!to&&G.length<2)) return; switching=true; const g=to||G[pickNext()], y=yt(g)||yt(now); endVote();
+  document.getElementById("nImg").src=`../_covers/${g.p}.jpg`; document.getElementById("nName").textContent=g.n||""; if(!g.n) named(g);
+  next.className="next"+(y?" "+y:""); next.hidden=false; void next.offsetWidth; next.classList.add("on");
+  setTimeout(()=>show(g),900);
   setTimeout(()=>{ next.classList.remove("on"); setTimeout(()=>{ next.hidden=true; switching=false; },500); },3600);
+}
+// имя игры, которой нет в плейлисте, берём из предпросмотра
+function named(g){ const put=()=>{ const r=window.SS_PREVIEW&&SS_PREVIEW.games[g.p]; g.n=r?r.n:""; if(next.classList.contains("on")) document.getElementById("nName").textContent=g.n; }; if(window.SS_PREVIEW) return put(); const s=document.createElement("script"); s.src="../_preview/data.js"; s.onload=put; document.head.appendChild(s); }
+// телефон: другая игра или та же игра с окном видео и без него
+function jump(id,q,lk,full){
+  if(!/^[a-z0-9-]{3,30}$/.test(id)) return; if(switching){ setTimeout(()=>jump(id,q,lk,full),600); return; }
+  if(lk&&now&&id===now.p){ const n=new URLSearchParams(q); VO={}; if(n.get("bg")==="youtube") VID.forEach(k=>{ if(n.has(k)) VO[k]=n.get(k); }); switching=true; show(now); setTimeout(()=>{ switching=false; },1500); return; }
+  const g=G.find(x=>x.p===id); if(g&&full) g.q=q; goNext(g||{p:id,n:"",q});   // full = лаунчер прислал полную ссылку этой игры, иначе берём её из плейлиста
 }
 // ---------- chat vote ----------
 const LET=["А","Б","В"], LAT={"a":0,"а":0,"b":1,"б":1,"v":2,"в":2,"c":2};
@@ -94,10 +110,10 @@ function connect(){ if(!VOTE) return; try{ ws=new WebSocket("ws://localhost:2121
   ws.onclose=()=>setTimeout(connect,4000); ws.onerror=()=>{ try{ ws.close(); }catch(_){} }; }
 connect();
 // launcher preview / test buttons
-addEventListener("message",e=>{ const d=e.data; if(d&&d.type==="ss-next"&&frame&&e.source===frame.contentWindow){ goNext(); return; } if(d&&d.type==="ss-cmd"){ try{ frame&&frame.contentWindow.postMessage(d,"*"); }catch(_){} return; } if(d&&d.source==="magma-launcher"&&d.event){ if(d.event.type==="comment") castVote(String(d.event.user&&d.event.user.id||""),d.event.text); try{ frame&&frame.contentWindow.postMessage(d,"*"); }catch(_){} } });
+addEventListener("message",e=>{ const d=e.data; if(d&&d.type==="ss-goto"&&frame&&e.source===frame.contentWindow){ jump(String(d.id||""),String(d.q||"").slice(0,20000),!!d.look,!!d.full); return; } if(d&&d.type==="ss-next"&&frame&&e.source===frame.contentWindow){ goNext(); return; } if(d&&d.type==="ss-cmd"){ try{ frame&&frame.contentWindow.postMessage(d,"*"); }catch(_){} return; } if(d&&d.source==="magma-launcher"&&d.event){ if(d.event.type==="comment") castVote(String(d.event.user&&d.event.user.id||""),d.event.text); try{ frame&&frame.contentWindow.postMessage(d,"*"); }catch(_){} } });
 // ---------- clock ----------
 setInterval(()=>{
-  if(switching||G.length<2) return; const el=(Date.now()-started)/1000, ph=phase(), left=Math.max(0,Math.round(T-el));
+  if(switching||(G.length<2&&G.includes(now))) return; const el=(Date.now()-started)/1000, ph=phase(), left=Math.max(0,Math.round(T-el));
   pill.textContent=left>0?`следующая игра через ${left>=60?Math.ceil(left/60)+" мин":left+" сек"}`:"следующая игра после раунда"; pill.classList.toggle("on",left<=60);
   if(VOTE&&!votes&&el>=T-30&&el<T+60) startVote();
   const between=/^(end|lobby|pause|win|over|result)$/.test(ph);
@@ -106,7 +122,7 @@ setInterval(()=>{
 // keys: 6 = next game now; the rest goes to the game (its own hotkeys + StreamStorm 9/8/7/0)
 addEventListener("keydown",e=>{ if(e.key==="6"&&!e.repeat){ goNext(); return; }
   try{ frame.contentWindow.dispatchEvent(new KeyboardEvent("keydown",{key:e.key,code:e.code,shiftKey:e.shiftKey,altKey:e.altKey,ctrlKey:e.ctrlKey,repeat:e.repeat})); }catch(_){} });
-show(idx);
+show(G[idx]);
 })();
 </script>
 </body>
