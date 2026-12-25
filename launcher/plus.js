@@ -44,7 +44,7 @@ function hash(obs){ if(!skinOn()) return ""; if(obs){ let ok=false; try{ ok=bgOk
 // ---------- phone remote: the launcher sits in the same room (games/_tools/room.js) as the game in OBS and the phone ----------
 // It answers the phone when no game is open, sends the full link when the phone changes the game, passes the words of the preview (PV) both ways.
 // Connected only while there is a reason: free Supabase allows 200 connections at once.
-const R={room:null,code:"",up:false,phone:0,live:new Map(),pv:null,ears:[]};
+const R={room:null,code:"",up:false,phone:0,live:new Map(),pv:null,ears:window.SSPlaylist?[SSPlaylist.hear]:[]};   // playlist.js уже загружен: список слушает превью и эфир с первого сообщения
 const FRESH=45000, now=()=>Date.now(), pvWin=()=>{ const f=$i("pv"); return f&&f.contentWindow; };
 const phoneOn=()=>now()-R.phone<30000;
 function live(){ let b=null; R.live.forEach((x,w)=>{ if(now()-x.at>FRESH) R.live.delete(w); else if(!b||x.at>b.at) b=x; }); return b; }
