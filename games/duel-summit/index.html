@@ -213,31 +213,12 @@
     url:(Q.get("bgu")||"").slice(0,2000),dim:Math.max(0,Math.min(85,parseFloat(Q.get("bgd"))||25))};
   let licensed=false, frame=null, video=null, ver=0, cloudTried="";
   const S=window.SS_BG={get on(){ return !!(licensed&&(S.frame||S.video)); },frame:null,ver:0,licensed:()=>licensed};
-  /* ---- окно с YouTube-видео (bg=youtube, bgu=ссылка или ID, bgs=1 звук, bgo=v вертикальное): внизу кадра, рядом с карточкой подарков, игру не закрывает ---- */
+  /* ---- окно с видео и плейлистом (bg=youtube): проигрыватель в games/_tools/video.js, грузится только в этом режиме и с ключом ---- */
   want.snd=Q.get("bgs")==="1"; want.vert=Q.get("bgo")==="v";
-  let yt=null, ytKey="";
-  function ytParse(u){ u=String(u||"").trim(); if(/^[\w-]{11}$/.test(u)) return {id:u,t:0,v:false};
-    const m=/(?:youtu\.be\/|[?&]v=|\/shorts\/|\/embed\/|\/live\/)([\w-]{11})/.exec(u); if(!m) return null;
-    const t=/[?&](?:t|start)=(\d+)/.exec(u); return {id:m[1],t:t?+t[1]:0,v:/\/shorts\//.test(u)}; }
-  function ytOff(){ if(yt){ yt.remove(); yt=null; } ytKey=""; }
-  function ytSync(){ const p=want.mode==="youtube"&&licensed?ytParse(want.url):null; if(!p){ ytOff(); return; }
-    const key=p.id+"|"+p.t+"|"+want.snd; if(key!==ytKey){ ytOff(); ytKey=key;
-      if(!document.getElementById("ss-yt-css")){ const st=document.createElement("style"); st.id="ss-yt-css";
-        st.textContent="#ss-yt{position:fixed;z-index:2147479500;pointer-events:none;border-radius:22px;overflow:hidden;background:#000;box-shadow:0 0 0 3px rgba(167,139,250,.85),0 0 28px rgba(139,92,246,.55),0 10px 30px rgba(0,0,0,.6)}#ss-yt iframe{position:absolute;border:0;pointer-events:none}#ss-yt b{position:absolute;left:10px;top:9px;z-index:2;font:800 12px/1 system-ui,sans-serif;letter-spacing:.06em;color:#fff;background:linear-gradient(90deg,#8b5cf6,#ec4899);padding:5px 9px;border-radius:99px;box-shadow:0 2px 8px rgba(0,0,0,.5)}";
-        document.head.appendChild(st); }
-      yt=document.createElement("div"); yt.id="ss-yt"; const f=document.createElement("iframe");
-      f.src="https://www.youtube-nocookie.com/embed/"+p.id+"?autoplay=1&mute="+(want.snd?0:1)+"&controls=0&loop=1&playlist="+p.id+"&playsinline=1&rel=0&modestbranding=1&iv_load_policy=3&disablekb=1&fs=0&cc_load_policy=0"+(p.t?"&start="+p.t:"");
-      f.allow="autoplay; encrypted-media"; f.referrerPolicy="strict-origin-when-cross-origin"; f.title="Видео"; f.tabIndex=-1;
-      const lb=document.createElement("b"); lb.textContent="▶ ВИДЕО"; yt.append(f,lb); document.body.appendChild(yt); }
-    ytPlace(p.v||want.vert); }
-  // место в кадре 1080×1920: правая колонка рядом с игрой (игра в этом режиме сдвинута влево), ниже шапки TikTok и выше чата
-  function ytPlace(vert){ if(!yt) return; const el=document.getElementById("stagebg")||document.getElementById("game"); if(!el) return;
-    const r=el.getBoundingClientRect(); if(!r.width) return; const YR=!vert&&window.SS_YTR, k=r.width/W, left=YR?YR.x:vert?830:20, top=YR?YR.y:vert?300:96, wd=YR?YR.w:vert?232:1040, hgt=YR?YR.h:vert?540:432;
-    const s=yt.style; s.borderRadius=(24*k)+"px"; s.left=(r.left+left*k)+"px"; s.top=(r.top+top*k)+"px"; s.width=(wd*k)+"px"; s.height=(hgt*k)+"px";
-    const fw=vert?wd:Math.max(wd,hgt*16/9), fh=vert?hgt:fw*9/16, f=yt.firstChild.style; f.width=(fw*k+2)+"px"; f.height=(fh*k+2)+"px"; f.left=((wd-fw)/2*k-1)+"px"; f.top=((hgt-fh)/2*k-1)+"px";
-    const lb=yt.lastChild; lb.style.fontSize=Math.max(8,22*k)+"px"; lb.style.left=lb.style.top=Math.max(5,14*k)+"px"; lb.style.padding=Math.max(3,8*k)+"px "+Math.max(5,14*k)+"px"; }
-  setInterval(ytSync,1000); addEventListener("resize",()=>ytSync());
-
+  let vdTag=null;
+  function ytSync(){ const on=want.mode==="youtube"&&licensed; if(window.SSVideo&&SSVideo.sync){ SSVideo.sync(on,want); return; }
+    if(on&&!vdTag){ vdTag=document.createElement("script"); vdTag.src="../_tools/video.js?v=1"; vdTag.onload=ytSync; vdTag.onerror=()=>{ vdTag.remove(); setTimeout(()=>{ vdTag=null; },5000); }; document.head.appendChild(vdTag); } }
+  setInterval(ytSync,1000); addEventListener("resize",ytSync);
 
   function mk(w,h){ const c=document.createElement("canvas"); c.width=w; c.height=h; return c; }
   function cover(k,src,sw,sh){ const s=Math.max(W/sw,H/sh), w=sw*s, h=sh*s; k.drawImage(src,(W-w)/2,(H-h)/2,w,h); }
@@ -809,7 +790,7 @@ window.STAGE={bigY:[580,720], cut:1055, cta:"НАПИШИ «1» ИЛИ «2»|�
   const SQ=new URLSearchParams(location.search);
   const S=Object.assign({cut:1100,cta:"НАПИШИ В ЧАТ, ЗА КОГО ТЫ",ticker:[],colors:["#F5C542","#10B981","#38BDF8","#F43F5E"],feed:true},window.STAGE||{});
   if(SQ.get("cta")) S.cta=SQ.get("cta").slice(0,160); if(SQ.get("ticker")) S.ticker=SQ.get("ticker").split("|").map(x=>x.trim().slice(0,120)).filter(Boolean).slice(0,12);
-  const YQ=location.search, YTB=/[?&]bg=youtube/.test(YQ), YTL=YTB&&(/[?&]bgo=v/.test(YQ)||/shorts/i.test(decodeURIComponent(YQ))), YTH=YTB&&!YTL; // окно YouTube: YTL вертикальное справа, YTH горизонтальное сверху
+  const YQ=location.search, YTB=/[?&]bg=youtube/.test(YQ), YTL=YTB&&(/[?&]bgo=v/.test(YQ)||/\/shorts\//i.test(decodeURIComponent(YQ))), YTH=YTB&&!YTL; // окно YouTube: YTL вертикальное справа, YTH горизонтальное сверху
   const TPL=YTH&&!!S.tpl&&!/[?&]lay=old/.test(YQ), FRM=!YTB&&!/[?&]frame=old/.test(YQ); if(FRM) window.SS_FRM={gw:{x:691,y:1234,w:364,h:494}}; // рамки Davyd в обычном режиме // разметка по шаблону: видео сверху, поле игры вырезано
   const ART=FRM&&window.SS_ART||null; // 3D-рамка этой игры (games/_3d/frame)
   const W=1080, H=1920, CX=505, Y0=TPL?1236:YTH?1112:FRM?1014:1020, AH=H-Y0; let F0=FRM?178:200, SRC0=100;
