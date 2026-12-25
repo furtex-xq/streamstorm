@@ -176,14 +176,14 @@ function snap(){ const st=T.hud.st||{}, g=h.goal, F=window.SSFX, v=video();
     sub:SUB.st?{left:Math.round(subLeft()),paused:SUB.st.paused?1:0,over:SUB.st.over?1:0,added:Math.round(SUB.st.added)}:null,
     goal:g?{type:g.type,v:Math.round(st.v||0),n:Math.round(+g.n||0),lvl:st.lvl||0,title:String(g.title||"").slice(0,90),svc:st.svc||""}:null,bat:h.battle&&h.battle.room?1:0,
     top:Object.values(DEMO?R.top:st.top||{}).sort((a,b)=>b.c-a.c).slice(0,5).map(r=>[String(r.n||"").slice(0,24),Math.round(r.c)]),rnd:round(),tm:teams(),tot:[R.tot.c,R.tot.g,R.tot.l,R.tot.f,R.tot.m,Math.round((Date.now()-R.tot.t)/1000)],
-    fx:F?{on:+F.cfg.on?1:0,int:+F.cfg.int||1}:null,vid:v?v.state():null,keys:h.keys?1:0,t:Date.now()}; }
+    fx:F?{on:+F.cfg.on?1:0,int:+F.cfg.int||1}:null,vid:v?v.state():null,vk:window.SS_BG&&SS_BG.licensed&&SS_BG.licensed()?1:0,sc:String((window.SS_LICENSE||{}).scope||"").slice(0,30),keys:h.keys?1:0,t:Date.now()}; }
 // what counts as a change: clocks and the video position run on the phone by themselves
 function sign(s){ const v=s.vid; return JSON.stringify([s.paused,s.boost>0,s.brk>0,s.goal,s.top,s.tot.slice(0,5),s.rnd.n,s.rnd.ph,s.rnd.b,s.tm,s.fx,v&&[v.st,v.i,v.n,v.id,v.title,v.d>0,v.rate,v.snd,v.vol,v.rep,v.shf,v.fit,v.err,v.block],s.sub&&[s.sub.paused,s.sub.over]]); }
 const heard=ms=>Date.now()-R.ears.p<ms||Date.now()-R.ears.l<ms*1.8;
 function tell(quick){ if(!h.rc||!heard(25000)) return; const now=Date.now(), s=snap(), k=sign(s), phone=now-R.ears.p<25000;
   if(!quick&&k===R.last&&now-R.at<(phone?8000:20000)) return; if(!quick&&k!==R.last&&now-R.at<(phone?1500:6000)) return;
   s.ev=R.ev.filter(e=>e[0]>R.evOut).slice(-8); if(!tx("s",s)) return; R.evOut=R.evN; R.last=k; R.at=now;
-  const v=video(); if(v&&v.rev!==R.rev){ R.rev=v.rev; tx("vl",{w:R.w,rev:v.rev,items:v.list(),set:{snd:s.vid.snd,vol:s.vid.vol,rep:s.vid.rep,shf:s.vid.shf,fit:s.vid.fit},by:R.by||""}); R.by=""; } }
+  const v=video(); if(v&&v.rev!==R.rev){ R.rev=v.rev; tx("vl",{w:R.w,rev:v.rev,items:v.list(),set:{snd:s.vid.snd,vol:s.vid.vol,rep:s.vid.rep,shf:s.vid.shf,fit:s.vid.fit,prem:s.vid.prem},at:s.vid.at,by:R.by||""}); R.by=""; } }
 function onCmd(p){
   if(!p.cmd) return; if(p.id){ if(R.seen.has(p.id)) return; R.seen.add(p.id); if(R.seen.size>300) R.seen=new Set([...R.seen].slice(-100)); }
   if(p.w&&p.w!==R.w) return; if(p.to&&p.to!==game&&!(p.to==="playlist"&&inPlaylist)) return;
@@ -210,6 +210,7 @@ function run(c,arg){
     const n=new URLSearchParams(Q); VID.forEach(k=>n.delete(k)); const u=new URL(location.href); u.search=n.toString(); if(inPlaylist){ parent.postMessage({type:"ss-goto",id:game,q:n.toString()},"*"); } else location.replace(u.href); return; }
   if(c.startsWith("v.")){ const v=video(); return v?v.cmd(c.slice(2),arg):"Окно с видео выключено"; }
   if(c==="end") return finish();
+  if(c==="round"&&!(h.battle&&h.battle.room)&&!(h.goal&&h.goal.type==="svc")) return "Батл и «Стример против чата» выключены в лаунчере";
   if(c==="brk"){ brk(arg); return; }
   if(c==="fx"){ const F=window.SSFX; if(!F) return "Эффекты не загрузились"; if(!document.getElementById("ssfx")) F.mount(); let id=String(arg||""); if(id==="rnd"){ const l=F.list.filter(e=>e.tier!=="s"); id=l[Math.floor(Math.random()*l.length)].id; } F.play(id,{name:""}); return; }
   if(c==="fxset"){ const F=window.SSFX; if(!F||!arg) return ""; F.setConfig({on:arg.on===undefined?F.cfg.on:arg.on?1:0,int:arg.int===undefined?F.cfg.int:+arg.int}); if(+F.cfg.on&&!document.getElementById("ssfx")) F.mount(); return; }
