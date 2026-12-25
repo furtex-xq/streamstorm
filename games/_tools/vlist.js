@@ -13,7 +13,7 @@ const IC={play:'<path d="M8 5.5v13l11-6.5z" fill="currentColor"/>',x:'<path d="M
 const CSS=`.vl-box{container-type:inline-size}.vl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;font:600 14px/1.3 Manrope,system-ui,sans-serif;color:#fff}
 .vl li{position:relative;display:flex;align-items:center;gap:10px;height:60px;padding:0 6px 0 4px;border-radius:16px;background:rgba(46,18,100,.5);box-shadow:inset 0 0 0 1.5px rgba(167,139,250,.26);box-sizing:border-box}
 .vl li.now{background:linear-gradient(100deg,rgba(124,58,237,.62),rgba(219,39,119,.42));box-shadow:inset 0 0 0 2px #e879f9,0 0 18px rgba(232,121,249,.28)}
-.vl li.bad{box-shadow:inset 0 0 0 1.5px rgba(248,113,113,.65)}.vl li.free{background:rgba(18,8,48,.72);box-shadow:inset 0 0 0 1.5px rgba(167,139,250,.3)}.vl li.free:focus-within{box-shadow:inset 0 0 0 2px #22d3ee}
+.vl li.bad{box-shadow:inset 0 0 0 1.5px rgba(248,113,113,.65)}.vl li.free{height:50px;background:rgba(18,8,48,.72);box-shadow:inset 0 0 0 1.5px rgba(167,139,250,.3)}.vl li.free:focus-within{box-shadow:inset 0 0 0 2px #22d3ee}
 .vl li.drag{z-index:3;transition:none;box-shadow:inset 0 0 0 2px #22d3ee,0 14px 34px rgba(0,0,0,.55);background:#331a6e}.vl.sort li:not(.drag){transition:transform .16s}
 .vl button{appearance:none;border:0;background:none;color:inherit;font:inherit;padding:0;margin:0;min-height:0;min-width:0;cursor:pointer;display:grid;place-items:center;border-radius:12px;box-shadow:none;flex:none}
 .vl button:focus-visible,.vl-add:focus-visible{outline:2px solid #22d3ee;outline-offset:1px}

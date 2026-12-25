@@ -1694,7 +1694,7 @@ function pickMode(id){const g=GAMES.find(x=>x.id===id);if(!g)return;const c=cfg(
   const ytb=d.querySelector('[data-pm="yt"]'),box=d.querySelector(".pick-yt"),obsCb=d.querySelector("#pick_obs");let ed=null;
   // ключ проверяется пару секунд: кнопка сама открывается, когда пришёл ответ
   const lic=()=>{const ok=bgOk(),w=!!lkey&&!lres;ytb.disabled=!ok;ytb.querySelector("i").textContent=ok?"Сверху окно с видео или плейлистом, под ним игра":w?"⏳ Проверяю ключ…":"🔒 Откроется после покупки ключа"};lic();document.addEventListener("ss-lic",lic);
-  const show=()=>{box.hidden=false;d.querySelector(".pick-card").classList.add("has-vl");SSPlaylist.css();ytb.setAttribute("aria-pressed","true");d.querySelector('[data-pm="plain"]').setAttribute("aria-pressed","false");if(!ed)ed=SSPlaylist.mount(d.querySelector("#pick_list"),4);if(!obsCb.checked)ed.focus()};
+  const show=()=>{box.hidden=false;d.querySelector(".pick-card").classList.add("has-vl");SSPlaylist.css();ytb.setAttribute("aria-pressed","true");d.querySelector('[data-pm="plain"]').setAttribute("aria-pressed","false");if(!ed)ed=SSPlaylist.mount(d.querySelector("#pick_list"),10);if(!obsCb.checked)ed.focus()};
   ytb.onclick=show;const own=()=>{d.querySelector("#pick_list").hidden=obsCb.checked};obsCb.onchange=own;own();d.querySelector("#pick_vert").onchange=e=>SSPlaylist.setVert(e.target.checked);
   d.querySelector(".pick-go").onclick=()=>{const own=obsCb.checked,x=d.querySelector("#pick_list input[data-free]"),left=[...d.querySelectorAll("#pick_list input[data-free]")].map(i=>i.value.trim()).filter(Boolean).join("\n");if(!own&&left&&!ed.add(left))return;if(!own&&!SSPlaylist.list.items.length){toast("Вставь хотя бы одну ссылку на видео");x&&x.focus();return}
     mode("youtube",own);close();open()};
