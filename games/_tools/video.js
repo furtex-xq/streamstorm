@@ -128,7 +128,7 @@ function place(){ if(!box) return; const el=document.getElementById("stagebg")||
 
 // ---------- программа YouTube ----------
 /* Почему без рекламы. Плеер, запущенный командой playVideo(), сам пишет в запросе к YouTube autoplay+splay («запущен программой»), и YouTube не присылает план рекламы.
-   Проверено 2026-12-25 на 13 роликах крупных каналов: после нажатия YouTube планирует 7–20 вставок, после playVideo() ни одной.
+   Проверено 2026-12-25 на 12 роликах крупных каналов: после нажатия YouTube планирует 7–20 вставок, после playVideo() ни одной (41 запуск в игре).
    А вот loadVideoById() такой пометки не ставит, и реклама возвращается; autoplay=1 в ссылке срабатывает не всегда. Поэтому здесь только cueVideoById() и playVideo(). */
 const host=()=>L.set.prem?"https://www.youtube.com":"https://www.youtube-nocookie.com";
 const holder=()=>{ const d=document.createElement("div"); box.querySelector(".vp").appendChild(d); return d; };
